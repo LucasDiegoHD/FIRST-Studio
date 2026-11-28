@@ -479,7 +479,7 @@ export function DrivetrainPanel() {
                         });
                       }}
                     >
-                      <optgroup label="CAN — Malha Fechada (PID)">
+                      <optgroup label="Advanced (MotorIO — CAN c/ Encoder / PID)">
                         {MOTOR_VENDOR_GROUPS.canClosedLoop.map((id) => {
                           const disabled = dt.type === "ctre_swerve" && id !== "talonfx";
                           return (
@@ -489,7 +489,7 @@ export function DrivetrainPanel() {
                           );
                         })}
                       </optgroup>
-                      <optgroup label="CAN — Malha Aberta (Tank)">
+                      <optgroup label="Basic CAN (BasicMotorIO — Tank)">
                         {MOTOR_VENDOR_GROUPS.canOpenLoop.map((id) => {
                           const disabled = dt.type !== "differential";
                           return (
@@ -500,7 +500,7 @@ export function DrivetrainPanel() {
                           );
                         })}
                       </optgroup>
-                      <optgroup label="PWM — roboRIO 0–9 (Tank)">
+                      <optgroup label="Basic PWM (BasicMotorIO — roboRIO 0–9 · Tank)">
                         {MOTOR_VENDOR_GROUPS.pwm.map((id) => {
                           const disabled = dt.type !== "differential";
                           return (

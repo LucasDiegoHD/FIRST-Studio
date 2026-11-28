@@ -385,11 +385,18 @@ export function generateSingleMotorSubsystem(
   const idDecl = isPwm
     ? `public static final int MOTOR_PWM_PORT = ${subsystem.motor.pwmPort ?? 0};`
     : `public static final int MOTOR_ID = ${subsystem.motor.canId};`;
+  const ioControllerType = isClosedLoop ? "MotorController" : "BasicMotorController";
+  const ioControllerNone = isClosedLoop ? "MotorControllerNone" : "BasicMotorControllerNone";
+  const ioInputsClass = isClosedLoop ? "MotorIOInputs" : "BasicMotorIOInputs";
+  const ioCtrlPkg = isClosedLoop ? "advanced" : "basic";
+  const ioBaseType = isClosedLoop ? "MotorIO" : "BasicMotorIO";
+  const configClass = isClosedLoop ? "MotorConfig" : "BasicMotorConfig";
+  const configImport = `import org.ciprix.interfaces.motor.${ioCtrlPkg}.${configClass};`;
   const followerIdLine = hasFollower
     ? `\n  public static final int FOLLOWER_ID = ${subsystem.motor.follower!.canId};`
     : "";
   const followerConfigBlock = hasFollower
-    ? `\n\n  public static final MotorConfig FOLLOWER_CONFIG =\n      new MotorConfig().currentLimit(Amps.of(${subsystem.motor.currentLimitAmps}))${neutralChain}.withMotorLeader(MOTOR_ID).withFollowerInverted(${Boolean(subsystem.motor.follower!.inverted)});`
+    ? `\n\n  public static final ${configClass} FOLLOWER_CONFIG =\n      new ${configClass}().currentLimit(Amps.of(${subsystem.motor.currentLimitAmps}))${neutralChain}.withMotorLeader(MOTOR_ID).withFollowerInverted(${Boolean(subsystem.motor.follower!.inverted)});`
     : "";
 
   // 1. Constants
@@ -397,7 +404,7 @@ export function generateSingleMotorSubsystem(
 
 ${unitImportBlock}
 ${measureImportBlock}
-import org.ciprix.interfaces.motor.advanced.MotorConfig;
+${configImport}
 
 /** ${className} constants: ids, power levels, motor configuration, requests and states. */
 public final class ${constantsClass} {
@@ -405,8 +412,8 @@ public final class ${constantsClass} {
 
   ${idDecl}${followerIdLine}
 
-${constantLines}  public static final MotorConfig MOTOR_CONFIG =
-      new MotorConfig().currentLimit(Amps.of(${subsystem.motor.currentLimitAmps}))${neutralChain}${invertChain}${extraChain};${followerConfigBlock}
+${constantLines}  public static final ${configClass} MOTOR_CONFIG =
+      new ${configClass}().currentLimit(Amps.of(${subsystem.motor.currentLimitAmps}))${neutralChain}${invertChain}${extraChain};${followerConfigBlock}
 
   /** What the SuperStructure (or the co-driver) asks of the ${className.toLowerCase()}. */
   public enum ${requestEnum} {
@@ -421,11 +428,6 @@ ${subsystem.fsm.states.map((s) => `    ${s.name}`).join(",\n")}
 `;
 
   // 2. IO Interface
-  const ioControllerType = isClosedLoop ? "MotorController" : "BasicMotorController";
-  const ioControllerNone = isClosedLoop ? "MotorControllerNone" : "BasicMotorControllerNone";
-  const ioInputsClass = isClosedLoop ? "MotorIOInputs" : "BasicMotorIOInputs";
-  const ioCtrlPkg = isClosedLoop ? "advanced" : "basic";
-  const ioBaseType = isClosedLoop ? "MotorIO" : "BasicMotorIO";
   const followerInputsLine = hasFollower
     ? `\n    public ${ioInputsClass} followerInputs = new ${ioInputsClass}();`
     : "";
@@ -465,6 +467,7 @@ public interface ${ioInterface} extends SubsystemIO<${inputsAutoLogged}> {
   const sensorImports = renderSensorRealImports(sensors, hasCanBus);
   const importLines = [
     ...(hasCanBus ? ["import com.ctre.phoenix6.CANBus;"] : []),
+    ...(meta.extraImports ?? []),
     motorIoImport,
     `import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioControllerType};`,
     `import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioBaseType};`,
@@ -473,14 +476,15 @@ public interface ${ioInterface} extends SubsystemIO<${inputsAutoLogged}> {
     .sort()
     .join("\n");
 
+  const extraArg = meta.extraCtorArg ? `, ${meta.extraCtorArg}` : "";
   const motorArgs = isPwm
     ? `"${className}/Motor", ${constantsClass}.MOTOR_PWM_PORT, ${constantsClass}.MOTOR_CONFIG`
     : hasCanBus
       ? `\n          "${className}/Motor", ${constantsClass}.MOTOR_ID, ${canBusArg}, ${constantsClass}.MOTOR_CONFIG`
-      : `"${className}/Motor", ${constantsClass}.MOTOR_ID, ${constantsClass}.MOTOR_CONFIG`;
+      : `"${className}/Motor", ${constantsClass}.MOTOR_ID${extraArg}, ${constantsClass}.MOTOR_CONFIG`;
   const followerArgs = hasCanBus
     ? `\n          "${className}/Follower", ${constantsClass}.FOLLOWER_ID, ${canBusArg}, ${constantsClass}.FOLLOWER_CONFIG`
-    : `"${className}/Follower", ${constantsClass}.FOLLOWER_ID, ${constantsClass}.FOLLOWER_CONFIG`;
+    : `"${className}/Follower", ${constantsClass}.FOLLOWER_ID${extraArg}, ${constantsClass}.FOLLOWER_CONFIG`;
   const followerDecl = hasFollower
     ? `\n  private final ${ioBaseType} follower =\n      new ${motorIoClass}(${followerArgs});`
     : "";
@@ -569,25 +573,52 @@ public class ${hardwareClass} implements ${ioInterface} {${talonFxsNote}
 
   const simSensorImport =
     sensors.length > 0
-      ? "import org.littletonrobotics.junction.networktables.LoggedDashboardBoolean;\n"
+      ? "import org.littletonrobotics.junction.networktables.LoggedDashboardBoolean;"
       : "";
   const simSensorDecls = renderSensorSimDeclarations(sensors, className);
   const simSensorUpdates = renderSensorSimUpdates(sensors);
 
+  const isGravityOrLinearMech =
+    subsystem.type === "arm" ||
+    subsystem.type === "wrist" ||
+    subsystem.type === "hood" ||
+    subsystem.type === "elevator" ||
+    subsystem.type === "climber";
+  const useDirectBasicSim = !isClosedLoop && !isGravityOrLinearMech;
+  const simFollowerChain = hasFollower ? "\n          .withFollowers(1)" : "";
+  const simMotorExpr = useDirectBasicSim
+    ? `new MotorIOSim(
+          "${className}/Motor",
+          ${constantsClass}.MOTOR_CONFIG,
+          ${dcMotor},
+          ${formatDouble(subsystem.motor.gearRatio)},
+          ${formatDouble(subsystem.motor.moiKgM2)})${simFollowerChain}`
+    : `${simFactory}(
+          "${className}/Motor",
+          ${isClosedLoop ? `${constantsClass}.MOTOR_CONFIG` : `MotorConfig.fromBasic(${constantsClass}.MOTOR_CONFIG)`},
+          ${simMechanismExpr})${simFollowerChain}`;
+
+  const simImportLines = [
+    "import edu.wpi.first.math.system.plant.DCMotor;",
+    "import org.ciprix.interfaces.motor.MotorIOSim;",
+    `import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioControllerType};`,
+    ...(!isClosedLoop && isGravityOrLinearMech
+      ? ["import org.ciprix.interfaces.motor.advanced.MotorConfig;"]
+      : []),
+    ...(useDirectBasicSim ? [] : ["import org.ciprix.sim.SimMechanism;"]),
+    ...(simSensorImport ? [simSensorImport] : []),
+  ]
+    .sort()
+    .join("\n");
+
   const simContent = `package ${fullSubPkg};
 
-import edu.wpi.first.math.system.plant.DCMotor;
-import org.ciprix.interfaces.motor.MotorIOSim;
-import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioControllerType};
-import org.ciprix.sim.SimMechanism;
-${simSensorImport}
+${simImportLines}
+
 /** Simulated ${className} matching the real motor configuration and telemetry name. */
 public class ${className}IOSim implements ${ioInterface} {
   private final MotorIOSim motor =
-      ${simFactory}(
-          "${className}/Motor",
-          ${constantsClass}.MOTOR_CONFIG,
-          ${simMechanismExpr});${simSensorDecls}
+      ${simMotorExpr};${simSensorDecls}
 
   @Override
   public void updateInputs(${inputsAutoLogged} inputs) {

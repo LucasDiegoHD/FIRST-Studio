@@ -243,8 +243,8 @@ describe("FIRST Studio Ciprix generator", () => {
     expect(shooterJava).toContain(".timeoutAfter(3.0)");
   });
 
-  it("supports all 13 Ciprix CAN and PWM motor controllers in subsystems", () => {
-    expect(MotorVendorSchema.options).toHaveLength(13);
+  it("supports all 15 Ciprix CAN and PWM motor controllers with advanced MotorIO vs BasicMotorIO", () => {
+    expect(MotorVendorSchema.options).toHaveLength(15);
 
     for (const vendor of MotorVendorSchema.options) {
       const meta = getMotorVendorMeta(vendor);
@@ -265,6 +265,9 @@ describe("FIRST Studio Ciprix generator", () => {
 
       expect(hwJava).toContain(meta.javaImport);
       expect(hwJava).toContain(`new ${meta.javaClass}(`);
+      if (meta.extraCtorArg) {
+        expect(hwJava).toContain(meta.extraCtorArg);
+      }
 
       if (meta.hasCanBus) {
         expect(hwJava).toContain("import com.ctre.phoenix6.CANBus;");
@@ -281,16 +284,29 @@ describe("FIRST Studio Ciprix generator", () => {
       }
 
       if (meta.closedLoop) {
+        expect(constJava).toContain("import org.ciprix.interfaces.motor.advanced.MotorConfig;");
+        expect(constJava).toContain("public static final MotorConfig MOTOR_CONFIG");
         expect(ioJava).toContain("MotorController controlMotor()");
         expect(ioJava).toContain("MotorIOInputs motorInputs");
+        expect(hwJava).toContain("import org.ciprix.interfaces.motor.advanced.MotorIO;");
+        expect(hwJava).not.toContain("BasicMotorIO");
+        expect(simJava).toContain(`MotorIOSim.${meta.simStyle}(`);
         expect(subJava).toContain(".mustTurn(");
       } else {
+        const subFiles = [constJava, ioJava, hwJava, simJava, subJava];
+        for (const content of subFiles) {
+          expect(content, `${vendor} leaked advanced interface`).not.toContain("interfaces.motor.advanced");
+        }
+        expect(constJava).toContain("import org.ciprix.interfaces.motor.basic.BasicMotorConfig;");
+        expect(constJava).toContain("public static final BasicMotorConfig MOTOR_CONFIG");
         expect(ioJava).toContain("BasicMotorController controlMotor()");
         expect(ioJava).toContain("BasicMotorIOInputs motorInputs");
+        expect(hwJava).toContain("import org.ciprix.interfaces.motor.basic.BasicMotorIO;");
+        expect(simJava).toContain("new MotorIOSim(");
+        expect(simJava).toContain("BasicMotorController controlMotor()");
         expect(subJava).not.toContain(".mustTurn(");
       }
 
-      expect(simJava).toContain(`MotorIOSim.${meta.simStyle}(`);
       expect(simJava).toContain(`DCMotor.${meta.dcMotorFn}(1)`);
 
       const deps = getRequiredVendordeps(project);

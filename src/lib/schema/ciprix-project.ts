@@ -7,6 +7,8 @@ export const MotorVendorSchema = z.enum([
   "sparkflex",
   "talonsrx",
   "victorspx",
+  "sparkmax_brushed",
+  "talonsrx_basic",
   "pwm_sparkmax",
   "pwm_sparkflex",
   "pwm_talonfxs",
@@ -27,6 +29,8 @@ export interface MotorVendorMeta {
   vendordep: string | null;
   javaClass: string;
   javaImport: string;
+  extraImports?: string[];
+  extraCtorArg?: string;
   simStyle: "talonFX" | "spark";
   dcMotorFn: "getKrakenX60" | "getNEO" | "getNeoVortex" | "getCIM";
   yagslMotorType: string;
@@ -96,7 +100,7 @@ export const MOTOR_VENDOR_META: Record<MotorVendor, MotorVendorMeta> = {
   },
   talonsrx: {
     id: "talonsrx",
-    label: "Talon SRX (Encoder Data Port · CAN)",
+    label: "Talon SRX c/ Encoder (PID · CAN)",
     shortLabel: "TalonSRX",
     transport: "can",
     closedLoop: true,
@@ -119,6 +123,38 @@ export const MOTOR_VENDOR_META: Record<MotorVendor, MotorVendorMeta> = {
     vendordep: "Phoenix5-5.36.0.json",
     javaClass: "MotorIOVictorSPX",
     javaImport: "import org.ciprix.interfaces.motor.MotorIOVictorSPX;",
+    simStyle: "talonFX",
+    dcMotorFn: "getCIM",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "CIM",
+  },
+  sparkmax_brushed: {
+    id: "sparkmax_brushed",
+    label: "SPARK MAX Brushed (CIM / 775 · CAN)",
+    shortLabel: "SparkMax Brushed",
+    transport: "can",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: "REVLib.json",
+    javaClass: "MotorIOSparkMax",
+    javaImport: "import org.ciprix.interfaces.motor.MotorIOSparkMax;",
+    extraImports: ["import com.revrobotics.spark.SparkLowLevel.MotorType;"],
+    extraCtorArg: "MotorType.kBrushed",
+    simStyle: "spark",
+    dcMotorFn: "getCIM",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "CIM",
+  },
+  talonsrx_basic: {
+    id: "talonsrx_basic",
+    label: "Talon SRX sem Encoder (Brushed · CAN)",
+    shortLabel: "TalonSRX Basic",
+    transport: "can",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: "Phoenix5-5.36.0.json",
+    javaClass: "MotorIOTalonSRX",
+    javaImport: "import org.ciprix.interfaces.motor.MotorIOTalonSRX;",
     simStyle: "talonFX",
     dcMotorFn: "getCIM",
     yagslMotorType: "sparkmax_neo",
@@ -237,7 +273,7 @@ export const MOTOR_VENDOR_GROUPS: {
   pwm: MotorVendor[];
 } = {
   canClosedLoop: ["talonfx", "talonfxs", "sparkmax", "sparkflex", "talonsrx"],
-  canOpenLoop: ["victorspx"],
+  canOpenLoop: ["victorspx", "sparkmax_brushed", "talonsrx_basic"],
   pwm: [
     "pwm_sparkmax",
     "pwm_sparkflex",

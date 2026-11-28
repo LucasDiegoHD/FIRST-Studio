@@ -295,6 +295,20 @@ describe("Phase 4 — Drivetrain, DriveContext, Assistants, TunerConstants, and 
     expect(driveHw).toContain("BasicMotorIO left = new MotorIOPWMVictorSP(");
     expect(driveHw).toContain("leftFollower.getMotorController().runPercentOutput(");
 
+    // CAN BasicMotorIO controllers (sparkmax_brushed & talonsrx_basic) on Tank
+    const brushedTank = createSkeletonPreset();
+    brushedTank.drivetrain = {
+      ...createDefaultDrivetrain("differential"),
+      motorVendor: "sparkmax_brushed",
+    };
+    expect(validateProject(brushedTank, "pt")).toEqual([]);
+    const brushedHw =
+      generateProjectFiles(brushedTank).find((f) => f.path.endsWith("/drive/DriveIOHardware.java"))
+        ?.content ?? "";
+    expect(brushedHw).toContain("import com.revrobotics.spark.SparkLowLevel.MotorType;");
+    expect(brushedHw).toContain("import org.ciprix.interfaces.motor.basic.BasicMotorConfig;");
+    expect(brushedHw).toContain("new MotorIOSparkMax(\"Drive/Left\", DriveConstants.LEFT_LEADER_ID, MotorType.kBrushed, LEFT_CFG)");
+
     // Selecting PWM controller on Swerve yields error
     const swervePwm = createSkeletonPreset();
     swervePwm.drivetrain = {

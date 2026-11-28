@@ -191,13 +191,13 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
   "subsystems.*.motor.vendor": {
     pt: {
       what: "Modelo/fabricante do controlador de motor (CAN ou PWM).",
-      why: "Seleciona a implementação real dentro de *IOHardware (TalonFX/FXS, SPARK MAX/Flex, TalonSRX, VictorSPX ou MotorIOPWM*) e sua vendordep.",
-      typical: "talonfx / sparkmax / pwm_sparkmax",
+      why: "Seleciona automaticamente a interface Ciprix (MotorIO avançada com PID/encoder ou BasicMotorIO open-loop com BasicMotorConfig) dentro de *IOHardware.",
+      typical: "talonfx / sparkmax / sparkmax_brushed / pwm_sparkmax",
     },
     en: {
       what: "Motor controller vendor/model (CAN or PWM).",
-      why: "Selects the real implementation inside *IOHardware (TalonFX/FXS, SPARK MAX/Flex, TalonSRX, VictorSPX, or MotorIOPWM*) and its vendordep.",
-      typical: "talonfx / sparkmax / pwm_sparkmax",
+      why: "Automatically selects the Ciprix motor interface (advanced MotorIO with PID/encoder or open-loop BasicMotorIO with BasicMotorConfig) inside *IOHardware.",
+      typical: "talonfx / sparkmax / sparkmax_brushed / pwm_sparkmax",
     },
   },
   "subsystems.*.motor.currentLimitAmps": {
@@ -1295,13 +1295,13 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
   "drivetrain.motorVendor": {
     pt: {
       what: "Controlador de motor usado nos módulos ou lados do chassi (CAN ou PWM).",
-      why: "Configura a implementação real (TalonFX/FXS, SPARK MAX/Flex, TalonSRX, VictorSPX ou MotorIOPWM*) dentro de ModuleIOHardware / DriveIOHardware.",
-      typical: "talonfx / sparkmax / pwm_sparkmax",
+      why: "Seleciona MotorIO (advanced) ou BasicMotorIO (basic) e instancia o hardware real dentro de ModuleIOHardware / DriveIOHardware.",
+      typical: "talonfx / sparkmax / sparkmax_brushed / pwm_sparkmax",
     },
     en: {
       what: "Motor controller vendor used on drive/steer motors (CAN or PWM).",
-      why: "Configures the real hardware implementation (TalonFX/FXS, SPARK MAX/Flex, TalonSRX, VictorSPX, or MotorIOPWM*) inside ModuleIOHardware / DriveIOHardware.",
-      typical: "talonfx / sparkmax / pwm_sparkmax",
+      why: "Selects MotorIO (advanced) or BasicMotorIO (basic) and instantiates the real hardware inside ModuleIOHardware / DriveIOHardware.",
+      typical: "talonfx / sparkmax / sparkmax_brushed / pwm_sparkmax",
     },
   },
   "drivetrain.canBus": {

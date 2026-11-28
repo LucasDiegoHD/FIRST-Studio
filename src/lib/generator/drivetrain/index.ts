@@ -1385,14 +1385,15 @@ ${busDecl}  private final MotorIO left = new ${motorCtor}("Drive/Left", DriveCon
             ? `\n  private static final BasicMotorConfig RIGHT_FOLLOWER_CFG =\n      new BasicMotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().withMotorLeader(DriveConstants.RIGHT_LEADER_ID);`
             : "")
         : "";
+    const extraArg = meta.extraCtorArg ? `${meta.extraCtorArg}, ` : "";
     const leftFollowerCfgRef = isPwm ? "LEFT_CFG" : "LEFT_FOLLOWER_CFG";
     const rightFollowerCfgRef = isPwm ? "RIGHT_CFG" : "RIGHT_FOLLOWER_CFG";
     const followerFields =
       (hasLeftFollower
-        ? `\n  private final BasicMotorIO leftFollower = new ${motorCtor}("Drive/LeftFollower", DriveConstants.LEFT_FOLLOWER_ID, ${leftFollowerCfgRef});`
+        ? `\n  private final BasicMotorIO leftFollower = new ${motorCtor}("Drive/LeftFollower", DriveConstants.LEFT_FOLLOWER_ID, ${extraArg}${leftFollowerCfgRef});`
         : "") +
       (hasRightFollower
-        ? `\n  private final BasicMotorIO rightFollower = new ${motorCtor}("Drive/RightFollower", DriveConstants.RIGHT_FOLLOWER_ID, ${rightFollowerCfgRef});`
+        ? `\n  private final BasicMotorIO rightFollower = new ${motorCtor}("Drive/RightFollower", DriveConstants.RIGHT_FOLLOWER_ID, ${extraArg}${rightFollowerCfgRef});`
         : "");
     const followerInputFields =
       (hasLeftFollower ? "\n  private final BasicMotorIOInputs leftFollowerInputs = new BasicMotorIOInputs();" : "") +
@@ -1405,14 +1406,21 @@ ${busDecl}  private final MotorIO left = new ${motorCtor}("Drive/Left", DriveCon
         (hasRightFollower ? "\n    rightFollower.getMotorController().runPercentOutput(rightVolts / 12.0);" : "")
       : "";
 
+    const basicImportBlock = [
+      ...(meta.extraImports ?? []),
+      motorIoImport,
+      "import org.ciprix.interfaces.motor.basic.BasicMotorConfig;",
+      "import org.ciprix.interfaces.motor.basic.BasicMotorIO;",
+      "import org.ciprix.interfaces.motor.basic.BasicMotorIO.BasicMotorIOInputs;",
+    ]
+      .sort()
+      .join("\n");
+
     realDiff = `package ${fullPkg};
 
 import static edu.wpi.first.units.Units.*;
 
-${motorIoImport}
-import org.ciprix.interfaces.motor.basic.BasicMotorConfig;
-import org.ciprix.interfaces.motor.basic.BasicMotorIO;
-import org.ciprix.interfaces.motor.basic.BasicMotorIO.BasicMotorIOInputs;
+${basicImportBlock}
 
 public class ${realDiffClass} implements DriveIO {
   private static final BasicMotorConfig LEFT_CFG =
@@ -1420,8 +1428,8 @@ public class ${realDiffClass} implements DriveIO {
   private static final BasicMotorConfig RIGHT_CFG =
       new BasicMotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().inverted(DriveConstants.RIGHT_INVERTED);${followerCfgs}
 
-  private final BasicMotorIO left = new ${motorCtor}("Drive/Left", DriveConstants.LEFT_LEADER_ID, LEFT_CFG);
-  private final BasicMotorIO right = new ${motorCtor}("Drive/Right", DriveConstants.RIGHT_LEADER_ID, RIGHT_CFG);${followerFields}
+  private final BasicMotorIO left = new ${motorCtor}("Drive/Left", DriveConstants.LEFT_LEADER_ID, ${extraArg}LEFT_CFG);
+  private final BasicMotorIO right = new ${motorCtor}("Drive/Right", DriveConstants.RIGHT_LEADER_ID, ${extraArg}RIGHT_CFG);${followerFields}
   private final BasicMotorIOInputs leftInputs = new BasicMotorIOInputs();
   private final BasicMotorIOInputs rightInputs = new BasicMotorIOInputs();${followerInputFields}
 

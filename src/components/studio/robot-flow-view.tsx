@@ -1586,21 +1586,21 @@ export function RobotFlowView({
                                 );
                               }}
                             >
-                              <optgroup label="CAN — Malha Fechada (PID)">
+                              <optgroup label="Advanced (MotorIO — CAN c/ Encoder / PID)">
                                 {MOTOR_VENDOR_GROUPS.canClosedLoop.map((id) => (
                                   <option key={id} value={id}>
                                     {MOTOR_VENDOR_META[id].label}
                                   </option>
                                 ))}
                               </optgroup>
-                              <optgroup label="CAN — Malha Aberta">
+                              <optgroup label="Basic CAN (BasicMotorIO — Malha Aberta)">
                                 {MOTOR_VENDOR_GROUPS.canOpenLoop.map((id) => (
                                   <option key={id} value={id}>
                                     {MOTOR_VENDOR_META[id].label}
                                   </option>
                                 ))}
                               </optgroup>
-                              <optgroup label="PWM — roboRIO (0–9)">
+                              <optgroup label="Basic PWM (BasicMotorIO — roboRIO 0–9)">
                                 {MOTOR_VENDOR_GROUPS.pwm.map((id) => (
                                   <option key={id} value={id}>
                                     {MOTOR_VENDOR_META[id].label}
@@ -1609,6 +1609,19 @@ export function RobotFlowView({
                               </optgroup>
                             </Select>
                           </Field>
+
+                          <div className="flex items-center justify-between rounded-lg border border-[#22304a] bg-[#0b0f17] px-3 py-1.5 text-[11px]">
+                            <span className="text-slate-400">Interface Ciprix</span>
+                            <span
+                              className={`font-mono font-medium ${
+                                isClosedLoopMotor ? "text-[#93c5fd]" : "text-amber-300"
+                              }`}
+                            >
+                              {isClosedLoopMotor
+                                ? "MotorIO · MotorConfig"
+                                : "BasicMotorIO · BasicMotorConfig"}
+                            </span>
+                          </div>
 
                           {/* Current Limit */}
                           <div className="space-y-2.5 pt-1">
