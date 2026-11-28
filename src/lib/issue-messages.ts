@@ -60,6 +60,13 @@ export const FIELD_META: Record<string, FieldMeta> = {
     min: 0,
     max: 62,
   },
+  "subsystems.*.motor.pwmPort": {
+    fieldLabel: { pt: "Porta PWM", en: "PWM Port" },
+    section: { pt: "Hardware", en: "Hardware" },
+    tab: "subsystems",
+    min: 0,
+    max: 9,
+  },
   "subsystems.*.motor.currentLimitAmps": {
     fieldLabel: { pt: "Limite de Corrente", en: "Current Limit" },
     section: { pt: "Hardware", en: "Hardware" },

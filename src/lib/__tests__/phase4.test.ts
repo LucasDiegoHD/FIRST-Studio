@@ -180,4 +180,130 @@ describe("Phase 4 — Drivetrain, DriveContext, Assistants, TunerConstants, and 
     expect(issues.some((i) => i.id.startsWith("dt-can-dup-") && i.severity === "error")).toBe(true);
     expect(issues.some((i) => i.id === "dt-btn-reset-gyro-dup" && i.severity === "warning")).toBe(true);
   });
+
+  it("emits exactly Hardware + Sim IO implementations (never vendor-suffixed IO files) for drivetrain", () => {
+    const forbiddenSuffixes = [
+      "ModuleIOTalonFX.java",
+      "ModuleIOSparkMax.java",
+      "ModuleIOTalonSRX.java",
+      "DriveIOTalonFX.java",
+      "DriveIOSparkMax.java",
+      "DriveIOTalonSRX.java",
+      "GyroIOPigeon2.java",
+      "GyroIONavX.java",
+      "GyroIOADIS16470.java",
+    ];
+
+    for (const type of ["akit_swerve", "differential", "mecanum"] as const) {
+      for (const vendor of ["talonfx", "sparkmax", "talonsrx"] as const) {
+        const project = createSkeletonPreset();
+        const dt = createDefaultDrivetrain(type);
+        dt.motorVendor = vendor;
+        dt.gyro.type = vendor === "talonfx" ? "pigeon2" : vendor === "sparkmax" ? "navx" : "adis16470";
+        project.drivetrain = dt;
+
+        const paths = generateProjectFiles(project).map((f) => f.path);
+        for (const forbidden of forbiddenSuffixes) {
+          expect(paths.some((p) => p.endsWith(`/${forbidden}`)), `Unexpected ${forbidden}`).toBe(false);
+        }
+        expect(paths.some((p) => p.endsWith("/drive/GyroIOHardware.java"))).toBe(true);
+        expect(paths.some((p) => p.endsWith("/drive/GyroIOSim.java"))).toBe(true);
+        if (type === "akit_swerve") {
+          expect(paths.some((p) => p.endsWith("/drive/ModuleIOHardware.java"))).toBe(true);
+          expect(paths.some((p) => p.endsWith("/drive/ModuleIOSim.java"))).toBe(true);
+        } else {
+          expect(paths.some((p) => p.endsWith("/drive/DriveIOHardware.java"))).toBe(true);
+          expect(paths.some((p) => p.endsWith("/drive/DriveIOSim.java"))).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("allows Differential / Tank drivetrain without an IMU (gyro.type = none) and requires IMU on Swerve/Mecanum", () => {
+    const tankNoGyro = createSkeletonPreset();
+    const dt = createDefaultDrivetrain("differential");
+    dt.gyro = { type: "none", canId: 1, canBus: "" };
+    tankNoGyro.drivetrain = dt;
+
+    expect(validateProject(tankNoGyro, "pt")).toEqual([]);
+    expect(getRequiredVendordeps(tankNoGyro)).not.toContain("Studica-2026.0.0.json");
+
+    const files = generateProjectFiles(tankNoGyro);
+    const paths = files.map((f) => f.path);
+    expect(paths.some((p) => p.includes("/drive/GyroIO"))).toBe(false);
+    expect(paths.some((p) => p.endsWith("/drive/DriveIOHardware.java"))).toBe(true);
+    expect(paths.some((p) => p.endsWith("/drive/DriveIOSim.java"))).toBe(true);
+
+    const driveJava = files.find((f) => f.path.endsWith("/drive/Drive.java"))?.content ?? "";
+    expect(driveJava).toContain("(deltaRight - deltaLeft) / DriveConstants.TRACK_WIDTH_METERS");
+    expect(driveJava).not.toContain("GyroIO");
+
+    // Enabling antiTipping without gyro on Tank warns and skips IMU helpers
+    dt.antiTipping = {
+      enabled: true,
+      mode: "accel",
+      tippingThresholdDeg: 10,
+      maxCorrectionSpeedMps: 2,
+      kP: 0.2,
+      comHeightMeters: 0.25,
+      dynamicAccelLimits: true,
+    };
+    const warnIssues = validateProject(tankNoGyro, "pt");
+    expect(warnIssues.some((i) => i.id === "dt-antitip-needs-gyro" && i.severity === "warning")).toBe(
+      true,
+    );
+    const driveWithAntiTipDisabled =
+      generateProjectFiles(tankNoGyro).find((f) => f.path.endsWith("/drive/Drive.java"))?.content ??
+      "";
+    expect(driveWithAntiTipDisabled).not.toContain("getRotation3d()");
+
+    // Non-tank bases still require an IMU
+    const swerveNoGyro = createSkeletonPreset();
+    swerveNoGyro.drivetrain = {
+      ...createDefaultDrivetrain("ctre_swerve"),
+      gyro: { type: "none", canId: 1, canBus: "" },
+    };
+    const swerveIssues = validateProject(swerveNoGyro, "en");
+    expect(swerveIssues.some((i) => i.id === "dt-gyro-required" && i.severity === "error")).toBe(
+      true,
+    );
+  });
+
+  it("supports PWM and VictorSPX controllers on Tank drivetrain and rejects them on Swerve/Mecanum", () => {
+    const tankPwm = createSkeletonPreset();
+    const dt = createDefaultDrivetrain("differential");
+    dt.motorVendor = "pwm_victorsp";
+    dt.gyro = { type: "none", canId: 1, canBus: "" };
+    dt.differential = {
+      leftLeaderId: 0,
+      leftFollowerId: 1,
+      rightLeaderId: 2,
+      rightFollowerId: 3,
+      leftInverted: false,
+      rightInverted: true,
+    };
+    tankPwm.drivetrain = dt;
+
+    expect(validateProject(tankPwm, "pt")).toEqual([]);
+    const deps = getRequiredVendordeps(tankPwm);
+    expect(deps).not.toContain("REVLib.json");
+    expect(deps).not.toContain("Phoenix5-5.36.0.json");
+
+    const files = generateProjectFiles(tankPwm);
+    const driveHw = files.find((f) => f.path.endsWith("/drive/DriveIOHardware.java"))?.content ?? "";
+    expect(driveHw).toContain("import org.ciprix.interfaces.motor.pwm.MotorIOPWMVictorSP;");
+    expect(driveHw).toContain("BasicMotorIO left = new MotorIOPWMVictorSP(");
+    expect(driveHw).toContain("leftFollower.getMotorController().runPercentOutput(");
+
+    // Selecting PWM controller on Swerve yields error
+    const swervePwm = createSkeletonPreset();
+    swervePwm.drivetrain = {
+      ...createDefaultDrivetrain("akit_swerve"),
+      motorVendor: "pwm_sparkmax",
+    };
+    const swerveIssues = validateProject(swervePwm, "pt");
+    expect(swerveIssues.some((i) => i.id === "dt-vendor-incompatible" && i.severity === "error")).toBe(
+      true,
+    );
+  });
 });

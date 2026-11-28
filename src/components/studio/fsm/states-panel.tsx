@@ -24,8 +24,11 @@ import { UnitInput } from "@/components/ui/unit-input";
 import { useProject } from "@/context/project-context";
 import { toUpperSnake } from "@/lib/generator/java-utils";
 import {
+  getMotorVendorMeta,
   getPrimaryMotorAction,
+  isClosedLoopMotorVendor,
   isLedSubsystem,
+  isPwmMotorVendor,
   type ActionTiming,
   type FsmState,
   type FsmTransition,
@@ -152,20 +155,19 @@ function StateNameInput({
 }
 
 export function formatMotorHardware(subsystem: MotorSubsystemConfig) {
-  const vendorLabel =
-    subsystem.motor.vendor === "talonfx"
-      ? "TalonFX"
-      : subsystem.motor.vendor === "sparkmax"
-        ? "SparkMax"
-        : "TalonSRX";
-  const followerSuffix = subsystem.motor.follower?.enabled
+  const vendorLabel = getMotorVendorMeta(subsystem.motor.vendor).shortLabel;
+  const isPwm = isPwmMotorVendor(subsystem.motor.vendor);
+  const followerSuffix = !isPwm && subsystem.motor.follower?.enabled
     ? ` (+${subsystem.motor.follower.canId})`
     : "";
   const busSuffix =
-    subsystem.motor.canBus && subsystem.motor.canBus.toLowerCase() !== "rio"
+    !isPwm && subsystem.motor.canBus && subsystem.motor.canBus.toLowerCase() !== "rio"
       ? ` · ${subsystem.motor.canBus}`
       : "";
-  const shortTag = `${vendorLabel} · CAN ${subsystem.motor.canId}${followerSuffix}`;
+  const addr = isPwm
+    ? `PWM ${subsystem.motor.pwmPort ?? 0}`
+    : `CAN ${subsystem.motor.canId}${followerSuffix}`;
+  const shortTag = `${vendorLabel} · ${addr}`;
   return {
     vendorLabel,
     shortTag,
@@ -584,11 +586,11 @@ export function StatesPanel({
                       >
                         <option value="stop">{t("fsm.action_stop")}</option>
                         <option value="percentOutput">{t("fsm.action_percent")}</option>
-                        <option value="velocityRpm">Velocidade (RPM)</option>
-                        <option value="positionDeg">Posição (°)</option>
-                        <option value="positionRot">Posição (rot)</option>
-                        <option value="smartPositionDeg">SmartPos (°)</option>
-                        <option value="smartPositionRot">SmartPos (rot)</option>
+                        <option value="velocityRpm" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "velocityRpm"}>Velocidade (RPM)</option>
+                        <option value="positionDeg" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "positionDeg"}>Posição (°)</option>
+                        <option value="positionRot" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "positionRot"}>Posição (rot)</option>
+                        <option value="smartPositionDeg" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "smartPositionDeg"}>SmartPos (°)</option>
+                        <option value="smartPositionRot" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "smartPositionRot"}>SmartPos (rot)</option>
                       </Select>
                     </Field>
 

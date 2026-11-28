@@ -57,9 +57,13 @@ import { useProject } from "@/context/project-context";
 import { toPackageSegment } from "@/lib/generator/java-utils";
 import { getSubsystemTheme } from "@/lib/subsystem-theme";
 import {
+  getMotorVendorMeta,
   getPrimaryMotorAction,
   isLedSubsystem,
   isMotorSubsystem,
+  isPwmMotorVendor,
+  MOTOR_VENDOR_GROUPS,
+  MOTOR_VENDOR_META,
   type MotorSubsystemConfig,
   type MotorVendor,
   type SensorConfig,
@@ -295,21 +299,20 @@ function SubsystemFlowNode({ data }: NodeProps<Node<SubsystemNodeData>>) {
     onSelect,
   } = data;
   const isLed = isLedSubsystem(subsystem);
+  const isPwm = !isLed && isPwmMotorVendor(subsystem.motor?.vendor);
   const vendor = isLed
     ? subsystem.leds.driver === "candle"
       ? "CANdle"
       : "AddressableLED"
-    : subsystem.motor?.vendor === "talonfx"
-      ? "TalonFX"
-      : subsystem.motor?.vendor === "sparkmax"
-        ? "SparkMax"
-        : "TalonSRX";
+    : getMotorVendorMeta(subsystem.motor?.vendor).shortLabel;
   const theme = getSubsystemTheme(subsystem.type);
   const hwIdLabel = isLed
     ? subsystem.leds.driver === "candle"
       ? `CAN ${subsystem.leds.canId ?? 30}`
       : `PWM ${subsystem.leds.pwmPort ?? 0}`
-    : `CAN ${subsystem.motor?.canId ?? 0}`;
+    : isPwm
+      ? `PWM ${subsystem.motor?.pwmPort ?? 0}`
+      : `CAN ${subsystem.motor?.canId ?? 0}`;
   const hwDetailLabel = isLed
     ? `${vendor} · ${subsystem.leds.ledCount} LEDs`
     : `${vendor} · ${subsystem.motor?.currentLimitAmps ?? 40}A`;
@@ -686,12 +689,6 @@ export function RobotFlowView({
     setSelectedSubsystemId("drivetrain");
   };
 
-  const vendors: { id: MotorVendor; label: string }[] = [
-    { id: "talonfx", label: "Talon FX" },
-    { id: "sparkmax", label: "SPARK MAX" },
-    { id: "talonsrx", label: "Talon SRX" },
-  ];
-
   const moveSubsystem = (idx: number, delta: -1 | 1) => {
     const nextIdx = idx + delta;
     if (nextIdx < 0 || nextIdx >= project.subsystems.length) return;
@@ -1019,7 +1016,11 @@ export function RobotFlowView({
                               <div className="px-3 pb-2.5 space-y-1">
                                 <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
                                   <span className="truncate">
-                                    {dt?.enabled ? dt.gyro.type : "DriveContext"}
+                                    {dt?.enabled
+                                      ? dt.gyro.type === "none"
+                                        ? "Sem IMU"
+                                        : dt.gyro.type
+                                      : "DriveContext"}
                                   </span>
                                   <span>
                                     {dt?.enabled ? `${dt.maxSpeedMps} m/s` : "Opcional"}
@@ -1047,15 +1048,12 @@ export function RobotFlowView({
                             (i) => i.targetId === sub.id && i.severity === "error",
                           ).length;
                           const isLedSub = isLedSubsystem(sub);
+                          const isPwmMotor = !isLedSub && isPwmMotorVendor(sub.motor?.vendor);
                           const vendorLabel = isLedSub
                             ? sub.leds.driver === "candle"
                               ? "CANdle"
                               : "PWM LED"
-                            : sub.motor?.vendor === "talonfx"
-                              ? "TalonFX"
-                              : sub.motor?.vendor === "sparkmax"
-                                ? "SparkMax"
-                                : "TalonSRX";
+                            : getMotorVendorMeta(sub.motor?.vendor).shortLabel;
                           const theme = getSubsystemTheme(sub.type);
                           const currentPct = isLedSub
                             ? Math.min(100, Math.round((sub.leds.ledCount / 300) * 100))
@@ -1067,7 +1065,9 @@ export function RobotFlowView({
                             ? sub.leds.driver === "candle"
                               ? `CAN ${sub.leds.canId ?? 30}`
                               : `PWM ${sub.leds.pwmPort ?? 0}`
-                            : `CAN ${sub.motor?.canId ?? 0}`;
+                            : isPwmMotor
+                              ? `PWM ${sub.motor?.pwmPort ?? 0}`
+                              : `CAN ${sub.motor?.canId ?? 0}`;
                           const rightFootLabel = isLedSub
                             ? `${sub.leds.ledCount} LEDs`
                             : `${sub.motor?.currentLimitAmps ?? 40}A`;
@@ -1485,67 +1485,129 @@ export function RobotFlowView({
                     ) : isMotorSubsystem(selected) ? (() => {
                       const motorSub: MotorSubsystemConfig = selected;
                       const sensors = motorSub.sensors ?? [];
+                      const motorMeta = getMotorVendorMeta(motorSub.motor.vendor);
+                      const isPwmMotor = motorMeta.transport === "pwm";
+                      const isClosedLoopMotor = motorMeta.closedLoop;
                       return (
                         <div className="space-y-5">
-                          {/* CAN ID */}
-                          <Field
-                            path={`subsystems.${motorSub.id}.motor.canId`}
-                            label={t("subsystems.can_id")}
-                            layout="row"
-                            controlClassName="w-1/2"
-                          >
-                            <UnitInput
-                              unit="ID"
-                              type="number"
-                              min={0}
-                              max={62}
-                              value={motorSub.motor.canId}
-                              onChange={(e) =>
-                                updateSubsystem(motorSub.id, (prev) =>
-                                  prev.motor
-                                    ? {
-                                        ...prev,
-                                        motor: {
-                                          ...prev.motor,
-                                          canId: Math.min(
-                                            62,
-                                            Math.max(0, Number.parseInt(e.target.value || "0", 10) || 0),
-                                          ),
-                                        },
-                                      }
-                                    : prev,
-                                )
-                              }
-                            />
-                          </Field>
+                          {/* CAN ID or PWM Port */}
+                          {isPwmMotor ? (
+                            <Field
+                              path={`subsystems.${motorSub.id}.motor.pwmPort`}
+                              label={t("subsystems.pwm_port")}
+                              layout="row"
+                              controlClassName="w-1/2"
+                            >
+                              <UnitInput
+                                unit="PWM"
+                                type="number"
+                                min={0}
+                                max={9}
+                                value={motorSub.motor.pwmPort ?? 0}
+                                onChange={(e) =>
+                                  updateSubsystem(motorSub.id, (prev) =>
+                                    prev.motor
+                                      ? {
+                                          ...prev,
+                                          motor: {
+                                            ...prev.motor,
+                                            pwmPort: Math.min(
+                                              9,
+                                              Math.max(0, Number.parseInt(e.target.value || "0", 10) || 0),
+                                            ),
+                                          },
+                                        }
+                                      : prev,
+                                  )
+                                }
+                              />
+                            </Field>
+                          ) : (
+                            <Field
+                              path={`subsystems.${motorSub.id}.motor.canId`}
+                              label={t("subsystems.can_id")}
+                              layout="row"
+                              controlClassName="w-1/2"
+                            >
+                              <UnitInput
+                                unit="ID"
+                                type="number"
+                                min={0}
+                                max={62}
+                                value={motorSub.motor.canId}
+                                onChange={(e) =>
+                                  updateSubsystem(motorSub.id, (prev) =>
+                                    prev.motor
+                                      ? {
+                                          ...prev,
+                                          motor: {
+                                            ...prev.motor,
+                                            canId: Math.min(
+                                              62,
+                                              Math.max(0, Number.parseInt(e.target.value || "0", 10) || 0),
+                                            ),
+                                          },
+                                        }
+                                      : prev,
+                                  )
+                                }
+                              />
+                            </Field>
+                          )}
 
-                          {/* Vendor Tactile Chips */}
+                          {/* Motor Controller Selector (CAN + PWM) */}
                           <Field
                             path={`subsystems.${motorSub.id}.motor.vendor`}
                             label={t("subsystems.vendor")}
                             layout="row"
                             controlClassName="w-1/2"
                           >
-                            <div className="grid grid-cols-3 gap-1.5">
-                              {vendors.map((v) => (
-                                <button
-                                  key={v.id}
-                                  type="button"
-                                  onClick={() =>
-                                    updateSubsystem(motorSub.id, (prev) =>
-                                      prev.motor ? { ...prev, motor: { ...prev.motor, vendor: v.id } } : prev,
-                                    )
-                                  }
-                                  className={`rounded-md border py-2 text-xs font-medium transition-all cursor-pointer ${
-                                    motorSub.motor.vendor === v.id
-                                      ? "border-[#60a5fa] bg-[#142c4f] text-white"
-                                      : "border-[#253552] bg-[#0f1624] text-slate-300 hover:text-white"
-                                  }`}
-                                >
-                                  {v.label}
-                                </button>
-                              ))}
-                            </div>
+                            <Select
+                              className="h-8 text-xs"
+                              value={motorSub.motor.vendor}
+                              onChange={(e) => {
+                                const nextVendor = e.target.value as MotorVendor;
+                                const nextIsPwm = isPwmMotorVendor(nextVendor);
+                                updateSubsystem(motorSub.id, (prev) =>
+                                  prev.motor
+                                    ? {
+                                        ...prev,
+                                        motor: {
+                                          ...prev.motor,
+                                          vendor: nextVendor,
+                                          pwmPort: nextIsPwm ? (prev.motor.pwmPort ?? 0) : prev.motor.pwmPort,
+                                          follower:
+                                            nextIsPwm && prev.motor.follower?.enabled
+                                              ? { ...prev.motor.follower, enabled: false }
+                                              : prev.motor.follower,
+                                        },
+                                      }
+                                    : prev,
+                                );
+                              }}
+                            >
+                              <optgroup label="CAN — Malha Fechada (PID)">
+                                {MOTOR_VENDOR_GROUPS.canClosedLoop.map((id) => (
+                                  <option key={id} value={id}>
+                                    {MOTOR_VENDOR_META[id].label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                              <optgroup label="CAN — Malha Aberta">
+                                {MOTOR_VENDOR_GROUPS.canOpenLoop.map((id) => (
+                                  <option key={id} value={id}>
+                                    {MOTOR_VENDOR_META[id].label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                              <optgroup label="PWM — roboRIO (0–9)">
+                                {MOTOR_VENDOR_GROUPS.pwm.map((id) => (
+                                  <option key={id} value={id}>
+                                    {MOTOR_VENDOR_META[id].label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            </Select>
                           </Field>
 
                           {/* Current Limit */}
@@ -1853,7 +1915,7 @@ export function RobotFlowView({
 
                     {showAdvanced && (
                       <div className="space-y-4 rounded-xl border border-[#22304a] bg-[#0f1624] p-4 animate-fade-in">
-                        {motorSub.motor.vendor === "talonfx" && (
+                        {motorMeta.hasCanBus && (
                           <Field
                             path={`subsystems.${motorSub.id}.motor.canBus`}
                             label={t("subsystems.can_bus")}
@@ -2062,7 +2124,7 @@ export function RobotFlowView({
                         )}
 
                         {/* Closed-Loop PID & SVAG + Soft Limits */}
-                        {selected.closedLoop && (
+                        {selected.closedLoop && isClosedLoopMotor && (
                           <div className="space-y-3 border-t border-[#22304a] pt-3">
                             <p className="font-mono text-[11px] uppercase tracking-wider text-[#93c5fd]">
                               Closed-Loop PID / SVAG
@@ -2289,6 +2351,7 @@ export function RobotFlowView({
                         )}
 
                         {/* Dual-Motor Follower */}
+                        {!isPwmMotor && (
                         <div className="space-y-2.5 border-t border-[#22304a] pt-3">
                           <Field
                             path={`subsystems.${motorSub.id}.motor.follower.enabled`}
@@ -2379,114 +2442,119 @@ export function RobotFlowView({
                             </div>
                           )}
                         </div>
+                        )}
 
                         {/* Proteção & Un-Jam */}
                         <div className="space-y-2.5 border-t border-[#22304a] pt-3">
-                          <Field
-                            path={`subsystems.${selected.id}.protection.stallReversalEnabled`}
-                            label="Proteção & Stall Reversal"
-                            layout="row"
-                          >
-                            <Switch
-                              checked={Boolean(selected.protection?.stallReversalEnabled)}
-                              onCheckedChange={(checked) =>
-                                updateSubsystem(selected.id, (prev) => ({
-                                  ...prev,
-                                  protection: {
-                                    ...(prev.protection ?? {}),
-                                    stallReversalEnabled: checked,
-                                    stallCurrentAmps: prev.protection?.stallCurrentAmps ?? 35,
-                                    stallTimeSec: prev.protection?.stallTimeSec ?? 0.25,
-                                    reverseTimeSec: prev.protection?.reverseTimeSec ?? 0.35,
-                                    reverseOutput: prev.protection?.reverseOutput ?? 0.3,
-                                  },
-                                }))
-                              }
-                            />
-                          </Field>
-                          {selected.protection?.stallReversalEnabled && (
-                            <div className="grid grid-cols-2 gap-2.5">
+                          {isClosedLoopMotor && (
+                            <>
                               <Field
-                                path={`subsystems.${selected.id}.protection.stallCurrentAmps`}
-                                label={t("subsystems.stall_current")}
+                                path={`subsystems.${selected.id}.protection.stallReversalEnabled`}
+                                label="Proteção & Stall Reversal"
+                                layout="row"
                               >
-                                <UnitInput
-                                  unit="Stall A"
-                                  type="number"
-                                  step={1}
-                                  min={5}
-                                  value={selected.protection.stallCurrentAmps ?? 35}
-                                  onChange={(e) => {
-                                    const val = Math.max(5, Number.parseFloat(e.target.value || "35") || 35);
+                                <Switch
+                                  checked={Boolean(selected.protection?.stallReversalEnabled)}
+                                  onCheckedChange={(checked) =>
                                     updateSubsystem(selected.id, (prev) => ({
                                       ...prev,
-                                      protection: { ...(prev.protection ?? {}), stallCurrentAmps: val },
-                                    }));
-                                  }}
+                                      protection: {
+                                        ...(prev.protection ?? {}),
+                                        stallReversalEnabled: checked,
+                                        stallCurrentAmps: prev.protection?.stallCurrentAmps ?? 35,
+                                        stallTimeSec: prev.protection?.stallTimeSec ?? 0.25,
+                                        reverseTimeSec: prev.protection?.reverseTimeSec ?? 0.35,
+                                        reverseOutput: prev.protection?.reverseOutput ?? 0.3,
+                                      },
+                                    }))
+                                  }
                                 />
                               </Field>
-                              <Field
-                                path={`subsystems.${selected.id}.protection.stallTimeSec`}
-                                label={t("subsystems.stall_time")}
-                              >
-                                <UnitInput
-                                  unit="Stall s"
-                                  type="number"
-                                  step={0.05}
-                                  min={0.05}
-                                  value={selected.protection.stallTimeSec ?? 0.25}
-                                  onChange={(e) => {
-                                    const val = Math.max(0.05, Number.parseFloat(e.target.value || "0.25") || 0.25);
-                                    updateSubsystem(selected.id, (prev) => ({
-                                      ...prev,
-                                      protection: { ...(prev.protection ?? {}), stallTimeSec: val },
-                                    }));
-                                  }}
-                                />
-                              </Field>
-                              <Field
-                                path={`subsystems.${selected.id}.protection.reverseTimeSec`}
-                                label={t("subsystems.reverse_time")}
-                              >
-                                <UnitInput
-                                  unit="Rev s"
-                                  type="number"
-                                  step={0.05}
-                                  min={0.05}
-                                  value={selected.protection.reverseTimeSec ?? 0.35}
-                                  onChange={(e) => {
-                                    const val = Math.max(0.05, Number.parseFloat(e.target.value || "0.35") || 0.35);
-                                    updateSubsystem(selected.id, (prev) => ({
-                                      ...prev,
-                                      protection: { ...(prev.protection ?? {}), reverseTimeSec: val },
-                                    }));
-                                  }}
-                                />
-                              </Field>
-                              <Field
-                                path={`subsystems.${selected.id}.protection.reverseOutput`}
-                                label={t("subsystems.reverse_output")}
-                              >
-                                <UnitInput
-                                  unit="Rev"
-                                  type="number"
-                                  step={0.05}
-                                  min={0}
-                                  max={1}
-                                  value={selected.protection.reverseOutput ?? 0.3}
-                                  onChange={(e) => {
-                                    const parsed = Number.parseFloat(e.target.value);
-                                    const val = Number.isFinite(parsed)
-                                      ? Math.min(1, Math.max(0, parsed))
-                                      : 0;
-                                    updateSubsystem(selected.id, (prev) => ({
-                                      ...prev,
-                                      protection: { ...(prev.protection ?? {}), reverseOutput: val },
-                                    }));
-                                  }}
-                                />
-                              </Field>
-                            </div>
+                              {selected.protection?.stallReversalEnabled && (
+                                <div className="grid grid-cols-2 gap-2.5">
+                                  <Field
+                                    path={`subsystems.${selected.id}.protection.stallCurrentAmps`}
+                                    label={t("subsystems.stall_current")}
+                                  >
+                                    <UnitInput
+                                      unit="Stall A"
+                                      type="number"
+                                      step={1}
+                                      min={5}
+                                      value={selected.protection.stallCurrentAmps ?? 35}
+                                      onChange={(e) => {
+                                        const val = Math.max(5, Number.parseFloat(e.target.value || "35") || 35);
+                                        updateSubsystem(selected.id, (prev) => ({
+                                          ...prev,
+                                          protection: { ...(prev.protection ?? {}), stallCurrentAmps: val },
+                                        }));
+                                      }}
+                                    />
+                                  </Field>
+                                  <Field
+                                    path={`subsystems.${selected.id}.protection.stallTimeSec`}
+                                    label={t("subsystems.stall_time")}
+                                  >
+                                    <UnitInput
+                                      unit="Stall s"
+                                      type="number"
+                                      step={0.05}
+                                      min={0.05}
+                                      value={selected.protection.stallTimeSec ?? 0.25}
+                                      onChange={(e) => {
+                                        const val = Math.max(0.05, Number.parseFloat(e.target.value || "0.25") || 0.25);
+                                        updateSubsystem(selected.id, (prev) => ({
+                                          ...prev,
+                                          protection: { ...(prev.protection ?? {}), stallTimeSec: val },
+                                        }));
+                                      }}
+                                    />
+                                  </Field>
+                                  <Field
+                                    path={`subsystems.${selected.id}.protection.reverseTimeSec`}
+                                    label={t("subsystems.reverse_time")}
+                                  >
+                                    <UnitInput
+                                      unit="Rev s"
+                                      type="number"
+                                      step={0.05}
+                                      min={0.05}
+                                      value={selected.protection.reverseTimeSec ?? 0.35}
+                                      onChange={(e) => {
+                                        const val = Math.max(0.05, Number.parseFloat(e.target.value || "0.35") || 0.35);
+                                        updateSubsystem(selected.id, (prev) => ({
+                                          ...prev,
+                                          protection: { ...(prev.protection ?? {}), reverseTimeSec: val },
+                                        }));
+                                      }}
+                                    />
+                                  </Field>
+                                  <Field
+                                    path={`subsystems.${selected.id}.protection.reverseOutput`}
+                                    label={t("subsystems.reverse_output")}
+                                  >
+                                    <UnitInput
+                                      unit="Rev"
+                                      type="number"
+                                      step={0.05}
+                                      min={0}
+                                      max={1}
+                                      value={selected.protection.reverseOutput ?? 0.3}
+                                      onChange={(e) => {
+                                        const parsed = Number.parseFloat(e.target.value);
+                                        const val = Number.isFinite(parsed)
+                                          ? Math.min(1, Math.max(0, parsed))
+                                          : 0;
+                                        updateSubsystem(selected.id, (prev) => ({
+                                          ...prev,
+                                          protection: { ...(prev.protection ?? {}), reverseOutput: val },
+                                        }));
+                                      }}
+                                    />
+                                  </Field>
+                                </div>
+                              )}
+                            </>
                           )}
                           <div className="grid grid-cols-2 gap-2.5">
                             <Field
@@ -2726,12 +2794,14 @@ export function RobotFlowView({
                             <td className="py-2.5 pr-2 font-sans font-medium text-sky-300">Drive</td>
                             <td className="py-2.5 px-2 text-slate-300">{project.drivetrain.type}</td>
                             <td className="py-2.5 px-2 text-slate-300">
-                              {project.drivetrain.motorVendor}
+                              {MOTOR_VENDOR_META[project.drivetrain.motorVendor]?.shortLabel ?? project.drivetrain.motorVendor}
                             </td>
                             <td className="py-2.5 px-2 text-[#93c5fd]">
-                              {project.drivetrain.gyro.type === "pigeon2"
-                                ? `Pigeon ${project.drivetrain.gyro.canId}`
-                                : project.drivetrain.gyro.type}
+                              {project.drivetrain.gyro.type === "none"
+                                ? "Sem IMU"
+                                : project.drivetrain.gyro.type === "pigeon2"
+                                  ? `Pigeon ${project.drivetrain.gyro.canId}`
+                                  : project.drivetrain.gyro.type}
                             </td>
                             <td className="py-2.5 px-2 text-slate-300">
                               {project.drivetrain.currentLimitAmps}A
@@ -2750,14 +2820,18 @@ export function RobotFlowView({
                             </td>
                             <td className="py-2.5 px-2 capitalize text-slate-300">{sub.type}</td>
                             <td className="py-2.5 px-2 text-slate-300">
-                              {isLedSubsystem(sub) ? sub.leds.driver : sub.motor?.vendor}
+                              {isLedSubsystem(sub)
+                                ? sub.leds.driver
+                                : getMotorVendorMeta(sub.motor?.vendor).shortLabel}
                             </td>
                             <td className="py-2.5 px-2 text-[#93c5fd]">
                               {isLedSubsystem(sub)
                                 ? sub.leds.driver === "candle"
                                   ? sub.leds.canId ?? 30
                                   : `PWM ${sub.leds.pwmPort ?? 0}`
-                                : sub.motor?.canId}
+                                : isPwmMotorVendor(sub.motor?.vendor)
+                                  ? `PWM ${sub.motor?.pwmPort ?? 0}`
+                                  : `CAN ${sub.motor?.canId ?? 0}`}
                             </td>
                             <td className="py-2.5 px-2 text-slate-300">
                               {isLedSubsystem(sub)

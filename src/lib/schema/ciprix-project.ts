@@ -1,7 +1,265 @@
 import { z } from "zod";
 
-export const MotorVendorSchema = z.enum(["talonfx", "sparkmax", "talonsrx"]);
+export const MotorVendorSchema = z.enum([
+  "talonfx",
+  "talonfxs",
+  "sparkmax",
+  "sparkflex",
+  "talonsrx",
+  "victorspx",
+  "pwm_sparkmax",
+  "pwm_sparkflex",
+  "pwm_talonfxs",
+  "pwm_talonsrx",
+  "pwm_victorspx",
+  "pwm_victorsp",
+  "pwm_talon",
+]);
 export type MotorVendor = z.infer<typeof MotorVendorSchema>;
+
+export interface MotorVendorMeta {
+  id: MotorVendor;
+  label: string;
+  shortLabel: string;
+  transport: "can" | "pwm";
+  closedLoop: boolean;
+  hasCanBus: boolean;
+  vendordep: string | null;
+  javaClass: string;
+  javaImport: string;
+  simStyle: "talonFX" | "spark";
+  dcMotorFn: "getKrakenX60" | "getNEO" | "getNeoVortex" | "getCIM";
+  yagslMotorType: string;
+  pathPlannerMotorType: string;
+}
+
+export const MOTOR_VENDOR_META: Record<MotorVendor, MotorVendorMeta> = {
+  talonfx: {
+    id: "talonfx",
+    label: "Talon FX (Kraken / Falcon · CAN)",
+    shortLabel: "TalonFX",
+    transport: "can",
+    closedLoop: true,
+    hasCanBus: true,
+    vendordep: "Phoenix6-26.3.0.json",
+    javaClass: "MotorIOTalonFX",
+    javaImport: "import org.ciprix.interfaces.motor.MotorIOTalonFX;",
+    simStyle: "talonFX",
+    dcMotorFn: "getKrakenX60",
+    yagslMotorType: "krakenx60",
+    pathPlannerMotorType: "krakenX60",
+  },
+  talonfxs: {
+    id: "talonfxs",
+    label: "Talon FXS (Minion / NEO · CAN)",
+    shortLabel: "TalonFXS",
+    transport: "can",
+    closedLoop: true,
+    hasCanBus: true,
+    vendordep: "Phoenix6-26.3.0.json",
+    javaClass: "MotorIOTalonFXS",
+    javaImport: "import org.ciprix.interfaces.motor.MotorIOTalonFXS;",
+    simStyle: "talonFX",
+    dcMotorFn: "getKrakenX60",
+    yagslMotorType: "minion",
+    pathPlannerMotorType: "minion",
+  },
+  sparkmax: {
+    id: "sparkmax",
+    label: "SPARK MAX (NEO / NEO 550 · CAN)",
+    shortLabel: "SparkMax",
+    transport: "can",
+    closedLoop: true,
+    hasCanBus: false,
+    vendordep: "REVLib.json",
+    javaClass: "MotorIOSparkMax",
+    javaImport: "import org.ciprix.interfaces.motor.MotorIOSparkMax;",
+    simStyle: "spark",
+    dcMotorFn: "getNEO",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "NEO",
+  },
+  sparkflex: {
+    id: "sparkflex",
+    label: "SPARK Flex (NEO Vortex · CAN)",
+    shortLabel: "SparkFlex",
+    transport: "can",
+    closedLoop: true,
+    hasCanBus: false,
+    vendordep: "REVLib.json",
+    javaClass: "MotorIOSparkFlex",
+    javaImport: "import org.ciprix.interfaces.motor.MotorIOSparkFlex;",
+    simStyle: "spark",
+    dcMotorFn: "getNeoVortex",
+    yagslMotorType: "sparkflex",
+    pathPlannerMotorType: "vortex",
+  },
+  talonsrx: {
+    id: "talonsrx",
+    label: "Talon SRX (Encoder Data Port · CAN)",
+    shortLabel: "TalonSRX",
+    transport: "can",
+    closedLoop: true,
+    hasCanBus: false,
+    vendordep: "Phoenix5-5.36.0.json",
+    javaClass: "MotorIOTalonSRX",
+    javaImport: "import org.ciprix.interfaces.motor.MotorIOTalonSRX;",
+    simStyle: "talonFX",
+    dcMotorFn: "getCIM",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "CIM",
+  },
+  victorspx: {
+    id: "victorspx",
+    label: "Victor SPX (Open-Loop · CAN)",
+    shortLabel: "VictorSPX",
+    transport: "can",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: "Phoenix5-5.36.0.json",
+    javaClass: "MotorIOVictorSPX",
+    javaImport: "import org.ciprix.interfaces.motor.MotorIOVictorSPX;",
+    simStyle: "talonFX",
+    dcMotorFn: "getCIM",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "CIM",
+  },
+  pwm_sparkmax: {
+    id: "pwm_sparkmax",
+    label: "SPARK MAX (PWM)",
+    shortLabel: "PWM SparkMax",
+    transport: "pwm",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: null,
+    javaClass: "MotorIOPWMSparkMax",
+    javaImport: "import org.ciprix.interfaces.motor.pwm.MotorIOPWMSparkMax;",
+    simStyle: "spark",
+    dcMotorFn: "getNEO",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "NEO",
+  },
+  pwm_sparkflex: {
+    id: "pwm_sparkflex",
+    label: "SPARK Flex (PWM)",
+    shortLabel: "PWM SparkFlex",
+    transport: "pwm",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: null,
+    javaClass: "MotorIOPWMSparkFlex",
+    javaImport: "import org.ciprix.interfaces.motor.pwm.MotorIOPWMSparkFlex;",
+    simStyle: "spark",
+    dcMotorFn: "getNeoVortex",
+    yagslMotorType: "sparkflex",
+    pathPlannerMotorType: "vortex",
+  },
+  pwm_talonfxs: {
+    id: "pwm_talonfxs",
+    label: "Talon FX / FXS (PWM)",
+    shortLabel: "PWM TalonFXS",
+    transport: "pwm",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: null,
+    javaClass: "MotorIOPWMTalonFXS",
+    javaImport: "import org.ciprix.interfaces.motor.pwm.MotorIOPWMTalonFXS;",
+    simStyle: "talonFX",
+    dcMotorFn: "getKrakenX60",
+    yagslMotorType: "krakenx60",
+    pathPlannerMotorType: "krakenX60",
+  },
+  pwm_talonsrx: {
+    id: "pwm_talonsrx",
+    label: "Talon SRX (PWM)",
+    shortLabel: "PWM TalonSRX",
+    transport: "pwm",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: null,
+    javaClass: "MotorIOPWMTalonSRX",
+    javaImport: "import org.ciprix.interfaces.motor.pwm.MotorIOPWMTalonSRX;",
+    simStyle: "talonFX",
+    dcMotorFn: "getCIM",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "CIM",
+  },
+  pwm_victorspx: {
+    id: "pwm_victorspx",
+    label: "Victor SPX (PWM)",
+    shortLabel: "PWM VictorSPX",
+    transport: "pwm",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: null,
+    javaClass: "MotorIOPWMVictorSPX",
+    javaImport: "import org.ciprix.interfaces.motor.pwm.MotorIOPWMVictorSPX;",
+    simStyle: "talonFX",
+    dcMotorFn: "getCIM",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "CIM",
+  },
+  pwm_victorsp: {
+    id: "pwm_victorsp",
+    label: "Victor SP (PWM)",
+    shortLabel: "PWM VictorSP",
+    transport: "pwm",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: null,
+    javaClass: "MotorIOPWMVictorSP",
+    javaImport: "import org.ciprix.interfaces.motor.pwm.MotorIOPWMVictorSP;",
+    simStyle: "talonFX",
+    dcMotorFn: "getCIM",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "CIM",
+  },
+  pwm_talon: {
+    id: "pwm_talon",
+    label: "Talon Clássico (PWM)",
+    shortLabel: "PWM Talon",
+    transport: "pwm",
+    closedLoop: false,
+    hasCanBus: false,
+    vendordep: null,
+    javaClass: "MotorIOPWMTalon",
+    javaImport: "import org.ciprix.interfaces.motor.pwm.MotorIOPWMTalon;",
+    simStyle: "talonFX",
+    dcMotorFn: "getCIM",
+    yagslMotorType: "sparkmax_neo",
+    pathPlannerMotorType: "CIM",
+  },
+};
+
+export const MOTOR_VENDOR_GROUPS: {
+  canClosedLoop: MotorVendor[];
+  canOpenLoop: MotorVendor[];
+  pwm: MotorVendor[];
+} = {
+  canClosedLoop: ["talonfx", "talonfxs", "sparkmax", "sparkflex", "talonsrx"],
+  canOpenLoop: ["victorspx"],
+  pwm: [
+    "pwm_sparkmax",
+    "pwm_sparkflex",
+    "pwm_talonfxs",
+    "pwm_talonsrx",
+    "pwm_victorspx",
+    "pwm_victorsp",
+    "pwm_talon",
+  ],
+};
+
+export function getMotorVendorMeta(vendor?: MotorVendor): MotorVendorMeta {
+  return MOTOR_VENDOR_META[vendor ?? "talonfx"] ?? MOTOR_VENDOR_META.talonfx;
+}
+
+export function isPwmMotorVendor(vendor?: MotorVendor): boolean {
+  return getMotorVendorMeta(vendor).transport === "pwm";
+}
+
+export function isClosedLoopMotorVendor(vendor?: MotorVendor): boolean {
+  return getMotorVendorMeta(vendor).closedLoop;
+}
 
 export const XboxButtonSchema = z.enum([
   "a",
@@ -257,6 +515,7 @@ export type FsmBinding = z.infer<typeof FsmBindingSchema>;
 export const MotorConfigSchema = z.object({
   vendor: MotorVendorSchema,
   canId: z.number().int().min(0).max(62),
+  pwmPort: z.number().int().min(0).max(9).optional(),
   canBus: z.string(),
   currentLimitAmps: z.number().int().min(1).max(120),
   neutralMode: z.enum(["coast", "brake"]),
@@ -557,6 +816,13 @@ export const PilotPriorityBindingSchema = z.object({
 });
 export type PilotPriorityBinding = z.infer<typeof PilotPriorityBindingSchema>;
 
+export const SubsystemInvertConfigSchema = z.object({
+  controller: z.enum(["pilot", "copilot"]).default("copilot"),
+  button: XboxButtonSchema.optional(),
+  triggerThreshold: z.number().min(0.05).max(1.0).optional(),
+});
+export type SubsystemInvertConfig = z.infer<typeof SubsystemInvertConfigSchema>;
+
 export const ControlsSchema = z.object({
   pilotPriority: z.array(PilotPriorityBindingSchema),
   copilotOverrides: z.array(
@@ -566,8 +832,10 @@ export const ControlsSchema = z.object({
       triggerThreshold: z.number().min(0.05).max(1.0).optional(),
       subsystemId: z.string().min(1),
       request: z.string().min(1),
+      invertedRequest: z.string().min(1).optional(),
     }),
   ),
+  subsystemInvert: SubsystemInvertConfigSchema.optional(),
 });
 export type ControlsConfig = z.infer<typeof ControlsSchema>;
 
@@ -580,7 +848,7 @@ export const DrivetrainTypeSchema = z.enum([
 ]);
 export type DrivetrainType = z.infer<typeof DrivetrainTypeSchema>;
 
-export const GyroTypeSchema = z.enum(["pigeon2", "navx", "adis16470"]);
+export const GyroTypeSchema = z.enum(["none", "pigeon2", "navx", "adis16470"]);
 export type GyroType = z.infer<typeof GyroTypeSchema>;
 
 export const SwerveModuleConfigSchema = z.object({
@@ -836,6 +1104,14 @@ export const AutonomousPidSchema = z.object({
 });
 export type AutonomousPid = z.infer<typeof AutonomousPidSchema>;
 
+export const NavgridConfigSchema = z.object({
+  blockTrenches: z.boolean().default(false),
+  blockBumps: z.boolean().default(false),
+  blockedCells: z.array(z.string().regex(/^\d+,\d+$/)).optional(),
+  clearedCells: z.array(z.string().regex(/^\d+,\d+$/)).optional(),
+});
+export type NavgridConfig = z.infer<typeof NavgridConfigSchema>;
+
 export const AutonomousConfigSchema = z.object({
   enabled: z.boolean(),
   useLocalADStarAK: z.boolean().default(true),
@@ -849,6 +1125,7 @@ export const AutonomousConfigSchema = z.object({
   namedCommands: z.array(AutoNamedCommandSchema),
   routines: z.array(AutoRoutineSchema),
   paths: z.array(PathPlannerPathDocSchema).optional(),
+  navgrid: NavgridConfigSchema.optional(),
 });
 export type AutonomousConfig = z.infer<typeof AutonomousConfigSchema>;
 

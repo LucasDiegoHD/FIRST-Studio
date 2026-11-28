@@ -1,5 +1,6 @@
 import {
   CiprixProjectSchema,
+  getMotorVendorMeta,
   isMotorSubsystem,
   type CiprixProject,
 } from "./schema/ciprix-project";
@@ -201,45 +202,85 @@ export function validateProject(
 
     if (!isMotorSubsystem(sub)) continue;
 
-    // Motor CAN ID checks
-    const busKey = `${sub.motor.canBus.trim() || "rio"}:${sub.motor.canId}`;
-    const existingOwner = canBuses.get(busKey);
-    if (existingOwner) {
-      issues.push({
-        id: `can-dup-${sub.id}`,
-        severity: "error",
-        tab: "subsystems",
-        targetId: sub.id,
-        path: `subsystems.${sub.id}.motor.canId`,
-        fieldLabel: locale === "pt" ? "ID CAN" : "CAN ID",
-        message:
-          locale === "pt"
-            ? `CAN ID ${sub.motor.canId} duplicado no barramento "${sub.motor.canBus.trim() || "rio"}" (${existingOwner} e ${sub.name}).`
-            : `Duplicate CAN ID ${sub.motor.canId} on bus "${sub.motor.canBus.trim() || "rio"}" (${existingOwner} and ${sub.name}).`,
-      });
-    } else {
-      canBuses.set(busKey, sub.name);
-    }
+    const motorMeta = getMotorVendorMeta(sub.motor.vendor);
+    const isPwmMotor = motorMeta.transport === "pwm";
 
-    if (sub.motor.follower?.enabled) {
-      const fBusKey = `${sub.motor.canBus.trim() || "rio"}:${sub.motor.follower.canId}`;
-      const fOwner = canBuses.get(fBusKey);
-      if (fOwner) {
+    if (isPwmMotor) {
+      const port = sub.motor.pwmPort ?? 0;
+      const existingOwner = pwmPorts.get(port);
+      if (existingOwner) {
         issues.push({
-          id: `can-dup-follower-${sub.id}`,
+          id: `pwm-dup-${sub.id}`,
           severity: "error",
           tab: "subsystems",
           targetId: sub.id,
-          path: `subsystems.${sub.id}.motor.follower.canId`,
-          fieldLabel: locale === "pt" ? "ID CAN do Follower" : "Follower CAN ID",
+          path: `subsystems.${sub.id}.motor.pwmPort`,
+          fieldLabel: locale === "pt" ? "Porta PWM" : "PWM Port",
+          message:
+            locale === "pt"
+              ? `Porta PWM ${port} duplicada entre ${existingOwner} e ${sub.name}.`
+              : `Duplicate PWM port ${port} between ${existingOwner} and ${sub.name}.`,
+        });
+      } else {
+        pwmPorts.set(port, sub.name);
+      }
+
+      if (sub.motor.follower?.enabled) {
+        issues.push({
+          id: `pwm-follower-unsupported-${sub.id}`,
+          severity: "error",
+          tab: "subsystems",
+          targetId: sub.id,
+          path: `subsystems.${sub.id}.motor.follower.enabled`,
+          fieldLabel: locale === "pt" ? "Dual-Motor Follower" : "Dual-Motor Follower",
           advanced: true,
           message:
             locale === "pt"
-              ? `CAN ID do follower ${sub.motor.follower.canId} em ${sub.name} duplicado com ${fOwner}.`
-              : `Follower CAN ID ${sub.motor.follower.canId} in ${sub.name} duplicates ${fOwner}.`,
+              ? `Controladores PWM em ${sub.name} não suportam follower por barramento CAN.`
+              : `PWM motor controllers in ${sub.name} do not support CAN follower.`,
+        });
+      }
+    } else {
+      // Motor CAN ID checks
+      const busKey = `${sub.motor.canBus.trim() || "rio"}:${sub.motor.canId}`;
+      const existingOwner = canBuses.get(busKey);
+      if (existingOwner) {
+        issues.push({
+          id: `can-dup-${sub.id}`,
+          severity: "error",
+          tab: "subsystems",
+          targetId: sub.id,
+          path: `subsystems.${sub.id}.motor.canId`,
+          fieldLabel: locale === "pt" ? "ID CAN" : "CAN ID",
+          message:
+            locale === "pt"
+              ? `CAN ID ${sub.motor.canId} duplicado no barramento "${sub.motor.canBus.trim() || "rio"}" (${existingOwner} e ${sub.name}).`
+              : `Duplicate CAN ID ${sub.motor.canId} on bus "${sub.motor.canBus.trim() || "rio"}" (${existingOwner} and ${sub.name}).`,
         });
       } else {
-        canBuses.set(fBusKey, `${sub.name} (Follower)`);
+        canBuses.set(busKey, sub.name);
+      }
+
+      if (sub.motor.follower?.enabled) {
+        const fBusKey = `${sub.motor.canBus.trim() || "rio"}:${sub.motor.follower.canId}`;
+        const fOwner = canBuses.get(fBusKey);
+        if (fOwner) {
+          issues.push({
+            id: `can-dup-follower-${sub.id}`,
+            severity: "error",
+            tab: "subsystems",
+            targetId: sub.id,
+            path: `subsystems.${sub.id}.motor.follower.canId`,
+            fieldLabel: locale === "pt" ? "ID CAN do Follower" : "Follower CAN ID",
+            advanced: true,
+            message:
+              locale === "pt"
+                ? `CAN ID do follower ${sub.motor.follower.canId} em ${sub.name} duplicado com ${fOwner}.`
+                : `Follower CAN ID ${sub.motor.follower.canId} in ${sub.name} duplicates ${fOwner}.`,
+          });
+        } else {
+          canBuses.set(fBusKey, `${sub.name} (Follower)`);
+        }
       }
     }
 
@@ -370,6 +411,25 @@ export function validateProject(
               fieldLabel: locale === "pt" ? "Constante Java" : "Java Constant",
               stateName: st.name,
               message: `Constante "${act.action.constantName}" em ${sub.name}.${st.name} inválida.`,
+            });
+          }
+          if (
+            !motorMeta.closedLoop &&
+            act.action.type !== "stop" &&
+            act.action.type !== "percentOutput"
+          ) {
+            issues.push({
+              id: `fsm-openloop-action-${sub.id}-${st.name}-${act.id}`,
+              severity: "error",
+              tab: "fsm",
+              targetId: sub.id,
+              path: `subsystems.${sub.id}.fsm.states.${st.name}.actions.${act.id}.type`,
+              fieldLabel: locale === "pt" ? "Tipo de Ação" : "Action Type",
+              stateName: st.name,
+              message:
+                locale === "pt"
+                  ? `${sub.name}.${st.name} usa ação closed-loop (${act.action.type}), mas "${motorMeta.shortLabel}" suporta apenas Parado ou Percentual.`
+                  : `${sub.name}.${st.name} uses closed-loop action (${act.action.type}), but "${motorMeta.shortLabel}" only supports Stop or Percent Output.`,
             });
           }
         } else if (act.kind === "leds") {
@@ -549,6 +609,21 @@ export function validateProject(
               locale === "pt"
                 ? `Transição por sensor em ${sub.name}.${st.name} referencia sensor inexistente.`
                 : `Sensor transition in ${sub.name}.${st.name} references a missing sensor.`,
+          });
+        }
+        if (!motorMeta.closedLoop && (tr.trigger === "atSetpoint" || tr.trigger === "stalled")) {
+          issues.push({
+            id: `fsm-openloop-tr-${sub.id}-${st.name}-${tr.id}`,
+            severity: "error",
+            tab: "fsm",
+            targetId: sub.id,
+            path: `subsystems.${sub.id}.fsm.states.${st.name}.name`,
+            fieldLabel: locale === "pt" ? "Transições" : "Transitions",
+            stateName: st.name,
+            message:
+              locale === "pt"
+                ? `${sub.name}.${st.name} usa gatilho "${tr.trigger}", que requer controlador closed-loop com encoder (incompatível com "${motorMeta.shortLabel}").`
+                : `${sub.name}.${st.name} uses trigger "${tr.trigger}", which requires a closed-loop encoder controller (unsupported on "${motorMeta.shortLabel}").`,
           });
         }
       }
@@ -763,10 +838,11 @@ export function validateProject(
     }
   }
 
-  // Drivetrain CAN, gyro, and vision checks
+  // Drivetrain CAN, PWM, gyro, and vision checks
   if (project.drivetrain?.enabled) {
     const dt = project.drivetrain;
     const dtBus = dt.canBus.trim() || "rio";
+    const dtVendorMeta = getMotorVendorMeta(dt.motorVendor);
     const checkDtCan = (
       canId: number,
       bus: string,
@@ -794,8 +870,108 @@ export function validateProject(
         canBuses.set(key, `Drivetrain (${locale === "pt" ? labelPt : labelEn})`);
       }
     };
+    const checkDtPwm = (
+      port: number,
+      pathSuffix: string,
+      labelPt: string,
+      labelEn: string,
+    ) => {
+      if (!Number.isInteger(port) || port < 0 || port > 9) {
+        issues.push({
+          id: `dt-pwm-range-${pathSuffix}`,
+          severity: "error",
+          tab: "subsystems",
+          targetId: "drivetrain",
+          path: `drivetrain.${pathSuffix}`,
+          fieldLabel: locale === "pt" ? labelPt : labelEn,
+          message:
+            locale === "pt"
+              ? `Porta PWM ${port} (Drivetrain · ${labelPt}) fora da faixa 0–9 da roboRIO.`
+              : `PWM port ${port} (Drivetrain · ${labelEn}) is outside roboRIO range 0–9.`,
+        });
+        return;
+      }
+      const existing = pwmPorts.get(port);
+      if (existing) {
+        issues.push({
+          id: `dt-pwm-dup-${pathSuffix}`,
+          severity: "error",
+          tab: "subsystems",
+          targetId: "drivetrain",
+          path: `drivetrain.${pathSuffix}`,
+          fieldLabel: locale === "pt" ? labelPt : labelEn,
+          message:
+            locale === "pt"
+              ? `Porta PWM ${port} (Drivetrain · ${labelPt}) conflita com ${existing}.`
+              : `PWM port ${port} (Drivetrain · ${labelEn}) conflicts with ${existing}.`,
+        });
+      } else {
+        pwmPorts.set(port, `Drivetrain (${locale === "pt" ? labelPt : labelEn})`);
+      }
+    };
 
-    if (dt.gyro.type === "pigeon2") {
+    if (dt.type === "ctre_swerve" && dt.motorVendor !== "talonfx") {
+      issues.push({
+        id: "dt-vendor-incompatible",
+        severity: "error",
+        tab: "subsystems",
+        targetId: "drivetrain",
+        path: "drivetrain.motorVendor",
+        fieldLabel: locale === "pt" ? "Controlador de Motor" : "Motor Controller",
+        message:
+          locale === "pt"
+            ? `CTRE Phoenix Swerve exige Talon FX (${dtVendorMeta.shortLabel} selecionado).`
+            : `CTRE Phoenix Swerve requires Talon FX (${dtVendorMeta.shortLabel} selected).`,
+      });
+    } else if (
+      (dt.type === "yagsl" || dt.type === "akit_swerve" || dt.type === "mecanum") &&
+      !dtVendorMeta.closedLoop
+    ) {
+      issues.push({
+        id: "dt-vendor-incompatible",
+        severity: "error",
+        tab: "subsystems",
+        targetId: "drivetrain",
+        path: "drivetrain.motorVendor",
+        fieldLabel: locale === "pt" ? "Controlador de Motor" : "Motor Controller",
+        message:
+          locale === "pt"
+            ? `Bases Swerve e Mecanum exigem controlador CAN com malha fechada (${dtVendorMeta.shortLabel} é open-loop).`
+            : `Swerve and Mecanum drivetrains require a closed-loop CAN motor controller (${dtVendorMeta.shortLabel} is open-loop).`,
+      });
+    } else if (
+      dt.type === "differential" &&
+      !dtVendorMeta.closedLoop &&
+      (project.autonomous?.enabled || (dt.teleopPathfinding?.length ?? 0) > 0)
+    ) {
+      issues.push({
+        id: "dt-openloop-no-encoders",
+        severity: "warning",
+        tab: "subsystems",
+        targetId: "drivetrain",
+        path: "drivetrain.motorVendor",
+        fieldLabel: locale === "pt" ? "Controlador de Motor" : "Motor Controller",
+        message:
+          locale === "pt"
+            ? `Drivetrain Tank com ${dtVendorMeta.shortLabel} é open-loop e não lê encoders internos para odometria autônoma.`
+            : `Tank drivetrain with ${dtVendorMeta.shortLabel} is open-loop and lacks integrated wheel encoders for autonomous odometry.`,
+      });
+    }
+
+    if (dt.type !== "differential" && dt.gyro.type === "none") {
+      issues.push({
+        id: "dt-gyro-required",
+        severity: "error",
+        tab: "subsystems",
+        targetId: "drivetrain",
+        path: "drivetrain.gyro.type",
+        fieldLabel: locale === "pt" ? "Giroscópio" : "Gyroscope",
+        message:
+          locale === "pt"
+            ? "Bases Swerve e Mecanum exigem um giroscópio (IMU). Apenas Differential / Tank funciona sem IMU."
+            : "Swerve and Mecanum drivetrains require a gyroscope (IMU). Only Differential / Tank supports running without an IMU.",
+      });
+    } else if (dt.gyro.type === "pigeon2") {
       checkDtCan(
         dt.gyro.canId,
         dt.gyro.canBus.trim() || dtBus,
@@ -806,33 +982,41 @@ export function validateProject(
     }
 
     if (dt.type === "differential") {
-      checkDtCan(
+      const checkDiffMotor = (
+        idOrPort: number,
+        pathSuffix: string,
+        labelPt: string,
+        labelEn: string,
+      ) => {
+        if (dtVendorMeta.transport === "pwm") {
+          checkDtPwm(idOrPort, pathSuffix, labelPt, labelEn);
+        } else {
+          checkDtCan(idOrPort, dtBus, pathSuffix, labelPt, labelEn);
+        }
+      };
+      checkDiffMotor(
         dt.differential.leftLeaderId,
-        dtBus,
         "differential.leftLeaderId",
         "Motor Esq. Principal",
         "Left Leader Motor",
       );
       if (dt.differential.leftFollowerId !== undefined) {
-        checkDtCan(
+        checkDiffMotor(
           dt.differential.leftFollowerId,
-          dtBus,
           "differential.leftFollowerId",
           "Follower Esq.",
           "Left Follower",
         );
       }
-      checkDtCan(
+      checkDiffMotor(
         dt.differential.rightLeaderId,
-        dtBus,
         "differential.rightLeaderId",
         "Motor Dir. Principal",
         "Right Leader Motor",
       );
       if (dt.differential.rightFollowerId !== undefined) {
-        checkDtCan(
+        checkDiffMotor(
           dt.differential.rightFollowerId,
-          dtBus,
           "differential.rightFollowerId",
           "Follower Dir.",
           "Right Follower",
@@ -1188,14 +1372,28 @@ export function validateProject(
         path: `controls.copilotOverrides.${entry.id}.subsystemId`,
         message: `Override do copiloto referencia subsistema removido.`,
       });
-    } else if (!sub.fsm.requests.includes(entry.request)) {
-      issues.push({
-        id: `copilot-req-${entry.id}`,
-        severity: "error",
-        tab: "controls",
-        path: `controls.copilotOverrides.${entry.id}.request`,
-        message: `Override do copiloto referencia request "${entry.request}" inexistente em ${sub.name}.`,
-      });
+    } else {
+      if (!sub.fsm.requests.includes(entry.request)) {
+        issues.push({
+          id: `copilot-req-${entry.id}`,
+          severity: "error",
+          tab: "controls",
+          path: `controls.copilotOverrides.${entry.id}.request`,
+          message: `Override do copiloto referencia request "${entry.request}" inexistente em ${sub.name}.`,
+        });
+      }
+      if (entry.invertedRequest && !sub.fsm.requests.includes(entry.invertedRequest)) {
+        issues.push({
+          id: `copilot-inv-req-${entry.id}`,
+          severity: "error",
+          tab: "controls",
+          path: `controls.copilotOverrides.${entry.id}.invertedRequest`,
+          message:
+            locale === "pt"
+              ? `Ação invertida do copiloto referencia request "${entry.invertedRequest}" inexistente em ${sub.name}.`
+              : `Copilot inverted action references missing request "${entry.invertedRequest}" in ${sub.name}.`,
+        });
+      }
     }
     if (copilotButtons.has(entry.button)) {
       issues.push({
@@ -1210,22 +1408,73 @@ export function validateProject(
     }
   }
 
+  const subInvert = project.controls.subsystemInvert;
+  if (subInvert?.button) {
+    const invertCtrl = subInvert.controller ?? "copilot";
+    if (invertCtrl === "copilot") {
+      if (copilotButtons.has(subInvert.button)) {
+        issues.push({
+          id: "controls-sub-invert-btn-dup",
+          severity: "error",
+          tab: "controls",
+          path: "controls.subsystemInvert.button",
+          fieldLabel: locale === "pt" ? "Botão de Inverter" : "Invert Button",
+          message:
+            locale === "pt"
+              ? `Botão "${subInvert.button}" de inverter subsistemas colide com um override de subsistema no Copiloto.`
+              : `Subsystem invert button "${subInvert.button}" conflicts with a Copilot subsystem override.`,
+        });
+      } else {
+        copilotButtons.add(subInvert.button);
+      }
+    } else if (pilotButtons.has(subInvert.button)) {
+      issues.push({
+        id: "controls-sub-invert-pilot-dup",
+        severity: "warning",
+        tab: "controls",
+        path: "controls.subsystemInvert.button",
+        fieldLabel: locale === "pt" ? "Botão de Inverter" : "Invert Button",
+        message:
+          locale === "pt"
+            ? `Botão "${subInvert.button}" de inverter subsistemas colide com outro comando no Piloto.`
+            : `Subsystem invert button "${subInvert.button}" conflicts with another Pilot binding.`,
+      });
+    } else {
+      pilotButtons.add(subInvert.button);
+    }
+  }
+
   if (project.drivetrain?.enabled) {
     const dt = project.drivetrain;
     const validSuperReqs = new Set(project.superstructure.requests);
     if (dt.antiTipping?.enabled && dt.type === "differential") {
-      issues.push({
-        id: "dt-antitip-differential",
-        severity: "warning",
-        tab: "subsystems",
-        targetId: "drivetrain",
-        path: "drivetrain.antiTipping.enabled",
-        fieldLabel: "Anti-Tipping",
-        message:
-          locale === "pt"
-            ? "Anti-Tipping em base Tank (differential) corrige apenas inclinação longitudinal (+X), pois não há movimento lateral."
-            : "Anti-Tipping on a Differential drive only corrects longitudinal pitch (+X).",
-      });
+      if (dt.gyro.type === "none") {
+        issues.push({
+          id: "dt-antitip-needs-gyro",
+          severity: "warning",
+          tab: "subsystems",
+          targetId: "drivetrain",
+          path: "drivetrain.antiTipping.enabled",
+          fieldLabel: "Anti-Tipping",
+          message:
+            locale === "pt"
+              ? "Anti-Tipping exige giroscópio (IMU) para medir inclinação 3D e será ignorado sem IMU no Tank."
+              : "Anti-Tipping requires a gyroscope (IMU) to measure 3D tilt and is ignored without an IMU on Tank.",
+        });
+      } else {
+        issues.push({
+          id: "dt-antitip-differential",
+          severity: "warning",
+          tab: "subsystems",
+          targetId: "drivetrain",
+          path: "drivetrain.antiTipping.enabled",
+          fieldLabel: "Anti-Tipping",
+          message:
+            locale === "pt"
+              ? "Anti-Tipping em base Tank (differential) corrige apenas inclinação longitudinal (+X), pois não há movimento lateral."
+              : "Anti-Tipping on a Differential drive only corrects longitudinal pitch (+X).",
+        });
+      }
     }
     for (const tp of dt.teleopPathfinding ?? []) {
       const targetSet = tp.controller === "copilot" ? copilotButtons : pilotButtons;
@@ -1418,6 +1667,25 @@ export function validateProject(
         }
       }
     }
+  }
+
+  // Navgrid passage exclusion check
+  if (
+    (project.autonomous?.enabled || (project.drivetrain?.teleopPathfinding?.length ?? 0) > 0) &&
+    project.autonomous?.navgrid?.blockTrenches &&
+    project.autonomous?.navgrid?.blockBumps
+  ) {
+    issues.push({
+      id: "auto-navgrid-all-passages-blocked",
+      severity: "warning",
+      tab: "autonomous",
+      path: "autonomous.navgrid.blockTrenches",
+      fieldLabel: "NavGrid",
+      message:
+        locale === "pt"
+          ? "Trenches e Bumps estão ambos bloqueados na grade AD*: todas as passagens entre a zona da aliança e a zona neutra ficam fechadas."
+          : "Both Trenches and Bumps are blocked in the AD* navgrid: all passages between alliance and neutral zones are closed.",
+    });
   }
 
   return issues;

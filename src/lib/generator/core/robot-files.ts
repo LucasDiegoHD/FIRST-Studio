@@ -18,7 +18,7 @@ import {
   xboxButtonToJavaMethod,
 } from "../java-utils";
 import { getSensorGetterName } from "../sensors";
-import { getVendorIoClassName, type GeneratedFile } from "../subsystems/roller";
+import { getHardwareIoClassName, type GeneratedFile } from "../subsystems/roller";
 import { resolveZoneEnumNames } from "../zones";
 
 function escapeJavaString(text: string): string {
@@ -556,6 +556,19 @@ ${autoManageBranch}${requestSelectionBody}
   const usesLeds = projectUsesLedArbiter(project);
   const usesRumble = projectUsesRumbleArbiter(project);
   const usesTriggers = edgeEntries.length > 0;
+  const subInvert = project.controls.subsystemInvert;
+  const hasSubInvert = Boolean(
+    subInvert?.button &&
+      project.controls.copilotOverrides.some((ov) => {
+        const info = subInfoById.get(ov.subsystemId);
+        return Boolean(
+          info &&
+            ov.invertedRequest &&
+            ov.invertedRequest !== ov.request &&
+            info.sub.fsm.requests.includes(ov.invertedRequest),
+        );
+      }),
+  );
 
   const containerImportSet = new Set<string>([
     "import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;",
@@ -567,17 +580,17 @@ ${autoManageBranch}${requestSelectionBody}
     "import org.ciprix.CiprixSettings;",
   ]);
 
-  if (usesTriggers) {
+  if (usesTriggers || hasSubInvert) {
     containerImportSet.add("import edu.wpi.first.wpilibj2.command.button.Trigger;");
   }
 
   for (const info of subInfos) {
-    const vendorIo = getVendorIoClassName(info.sub.name, info.sub.motor.vendor);
+    const hardwareIo = getHardwareIoClassName(info.sub.name);
     containerImportSet.add(`import ${pkg}.subsystems.${info.subPkg}.${info.className};`);
     containerImportSet.add(`import ${pkg}.subsystems.${info.subPkg}.${info.className}Commands;`);
     containerImportSet.add(`import ${pkg}.subsystems.${info.subPkg}.${info.className}IO;`);
     containerImportSet.add(`import ${pkg}.subsystems.${info.subPkg}.${info.className}IOSim;`);
-    containerImportSet.add(`import ${pkg}.subsystems.${info.subPkg}.${vendorIo};`);
+    containerImportSet.add(`import ${pkg}.subsystems.${info.subPkg}.${hardwareIo};`);
   }
 
   const ledInfos = ledSubs.map((s) => {
@@ -748,11 +761,11 @@ ${autoManageBranch}${requestSelectionBody}
         `    ${info.varName} = new ${info.className}("${info.sub.id}", ledArbiter);`,
     ),
     ...subInfos.map((info) => {
-      const vendorIo = getVendorIoClassName(info.sub.name, info.sub.motor.vendor);
+      const hardwareIo = getHardwareIoClassName(info.sub.name);
       return `    ${info.varName} =
         new ${info.className}(
             switch (CiprixSettings.getMode()) {
-              case REAL -> new ${vendorIo}();
+              case REAL -> new ${hardwareIo}();
               case SIM -> new ${info.className}IOSim();
               case REPLAY -> new ${info.className}IO() {};
             });`;
@@ -860,15 +873,38 @@ ${autoManageBranch}${requestSelectionBody}
     )
     .join("\n");
 
-  const copilotBindings = project.controls.copilotOverrides
-    .map((ov) => {
-      const info = subInfoById.get(ov.subsystemId);
-      if (!info) return null;
-      const cmdMethod = requestToCommandMethod(ov.request);
-      return `    copilot.${xboxButtonToJavaMethod(ov.button, ov.triggerThreshold)}.whileTrue(${info.className}Commands.${cmdMethod}(${info.varName}));`;
-    })
-    .filter(Boolean)
-    .join("\n");
+  const copilotBindingLines: string[] = [];
+  if (hasSubInvert && subInvert?.button) {
+    const ctrlVar = subInvert.controller === "pilot" ? "pilot" : "copilot";
+    copilotBindingLines.push(
+      `    Trigger subsystemInvert = ${ctrlVar}.${xboxButtonToJavaMethod(subInvert.button, subInvert.triggerThreshold)};`,
+    );
+  }
+  for (const ov of project.controls.copilotOverrides) {
+    const info = subInfoById.get(ov.subsystemId);
+    if (!info) continue;
+    const btnExpr = `copilot.${xboxButtonToJavaMethod(ov.button, ov.triggerThreshold)}`;
+    const cmdMethod = requestToCommandMethod(ov.request);
+    if (
+      hasSubInvert &&
+      ov.invertedRequest &&
+      ov.invertedRequest !== ov.request &&
+      info.sub.fsm.requests.includes(ov.invertedRequest)
+    ) {
+      const invMethod = requestToCommandMethod(ov.invertedRequest);
+      copilotBindingLines.push(
+        `    ${btnExpr}.and(subsystemInvert.negate()).whileTrue(${info.className}Commands.${cmdMethod}(${info.varName}));`,
+      );
+      copilotBindingLines.push(
+        `    ${btnExpr}.and(subsystemInvert).whileTrue(${info.className}Commands.${invMethod}(${info.varName}));`,
+      );
+    } else {
+      copilotBindingLines.push(
+        `    ${btnExpr}.whileTrue(${info.className}Commands.${cmdMethod}(${info.varName}));`,
+      );
+    }
+  }
+  const copilotBindings = copilotBindingLines.join("\n");
 
   const selfTests = subInfos
     .filter((info) => info.sub.selfTest.enabled)

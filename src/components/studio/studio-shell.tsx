@@ -45,7 +45,12 @@ import {
   resolveShortcutAction,
   SHORTCUT_GUIDE,
 } from "@/lib/keyboard-shortcuts";
-import { isMotorSubsystem, type SubsystemConfig } from "@/lib/schema/ciprix-project";
+import {
+  getMotorVendorMeta,
+  isMotorSubsystem,
+  isPwmMotorVendor,
+  type SubsystemConfig,
+} from "@/lib/schema/ciprix-project";
 import { parseProjectWithMigration } from "@/lib/schema/migrations";
 import {
   loadTutorialProgress,
@@ -1267,7 +1272,9 @@ export function StudioShell({
                         ? pendingDeleteSub.leds.driver === "candle"
                           ? `CAN ${pendingDeleteSub.leds.canId ?? 30}`
                           : `PWM ${pendingDeleteSub.leds.pwmPort ?? 0}`
-                        : `CAN ${pendingDeleteSub.motor?.canId ?? 0}`}
+                        : isPwmMotorVendor(pendingDeleteSub.motor?.vendor)
+                          ? `PWM ${pendingDeleteSub.motor?.pwmPort ?? 0}`
+                          : `CAN ${pendingDeleteSub.motor?.canId ?? 0}`}
                     </span>
                     <span className="text-slate-500">·</span>
                     <span className="capitalize text-slate-300">{pendingDeleteSub.type}</span>
@@ -1275,11 +1282,7 @@ export function StudioShell({
                     <span className="text-slate-400">
                       {pendingDeleteSub.leds
                         ? pendingDeleteSub.leds.driver
-                        : pendingDeleteSub.motor?.vendor === "talonfx"
-                          ? "TalonFX"
-                          : pendingDeleteSub.motor?.vendor === "sparkmax"
-                            ? "SparkMax"
-                            : "TalonSRX"}
+                        : getMotorVendorMeta(pendingDeleteSub.motor?.vendor).shortLabel}
                     </span>
                   </div>
                 )}

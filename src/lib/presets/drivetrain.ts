@@ -113,15 +113,23 @@ export const DRIVETRAIN_PRESETS: DrivetrainQuickPreset[] = [
   {
     id: "mk4i_l2",
     label: "SDS MK4i L2 (Kraken/Falcon)",
-    apply: (curr) => ({
-      ...curr,
-      type: curr.type === "differential" || curr.type === "mecanum" ? "ctre_swerve" : curr.type,
-      motorVendor: "talonfx",
-      wheelDiameterMeters: 0.1016,
-      driveGearRatio: 6.75,
-      steerGearRatio: 21.4285,
-      maxSpeedMps: 4.6,
-    }),
+    apply: (curr) => {
+      const nextType =
+        curr.type === "differential" || curr.type === "mecanum" ? "ctre_swerve" : curr.type;
+      return {
+        ...curr,
+        type: nextType,
+        motorVendor: "talonfx",
+        gyro:
+          curr.gyro.type === "none"
+            ? { ...curr.gyro, type: nextType === "ctre_swerve" ? "pigeon2" : "navx" }
+            : curr.gyro,
+        wheelDiameterMeters: 0.1016,
+        driveGearRatio: 6.75,
+        steerGearRatio: 21.4285,
+        maxSpeedMps: 4.6,
+      };
+    },
   },
   {
     id: "maxswerve",
@@ -130,6 +138,7 @@ export const DRIVETRAIN_PRESETS: DrivetrainQuickPreset[] = [
       ...curr,
       type: "yagsl",
       motorVendor: "sparkmax",
+      gyro: curr.gyro.type === "none" ? { ...curr.gyro, type: "navx" } : curr.gyro,
       wheelDiameterMeters: 0.0762,
       driveGearRatio: 4.71,
       steerGearRatio: 9424 / 203,
@@ -156,6 +165,7 @@ export const DRIVETRAIN_PRESETS: DrivetrainQuickPreset[] = [
       ...curr,
       type: "mecanum",
       motorVendor: "sparkmax",
+      gyro: curr.gyro.type === "none" ? { ...curr.gyro, type: "navx" } : curr.gyro,
       wheelDiameterMeters: 0.1524,
       driveGearRatio: 8.45,
       maxSpeedMps: 3.6,

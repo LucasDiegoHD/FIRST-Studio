@@ -4,13 +4,14 @@ import {
   mirrorShape,
   type FieldRect,
 } from "../../arena/rebuilt-2026";
-import type {
-  AutoNamedCommand,
-  AutonomousConfig,
-  AutoRoutine,
-  AutoStep,
-  CiprixProject,
-  PathPlannerPathDoc,
+import {
+  getMotorVendorMeta,
+  type AutoNamedCommand,
+  type AutonomousConfig,
+  type AutoRoutine,
+  type AutoStep,
+  type CiprixProject,
+  type PathPlannerPathDoc,
 } from "../../schema/ciprix-project";
 import type { GeneratedFile } from "../subsystems/roller";
 
@@ -192,7 +193,7 @@ export function generatePathPlannerSettingsJsonFile(
 
   const halfL = round3(dt.wheelBaseMeters / 2);
   const halfW = round3(dt.trackWidthMeters / 2);
-  const driveMotorType = dt.motorVendor === "talonfx" ? "krakenX60" : "NEO";
+  const driveMotorType = getMotorVendorMeta(dt.motorVendor).pathPlannerMotorType;
   const holonomicMode = dt.type !== "differential";
 
   const settings = {
@@ -340,10 +341,16 @@ ${bodyLines}
   };
 }
 
-/** Generates `deploy/pathplanner/navgrid.json` for LocalADStar obstacle avoidance. */
-export function generatePathPlannerNavgridJsonFile(
-  project: CiprixProject,
-): GeneratedFile {
+export interface NavgridMatrix {
+  nodeSizeMeters: number;
+  cols: number;
+  rows: number;
+  grid: boolean[][];
+  baseGrid: boolean[][];
+}
+
+/** Computes the 0.2m LocalADStar navgrid matrix (base obstacles + passage exclusions + manual edits). */
+export function computeNavgridMatrix(project: CiprixProject): NavgridMatrix {
   const fieldL = project.project.fieldLengthMeters;
   const fieldW = project.project.fieldWidthMeters;
   const nodeSizeMeters = 0.2;
@@ -358,36 +365,72 @@ export function generatePathPlannerNavgridJsonFile(
     landmarks.blueTower,
     landmarks.redTower,
   ];
+
+  const navCfg = project.autonomous?.navgrid;
+  const passageRects: FieldRect[] = [
+    ...(navCfg?.blockTrenches ? [...landmarks.blueTrenches, ...landmarks.redTrenches] : []),
+    ...(navCfg?.blockBumps ? [...landmarks.blueBumps, ...landmarks.redBumps] : []),
+  ];
+
   const forbiddenZones = (project.zones ?? []).filter((z) => z.type === "forbidden");
+  const blockedSet = new Set(navCfg?.blockedCells ?? []);
+  const clearedSet = new Set(navCfg?.clearedCells ?? []);
 
   const grid: boolean[][] = [];
+  const baseGrid: boolean[][] = [];
   for (let row = 0; row < rows; row += 1) {
     const line: boolean[] = [];
+    const baseLine: boolean[] = [];
     const y = (row + 0.5) * nodeSizeMeters;
     for (let col = 0; col < cols; col += 1) {
       const x = (col + 0.5) * nodeSizeMeters;
-      let blocked = staticRects.some(
+      let baseBlocked = staticRects.some(
         (r) =>
           x >= Math.min(r.x1, r.x2) - pad &&
           x <= Math.max(r.x1, r.x2) + pad &&
           y >= Math.min(r.y1, r.y2) - pad &&
           y <= Math.max(r.y1, r.y2) + pad,
       );
-      if (!blocked && forbiddenZones.length > 0) {
+      if (!baseBlocked && passageRects.length > 0) {
+        baseBlocked = passageRects.some(
+          (r) =>
+            x >= Math.min(r.x1, r.x2) &&
+            x <= Math.max(r.x1, r.x2) &&
+            y >= Math.min(r.y1, r.y2) &&
+            y <= Math.max(r.y1, r.y2),
+        );
+      }
+      if (!baseBlocked && forbiddenZones.length > 0) {
         for (const z of forbiddenZones) {
           if (
             isPointInShape(z.shape, { x, y }) ||
-            (z.mirror !== "none" && isPointInShape(mirrorShape(z.shape, z.mirror, fieldL, fieldW), { x, y }))
+            (z.mirror !== "none" &&
+              isPointInShape(mirrorShape(z.shape, z.mirror, fieldL, fieldW), { x, y }))
           ) {
-            blocked = true;
+            baseBlocked = true;
             break;
           }
         }
       }
+      baseLine.push(baseBlocked);
+      const key = `${col},${row}`;
+      const blocked = blockedSet.has(key) ? true : clearedSet.has(key) ? false : baseBlocked;
       line.push(blocked);
     }
+    baseGrid.push(baseLine);
     grid.push(line);
   }
+
+  return { nodeSizeMeters, cols, rows, grid, baseGrid };
+}
+
+/** Generates `deploy/pathplanner/navgrid.json` for LocalADStar obstacle avoidance. */
+export function generatePathPlannerNavgridJsonFile(
+  project: CiprixProject,
+): GeneratedFile {
+  const fieldL = project.project.fieldLengthMeters;
+  const fieldW = project.project.fieldWidthMeters;
+  const { nodeSizeMeters, grid } = computeNavgridMatrix(project);
 
   return {
     path: "src/main/deploy/pathplanner/navgrid.json",
@@ -411,28 +454,34 @@ export function generatePathPlannerNavgridJsonFile(
 export function generateAutonomousFiles(project: CiprixProject): GeneratedFile[] {
   const auto = project.autonomous;
   const dtEnabled = Boolean(project.drivetrain?.enabled);
-  if (!dtEnabled) return [];
+  const hasCustomNavgrid = Boolean(
+    auto?.navgrid?.blockTrenches ||
+      auto?.navgrid?.blockBumps ||
+      (auto?.navgrid?.blockedCells?.length ?? 0) > 0 ||
+      (auto?.navgrid?.clearedCells?.length ?? 0) > 0,
+  );
+  if (!dtEnabled && !hasCustomNavgrid) return [];
 
   const hasTeleopAdStar = (project.drivetrain?.teleopPathfinding?.length ?? 0) > 0;
   const autoActive = Boolean(auto?.enabled);
-  if (!autoActive && !hasTeleopAdStar) return [];
+  if (!autoActive && !hasTeleopAdStar && !hasCustomNavgrid) return [];
 
   const files: GeneratedFile[] = [];
-  if (autoActive) {
+  if (autoActive && dtEnabled) {
     const setupJava = generateAutonomousSetupFile(project);
     if (setupJava) files.push(setupJava);
   }
 
-  if ((autoActive && auto?.generateSettingsJson !== false) || (!autoActive && hasTeleopAdStar)) {
+  if (dtEnabled && ((autoActive && auto?.generateSettingsJson !== false) || (!autoActive && hasTeleopAdStar))) {
     const settingsFile = generatePathPlannerSettingsJsonFile(project);
     if (settingsFile) files.push(settingsFile);
   }
 
-  if ((autoActive && auto?.useLocalADStarAK !== false) || hasTeleopAdStar) {
+  if ((autoActive && auto?.useLocalADStarAK !== false) || hasTeleopAdStar || hasCustomNavgrid) {
     files.push(generatePathPlannerNavgridJsonFile(project));
   }
 
-  if (autoActive && auto) {
+  if (dtEnabled && autoActive && auto) {
     for (const r of auto.routines) {
       const autoJson = generatePathPlannerAutoJsonFile(r);
       if (autoJson) files.push(autoJson);

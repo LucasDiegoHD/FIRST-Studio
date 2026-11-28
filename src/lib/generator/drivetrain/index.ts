@@ -1,29 +1,20 @@
-import type {
-  AutonomousConfig,
-  DrivetrainConfig,
-  GyroType,
-  MotorVendor,
-  SwerveModuleConfig,
+import {
+  getMotorVendorMeta,
+  type AutonomousConfig,
+  type DrivetrainConfig,
+  type SwerveModuleConfig,
 } from "../../schema/ciprix-project";
 import { formatDouble } from "../java-utils";
 import type { GeneratedFile } from "../subsystems/roller";
 
-function gyroClassName(gyro: GyroType): string {
-  if (gyro === "pigeon2") return "GyroIOPigeon2";
-  if (gyro === "navx") return "GyroIONavX";
-  return "GyroIOADIS16470";
-}
-
-function moduleIoVendorClass(vendor: MotorVendor): string {
-  if (vendor === "talonfx") return "ModuleIOTalonFX";
-  if (vendor === "sparkmax") return "ModuleIOSparkMax";
-  return "ModuleIOTalonSRX";
-}
-
-function diffIoVendorClass(vendor: MotorVendor): string {
-  if (vendor === "talonfx") return "DriveIOTalonFX";
-  if (vendor === "sparkmax") return "DriveIOSparkMax";
-  return "DriveIOTalonSRX";
+function resolveClosedLoopDriveHardware(dt: DrivetrainConfig) {
+  const rawMeta = getMotorVendorMeta(dt.motorVendor);
+  const meta = rawMeta.closedLoop ? rawMeta : getMotorVendorMeta("sparkmax");
+  const busDecl = meta.hasCanBus
+    ? `  private final com.ctre.phoenix6.CANBus bus = ${dt.canBus.trim() ? `new com.ctre.phoenix6.CANBus("${dt.canBus.trim()}")` : "new com.ctre.phoenix6.CANBus()"};\n`
+    : "";
+  const busArg = meta.hasCanBus ? "bus, " : "";
+  return { meta, busDecl, busArg };
 }
 
 function renderDriveAssistantsImports(dt: DrivetrainConfig, hasZones = false): string[] {
@@ -57,7 +48,8 @@ function renderDriveAssistantsImports(dt: DrivetrainConfig, hasZones = false): s
   if (dt.assistants.pidRotation) {
     imports.push("import org.ciprix.util.drivetrain.PIDRotation;");
   }
-  if (dt.antiTipping?.enabled) {
+  const hasGyro = dt.type !== "differential" || dt.gyro.type !== "none";
+  if (dt.antiTipping?.enabled && hasGyro) {
     imports.push(
       "import edu.wpi.first.math.geometry.Rotation3d;",
       "import java.util.Optional;",
@@ -210,7 +202,8 @@ function renderDriveTeleopHelper(
       ? "          targetHeading = getRotation();\n"
       : "";
 
-  const antiTip = dt.antiTipping?.enabled ? dt.antiTipping : undefined;
+  const hasGyro = dt.type !== "differential" || dt.gyro.type !== "none";
+  const antiTip = dt.antiTipping?.enabled && hasGyro ? dt.antiTipping : undefined;
   const antiTipSetup = antiTip
     ? antiTip.mode === "simple"
       ? `  private final AntiTipping antiTipping = new AntiTipping(${formatDouble(antiTip.kP)}, ${formatDouble(antiTip.tippingThresholdDeg)}, ${formatDouble(antiTip.maxCorrectionSpeedMps)});\n`
@@ -405,7 +398,7 @@ public class GyroIOSim implements GyroIO {
 }
 `;
 
-  const realClass = gyroClassName(dt.gyro.type);
+  const realClass = "GyroIOHardware";
   const canBusArg =
     dt.gyro.canBus.trim() && dt.gyro.canBus.trim() !== "rio"
       ? `new CANBus("${dt.gyro.canBus.trim()}")`
@@ -423,6 +416,7 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.util.Units;
 
+/** Real gyro hardware IO. Change the gyro sensor implementation here if hardware changes. */
 public class ${realClass} implements GyroIO {
   private final Pigeon2 pigeon = new Pigeon2(${dt.gyro.canId}, ${canBusArg});
 
@@ -447,6 +441,7 @@ import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.util.Units;
 
+/** Real gyro hardware IO. Change the gyro sensor implementation here if hardware changes. */
 public class ${realClass} implements GyroIO {
   private final AHRS navx = new AHRS(NavXComType.kMXP_SPI);
 
@@ -473,6 +468,7 @@ import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.ADIS16470_IMU;
 
+/** Real gyro hardware IO. Change the gyro sensor implementation here if hardware changes. */
 public class ${realClass} implements GyroIO {
   private final ADIS16470_IMU imu = new ADIS16470_IMU();
 
@@ -717,7 +713,7 @@ function generateYagsl(
   const fullPkg = `${basePackage}.subsystems.drive`;
   const halfLength = dt.wheelBaseMeters / 2;
   const halfWidth = dt.trackWidthMeters / 2;
-  const motorType = dt.motorVendor === "talonfx" ? "krakenx60" : "sparkmax_neo";
+  const motorType = getMotorVendorMeta(dt.motorVendor).yagslMotorType;
   const imuType = dt.gyro.type === "pigeon2" ? "pigeon2" : dt.gyro.type === "navx" ? "navx" : "adis16470";
 
   const deployBase = "src/main/deploy/swerve";
@@ -917,8 +913,8 @@ function generateAkitSwerve(
   autonomous?: AutonomousConfig,
 ): GeneratedFile[] {
   const fullPkg = `${basePackage}.subsystems.drive`;
-  const realGyroClass = gyroClassName(dt.gyro.type);
-  const realModClass = moduleIoVendorClass(dt.motorVendor);
+  const realGyroClass = "GyroIOHardware";
+  const realModClass = "ModuleIOHardware";
   const wheelRadius = dt.wheelDiameterMeters / 2;
 
   const constantsJava = `package ${fullPkg};
@@ -977,23 +973,9 @@ public interface ModuleIO {
 }
 `;
 
-  const motorIoImport =
-    dt.motorVendor === "talonfx"
-      ? "import org.ciprix.interfaces.motor.MotorIOTalonFX;"
-      : dt.motorVendor === "sparkmax"
-        ? "import org.ciprix.interfaces.motor.MotorIOSparkMax;"
-        : "import org.ciprix.interfaces.motor.MotorIOTalonSRX;";
-  const motorCtor =
-    dt.motorVendor === "talonfx"
-      ? "MotorIOTalonFX"
-      : dt.motorVendor === "sparkmax"
-        ? "MotorIOSparkMax"
-        : "MotorIOTalonSRX";
-  const busDecl =
-    dt.motorVendor === "talonfx"
-      ? `  private final com.ctre.phoenix6.CANBus bus = ${dt.canBus.trim() ? `new com.ctre.phoenix6.CANBus("${dt.canBus.trim()}")` : "new com.ctre.phoenix6.CANBus()"};\n`
-      : "";
-  const busArg = dt.motorVendor === "talonfx" ? "bus, " : "";
+  const { meta, busDecl, busArg } = resolveClosedLoopDriveHardware(dt);
+  const motorIoImport = meta.javaImport;
+  const motorCtor = meta.javaClass;
 
   const realModule = `package ${fullPkg};
 
@@ -1277,16 +1259,25 @@ function generateDifferential(
   autonomous?: AutonomousConfig,
 ): GeneratedFile[] {
   const fullPkg = `${basePackage}.subsystems.drive`;
-  const realDiffClass = diffIoVendorClass(dt.motorVendor);
+  const realDiffClass = "DriveIOHardware";
   const wheelRadius = dt.wheelDiameterMeters / 2;
+
+  const hasLeftFollower = dt.differential.leftFollowerId !== undefined;
+  const hasRightFollower = dt.differential.rightFollowerId !== undefined;
+  const leftFollowerConst = hasLeftFollower
+    ? `\n  public static final int LEFT_FOLLOWER_ID = ${dt.differential.leftFollowerId};`
+    : "";
+  const rightFollowerConst = hasRightFollower
+    ? `\n  public static final int RIGHT_FOLLOWER_ID = ${dt.differential.rightFollowerId};`
+    : "";
 
   const constantsJava = `package ${fullPkg};
 
 public final class DriveConstants {
   private DriveConstants() {}
 
-  public static final int LEFT_LEADER_ID = ${dt.differential.leftLeaderId};
-  public static final int RIGHT_LEADER_ID = ${dt.differential.rightLeaderId};
+  public static final int LEFT_LEADER_ID = ${dt.differential.leftLeaderId};${leftFollowerConst}
+  public static final int RIGHT_LEADER_ID = ${dt.differential.rightLeaderId};${rightFollowerConst}
   public static final boolean LEFT_INVERTED = ${dt.differential.leftInverted};
   public static final boolean RIGHT_INVERTED = ${dt.differential.rightInverted};
   public static final double TRACK_WIDTH_METERS = ${formatDouble(dt.trackWidthMeters)};
@@ -1314,25 +1305,39 @@ public interface DriveIO {
 }
 `;
 
-  const motorIoImport =
-    dt.motorVendor === "talonfx"
-      ? "import org.ciprix.interfaces.motor.MotorIOTalonFX;"
-      : dt.motorVendor === "sparkmax"
-        ? "import org.ciprix.interfaces.motor.MotorIOSparkMax;"
-        : "import org.ciprix.interfaces.motor.MotorIOTalonSRX;";
-  const motorCtor =
-    dt.motorVendor === "talonfx"
-      ? "MotorIOTalonFX"
-      : dt.motorVendor === "sparkmax"
-        ? "MotorIOSparkMax"
-        : "MotorIOTalonSRX";
-  const busDecl =
-    dt.motorVendor === "talonfx"
-      ? `  private final com.ctre.phoenix6.CANBus bus = ${dt.canBus.trim() ? `new com.ctre.phoenix6.CANBus("${dt.canBus.trim()}")` : "new com.ctre.phoenix6.CANBus()"};\n`
-      : "";
-  const busArg = dt.motorVendor === "talonfx" ? "bus, " : "";
+  const meta = getMotorVendorMeta(dt.motorVendor);
+  const isPwm = meta.transport === "pwm";
+  const motorIoImport = meta.javaImport;
+  const motorCtor = meta.javaClass;
+  const busDecl = meta.hasCanBus
+    ? `  private final com.ctre.phoenix6.CANBus bus = ${dt.canBus.trim() ? `new com.ctre.phoenix6.CANBus("${dt.canBus.trim()}")` : "new com.ctre.phoenix6.CANBus()"};\n`
+    : "";
+  const busArg = meta.hasCanBus ? "bus, " : "";
 
-  const realDiff = `package ${fullPkg};
+  let realDiff: string;
+  if (meta.closedLoop) {
+    const followerCfgs =
+      (hasLeftFollower
+        ? `\n  private static final MotorConfig LEFT_FOLLOWER_CFG =\n      new MotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().withMotorLeader(DriveConstants.LEFT_LEADER_ID);`
+        : "") +
+      (hasRightFollower
+        ? `\n  private static final MotorConfig RIGHT_FOLLOWER_CFG =\n      new MotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().withMotorLeader(DriveConstants.RIGHT_LEADER_ID);`
+        : "");
+    const followerFields =
+      (hasLeftFollower
+        ? `\n  private final MotorIO leftFollower = new ${motorCtor}("Drive/LeftFollower", DriveConstants.LEFT_FOLLOWER_ID, ${busArg}LEFT_FOLLOWER_CFG);`
+        : "") +
+      (hasRightFollower
+        ? `\n  private final MotorIO rightFollower = new ${motorCtor}("Drive/RightFollower", DriveConstants.RIGHT_FOLLOWER_ID, ${busArg}RIGHT_FOLLOWER_CFG);`
+        : "");
+    const followerInputFields =
+      (hasLeftFollower ? "\n  private final MotorIOInputs leftFollowerInputs = new MotorIOInputs();" : "") +
+      (hasRightFollower ? "\n  private final MotorIOInputs rightFollowerInputs = new MotorIOInputs();" : "");
+    const followerUpdates =
+      (hasLeftFollower ? "\n    leftFollower.updateInputs(leftFollowerInputs);" : "") +
+      (hasRightFollower ? "\n    rightFollower.updateInputs(rightFollowerInputs);" : "");
+
+    realDiff = `package ${fullPkg};
 
 import static edu.wpi.first.units.Units.*;
 
@@ -1345,17 +1350,17 @@ public class ${realDiffClass} implements DriveIO {
   private static final MotorConfig LEFT_CFG =
       new MotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().inverted(DriveConstants.LEFT_INVERTED);
   private static final MotorConfig RIGHT_CFG =
-      new MotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().inverted(DriveConstants.RIGHT_INVERTED);
+      new MotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().inverted(DriveConstants.RIGHT_INVERTED);${followerCfgs}
 
 ${busDecl}  private final MotorIO left = new ${motorCtor}("Drive/Left", DriveConstants.LEFT_LEADER_ID, ${busArg}LEFT_CFG);
-  private final MotorIO right = new ${motorCtor}("Drive/Right", DriveConstants.RIGHT_LEADER_ID, ${busArg}RIGHT_CFG);
+  private final MotorIO right = new ${motorCtor}("Drive/Right", DriveConstants.RIGHT_LEADER_ID, ${busArg}RIGHT_CFG);${followerFields}
   private final MotorIOInputs leftInputs = new MotorIOInputs();
-  private final MotorIOInputs rightInputs = new MotorIOInputs();
+  private final MotorIOInputs rightInputs = new MotorIOInputs();${followerInputFields}
 
   @Override
   public void updateInputs(DriveIOInputsAutoLogged inputs) {
     left.updateInputs(leftInputs);
-    right.updateInputs(rightInputs);
+    right.updateInputs(rightInputs);${followerUpdates}
     double circum = 2.0 * Math.PI * DriveConstants.WHEEL_RADIUS_METERS / DriveConstants.GEAR_RATIO;
     inputs.leftPositionMeters = leftInputs.position.in(Rotations) * circum;
     inputs.rightPositionMeters = rightInputs.position.in(Rotations) * circum;
@@ -1370,6 +1375,71 @@ ${busDecl}  private final MotorIO left = new ${motorCtor}("Drive/Left", DriveCon
   }
 }
 `;
+  } else {
+    const followerCfgs =
+      !isPwm
+        ? (hasLeftFollower
+            ? `\n  private static final BasicMotorConfig LEFT_FOLLOWER_CFG =\n      new BasicMotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().withMotorLeader(DriveConstants.LEFT_LEADER_ID);`
+            : "") +
+          (hasRightFollower
+            ? `\n  private static final BasicMotorConfig RIGHT_FOLLOWER_CFG =\n      new BasicMotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().withMotorLeader(DriveConstants.RIGHT_LEADER_ID);`
+            : "")
+        : "";
+    const leftFollowerCfgRef = isPwm ? "LEFT_CFG" : "LEFT_FOLLOWER_CFG";
+    const rightFollowerCfgRef = isPwm ? "RIGHT_CFG" : "RIGHT_FOLLOWER_CFG";
+    const followerFields =
+      (hasLeftFollower
+        ? `\n  private final BasicMotorIO leftFollower = new ${motorCtor}("Drive/LeftFollower", DriveConstants.LEFT_FOLLOWER_ID, ${leftFollowerCfgRef});`
+        : "") +
+      (hasRightFollower
+        ? `\n  private final BasicMotorIO rightFollower = new ${motorCtor}("Drive/RightFollower", DriveConstants.RIGHT_FOLLOWER_ID, ${rightFollowerCfgRef});`
+        : "");
+    const followerInputFields =
+      (hasLeftFollower ? "\n  private final BasicMotorIOInputs leftFollowerInputs = new BasicMotorIOInputs();" : "") +
+      (hasRightFollower ? "\n  private final BasicMotorIOInputs rightFollowerInputs = new BasicMotorIOInputs();" : "");
+    const followerUpdates =
+      (hasLeftFollower ? "\n    leftFollower.updateInputs(leftFollowerInputs);" : "") +
+      (hasRightFollower ? "\n    rightFollower.updateInputs(rightFollowerInputs);" : "");
+    const pwmFollowerDrive = isPwm
+      ? (hasLeftFollower ? "\n    leftFollower.getMotorController().runPercentOutput(leftVolts / 12.0);" : "") +
+        (hasRightFollower ? "\n    rightFollower.getMotorController().runPercentOutput(rightVolts / 12.0);" : "")
+      : "";
+
+    realDiff = `package ${fullPkg};
+
+import static edu.wpi.first.units.Units.*;
+
+${motorIoImport}
+import org.ciprix.interfaces.motor.basic.BasicMotorConfig;
+import org.ciprix.interfaces.motor.basic.BasicMotorIO;
+import org.ciprix.interfaces.motor.basic.BasicMotorIO.BasicMotorIOInputs;
+
+public class ${realDiffClass} implements DriveIO {
+  private static final BasicMotorConfig LEFT_CFG =
+      new BasicMotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().inverted(DriveConstants.LEFT_INVERTED);
+  private static final BasicMotorConfig RIGHT_CFG =
+      new BasicMotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().inverted(DriveConstants.RIGHT_INVERTED);${followerCfgs}
+
+  private final BasicMotorIO left = new ${motorCtor}("Drive/Left", DriveConstants.LEFT_LEADER_ID, LEFT_CFG);
+  private final BasicMotorIO right = new ${motorCtor}("Drive/Right", DriveConstants.RIGHT_LEADER_ID, RIGHT_CFG);${followerFields}
+  private final BasicMotorIOInputs leftInputs = new BasicMotorIOInputs();
+  private final BasicMotorIOInputs rightInputs = new BasicMotorIOInputs();${followerInputFields}
+
+  @Override
+  public void updateInputs(DriveIOInputsAutoLogged inputs) {
+    left.updateInputs(leftInputs);
+    right.updateInputs(rightInputs);${followerUpdates}
+    // Open-loop controller: no integrated wheel encoder; attach external encoders to measure wheel odometry.
+  }
+
+  @Override
+  public void setWheelVolts(double leftVolts, double rightVolts) {
+    left.getMotorController().runPercentOutput(leftVolts / 12.0);
+    right.getMotorController().runPercentOutput(rightVolts / 12.0);${pwmFollowerDrive}
+  }
+}
+`;
+  }
 
   const simDiff = `package ${fullPkg};
 
@@ -1424,9 +1494,11 @@ public class DriveIOSim implements DriveIO {
     .sort()
     .join("\n");
 
+  const hasGyro = dt.gyro.type !== "none";
   const needsAutoBuilder = Boolean(autonomous?.enabled || (dt.teleopPathfinding?.length ?? 0) > 0);
-  const diffImuHelpers = dt.antiTipping?.enabled
-    ? `
+  const diffImuHelpers =
+    hasGyro && dt.antiTipping?.enabled
+      ? `
 
   private Rotation3d getRotation3d() {
     return gyroInputs.rotation3d;
@@ -1439,29 +1511,19 @@ public class DriveIOSim implements DriveIO {
   private LinearAcceleration getAccelY() {
     return MetersPerSecondPerSecond.of(gyroInputs.accelYMps2);
   }`
-    : "";
+      : "";
 
-  const driveJava = `package ${fullPkg};
+  const gyroFields = hasGyro
+    ? `  private final GyroIO gyroIO;
+  private final GyroIOInputsAutoLogged gyroInputs = new GyroIOInputsAutoLogged();`
+    : `  private double prevLeftMeters = 0.0;
+  private double prevRightMeters = 0.0;`;
 
-${imports}
-
-/** Differential (Tank) drivetrain implementing Ciprix {@link DriveContext}. */
-public class Drive extends SubsystemBase implements DriveContext, DriveAccelerationLimits {
-  private final DriveIO io;
-  private final GyroIO gyroIO;
-  private final DriveIOInputsAutoLogged inputs = new DriveIOInputsAutoLogged();
-  private final GyroIOInputsAutoLogged gyroInputs = new GyroIOInputsAutoLogged();
-  private final DifferentialDriveKinematics kinematics =
-      new DifferentialDriveKinematics(DriveConstants.TRACK_WIDTH_METERS);
-  private final DifferentialDrivePoseEstimator poseEstimator;
-  private Rotation2d heading = new Rotation2d();
-${renderDriveContextMembers(dt, hasZones)}
-
-  public Drive() {
-    switch (CiprixSettings.getMode()) {
+  const ctorSwitch = hasGyro
+    ? `    switch (CiprixSettings.getMode()) {
       case REAL -> {
         io = new ${realDiffClass}();
-        gyroIO = new ${gyroClassName(dt.gyro.type)}();
+        gyroIO = new GyroIOHardware();
       }
       case SIM -> {
         io = new DriveIOSim();
@@ -1471,13 +1533,15 @@ ${renderDriveContextMembers(dt, hasZones)}
         io = new DriveIO() {};
         gyroIO = new GyroIO() {};
       }
-    }
-    poseEstimator = new DifferentialDrivePoseEstimator(kinematics, heading, 0.0, 0.0, new Pose2d());${needsAutoBuilder ? "\n    configureAutoBuilder();" : ""}
-  }
+    }`
+    : `    switch (CiprixSettings.getMode()) {
+      case REAL -> io = new ${realDiffClass}();
+      case SIM -> io = new DriveIOSim();
+      default -> io = new DriveIO() {};
+    }`;
 
-  @Override
-  public void periodic() {
-    io.updateInputs(inputs);
+  const periodicBody = hasGyro
+    ? `    io.updateInputs(inputs);
     gyroIO.updateInputs(gyroInputs);
     Logger.processInputs("Drive", inputs);
     Logger.processInputs("Drive/Gyro", gyroInputs);
@@ -1486,7 +1550,42 @@ ${renderDriveContextMembers(dt, hasZones)}
       simGyro.addDeltaYaw(getRobotVelocity().omegaRadiansPerSecond * 0.02);
     }
     heading = gyroInputs.connected ? gyroInputs.yawPosition : heading;
-    poseEstimator.update(heading, inputs.leftPositionMeters, inputs.rightPositionMeters);
+    poseEstimator.update(heading, inputs.leftPositionMeters, inputs.rightPositionMeters);`
+    : `    io.updateInputs(inputs);
+    Logger.processInputs("Drive", inputs);
+
+    double deltaLeft = inputs.leftPositionMeters - prevLeftMeters;
+    double deltaRight = inputs.rightPositionMeters - prevRightMeters;
+    prevLeftMeters = inputs.leftPositionMeters;
+    prevRightMeters = inputs.rightPositionMeters;
+    heading =
+        heading.plus(
+            new Rotation2d((deltaRight - deltaLeft) / DriveConstants.TRACK_WIDTH_METERS));
+    poseEstimator.update(heading, inputs.leftPositionMeters, inputs.rightPositionMeters);`;
+
+  const driveJava = `package ${fullPkg};
+
+${imports}
+
+/** Differential (Tank) drivetrain implementing Ciprix {@link DriveContext}. */
+public class Drive extends SubsystemBase implements DriveContext, DriveAccelerationLimits {
+  private final DriveIO io;
+${gyroFields}
+  private final DriveIOInputsAutoLogged inputs = new DriveIOInputsAutoLogged();
+  private final DifferentialDriveKinematics kinematics =
+      new DifferentialDriveKinematics(DriveConstants.TRACK_WIDTH_METERS);
+  private final DifferentialDrivePoseEstimator poseEstimator;
+  private Rotation2d heading = new Rotation2d();
+${renderDriveContextMembers(dt, hasZones)}
+
+  public Drive() {
+${ctorSwitch}
+    poseEstimator = new DifferentialDrivePoseEstimator(kinematics, heading, 0.0, 0.0, new Pose2d());${needsAutoBuilder ? "\n    configureAutoBuilder();" : ""}
+  }
+
+  @Override
+  public void periodic() {
+${periodicBody}
 
     Logger.recordOutput("Drive/Pose", getPose());
     Logger.recordOutput("Drive/ChassisSpeeds", getRobotVelocity());${hasZones ? "\n    zonePeriodic.run();" : ""}
@@ -1533,7 +1632,7 @@ ${renderDriveTeleopHelper(
 `;
 
   return [
-    ...generateGyroIoFiles(dt, fullPkg, baseDir),
+    ...(hasGyro ? generateGyroIoFiles(dt, fullPkg, baseDir) : []),
     { path: `${baseDir}/DriveConstants.java`, content: constantsJava },
     { path: `${baseDir}/DriveIO.java`, content: driveIo },
     { path: `${baseDir}/${realDiffClass}.java`, content: realDiff },
@@ -1550,7 +1649,7 @@ function generateMecanum(
   autonomous?: AutonomousConfig,
 ): GeneratedFile[] {
   const fullPkg = `${basePackage}.subsystems.drive`;
-  const realMecClass = diffIoVendorClass(dt.motorVendor);
+  const realMecClass = "DriveIOHardware";
   const wheelRadius = dt.wheelDiameterMeters / 2;
 
   const constantsJava = `package ${fullPkg};
@@ -1691,7 +1790,7 @@ ${renderDriveContextMembers(dt, hasZones)}
     switch (CiprixSettings.getMode()) {
       case REAL -> {
         io = new ${realMecClass}();
-        gyroIO = new ${gyroClassName(dt.gyro.type)}();
+        gyroIO = new GyroIOHardware();
       }
       case SIM -> {
         io = new DriveIOSim();
@@ -1775,23 +1874,9 @@ ${renderDriveTeleopHelper(
 }
 `;
 
-  const motorIoImport =
-    dt.motorVendor === "talonfx"
-      ? "import org.ciprix.interfaces.motor.MotorIOTalonFX;"
-      : dt.motorVendor === "sparkmax"
-        ? "import org.ciprix.interfaces.motor.MotorIOSparkMax;"
-        : "import org.ciprix.interfaces.motor.MotorIOTalonSRX;";
-  const motorCtor =
-    dt.motorVendor === "talonfx"
-      ? "MotorIOTalonFX"
-      : dt.motorVendor === "sparkmax"
-        ? "MotorIOSparkMax"
-        : "MotorIOTalonSRX";
-  const busDecl =
-    dt.motorVendor === "talonfx"
-      ? `  private final com.ctre.phoenix6.CANBus bus = ${dt.canBus.trim() ? `new com.ctre.phoenix6.CANBus("${dt.canBus.trim()}")` : "new com.ctre.phoenix6.CANBus()"};\n`
-      : "";
-  const busArg = dt.motorVendor === "talonfx" ? "bus, " : "";
+  const { meta, busDecl, busArg } = resolveClosedLoopDriveHardware(dt);
+  const motorIoImport = meta.javaImport;
+  const motorCtor = meta.javaClass;
 
   const realMec = `package ${fullPkg};
 

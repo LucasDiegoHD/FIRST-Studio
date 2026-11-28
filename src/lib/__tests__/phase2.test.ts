@@ -271,7 +271,7 @@ describe("Phase 2 — Schema v2, Multi-Action FSM, LEDs, Rumble, and Sensors", (
 
     const files = new Map(generateProjectFiles(project).map((f) => [f.path, f.content]));
     const ioJava = files.get("src/main/java/frc/robot/subsystems/roller/RollerIO.java")!;
-    const talonJava = files.get("src/main/java/frc/robot/subsystems/roller/RollerIOTalonFX.java")!;
+    const hardwareJava = files.get("src/main/java/frc/robot/subsystems/roller/RollerIOHardware.java")!;
     const simJava = files.get("src/main/java/frc/robot/subsystems/roller/RollerIOSim.java")!;
     const rollerJava = files.get("src/main/java/frc/robot/subsystems/roller/Roller.java")!;
     const containerJava = files.get("src/main/java/frc/robot/RobotContainer.java")!;
@@ -280,10 +280,10 @@ describe("Phase 2 — Schema v2, Multi-Action FSM, LEDs, Rumble, and Sensors", (
     expect(ioJava).toContain("public boolean canRange = false;");
     expect(ioJava).toContain("public boolean laserCan = false;");
 
-    expect(talonJava).toContain("new DigitalInput(0)");
-    expect(talonJava).toContain("new CANrange(20,");
-    expect(talonJava).toContain("new LaserCan(21)");
-    expect(talonJava).toContain("LASERCAN_STATUS_VALID_MEASUREMENT");
+    expect(hardwareJava).toContain("new DigitalInput(0)");
+    expect(hardwareJava).toContain("new CANrange(20,");
+    expect(hardwareJava).toContain("new LaserCan(21)");
+    expect(hardwareJava).toContain("LASERCAN_STATUS_VALID_MEASUREMENT");
 
     expect(simJava).toContain('new LoggedDashboardBoolean("Roller/Sensors/beamBreak", false)');
     expect(rollerJava).toContain("public boolean isBeamBreakTriggered()");

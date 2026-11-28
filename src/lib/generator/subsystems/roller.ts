@@ -1,4 +1,5 @@
 import {
+  getMotorVendorMeta,
   isMotorSubsystem,
   type FsmState,
   type SubsystemAction,
@@ -31,14 +32,22 @@ function escapeJavaString(text: string): string {
   return text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, "\\n");
 }
 
-function renderActionCall(constantsClass: string, action: SubsystemAction): string {
+function renderActionCall(
+  constantsClass: string,
+  action: SubsystemAction,
+  isClosedLoop: boolean,
+): string {
   if (action.type === "stop") {
     return "io.controlMotor().stop()";
   }
   const constName = toUpperSnake(action.constantName);
+  if (action.type === "percentOutput") {
+    return `io.controlMotor().runPercentOutput(${constantsClass}.${constName})`;
+  }
+  if (!isClosedLoop) {
+    return "io.controlMotor().stop() /* closed-loop requires CAN encoder controller */";
+  }
   switch (action.type) {
-    case "percentOutput":
-      return `io.controlMotor().runPercentOutput(${constantsClass}.${constName})`;
     case "velocityRpm":
       return `io.controlMotor().runVelocity(${constantsClass}.${constName})`;
     case "positionDeg":
@@ -88,19 +97,8 @@ function renderConstantDeclaration(c: CollectedConstant): string {
   }
 }
 
-export function getVendorIoClassName(
-  subsystemName: string,
-  vendor: NonNullable<SubsystemConfig["motor"]>["vendor"],
-): string {
-  const className = toPascalCase(subsystemName);
-  switch (vendor) {
-    case "talonfx":
-      return `${className}IOTalonFX`;
-    case "sparkmax":
-      return `${className}IOSparkMax`;
-    case "talonsrx":
-      return `${className}IOTalonSRX`;
-  }
+export function getHardwareIoClassName(subsystemName: string): string {
+  return `${toPascalCase(subsystemName)}IOHardware`;
 }
 
 interface CollectedAlert {
@@ -131,6 +129,8 @@ function renderStateConfig(
   sensorFieldById: Map<string, string>,
   alertFields: CollectedAlert[],
   seenAlertKeys: Set<string>,
+  isClosedLoop: boolean,
+  usageFlags: { needsAmpsImport: boolean },
 ): string {
   const enterStmts: string[] = [];
   const periodicStmts: string[] = [];
@@ -146,7 +146,7 @@ function renderStateConfig(
       act.when === "enter" ? enterStmts : act.when === "periodic" ? periodicStmts : exitStmts;
 
     if (act.kind === "motor") {
-      targetList.push(`${renderActionCall(constantsClass, act.action)};`);
+      targetList.push(`${renderActionCall(constantsClass, act.action, isClosedLoop)};`);
       continue;
     }
 
@@ -191,11 +191,16 @@ function renderStateConfig(
       }
       let cond = "true";
       if (tr.trigger === "atSetpoint") {
-        cond = "inputs.motorInputs.atSetpoint";
+        cond = isClosedLoop ? "inputs.motorInputs.atSetpoint" : "false";
       } else if (tr.trigger === "stalled") {
-        cond = "inputs.motorInputs.stalled";
+        cond = isClosedLoop ? "inputs.motorInputs.stalled" : "false";
       } else if (tr.trigger === "currentAbove") {
-        cond = `inputs.motorInputs.averageCurrentAmps >= ${formatDouble(tr.value ?? 25.0)}`;
+        if (isClosedLoop) {
+          cond = `inputs.motorInputs.averageCurrentAmps >= ${formatDouble(tr.value ?? 25.0)}`;
+        } else {
+          usageFlags.needsAmpsImport = true;
+          cond = `inputs.motorInputs.current.in(Amps) >= ${formatDouble(tr.value ?? 25.0)}`;
+        }
       } else if (tr.trigger === "sensorTrue") {
         const sf = tr.sensorId ? sensorFieldById.get(tr.sensorId) : undefined;
         cond = sf ? `inputs.${sf}` : "false";
@@ -237,7 +242,7 @@ export function generateSingleMotorSubsystem(
   const stateEnum = `${className}State`;
   const ioInterface = `${className}IO`;
   const inputsAutoLogged = `${className}IOInputsAutoLogged`;
-  const vendorClass = getVendorIoClassName(subsystem.name, subsystem.motor.vendor);
+  const hardwareClass = getHardwareIoClassName(subsystem.name);
   const sensors = subsystem.sensors ?? [];
 
   const sensorFieldById = new Map<string, string>();
@@ -255,7 +260,12 @@ export function generateSingleMotorSubsystem(
   const measureImports = new Set<string>();
   const cl = subsystem.closedLoop;
   const pr = subsystem.protection;
-  const hasFollower = Boolean(subsystem.motor.follower?.enabled);
+  const vendor = subsystem.motor.vendor;
+  const meta = getMotorVendorMeta(vendor);
+  const isPwm = meta.transport === "pwm";
+  const isClosedLoop = meta.closedLoop;
+  const hasCanBus = meta.hasCanBus;
+  const hasFollower = !isPwm && Boolean(subsystem.motor.follower?.enabled);
 
   for (const c of actionConstants) {
     if (c.actionType === "velocityRpm") {
@@ -270,16 +280,17 @@ export function generateSingleMotorSubsystem(
     }
   }
 
-  if (cl?.minLimit !== undefined && cl?.maxLimit !== undefined) {
+  if (isClosedLoop && cl?.minLimit !== undefined && cl?.maxLimit !== undefined) {
     unitImports.add(cl.limitUnit === "deg" ? "Degrees" : "Rotations");
   }
-  if (cl?.smartMotion) {
+  if (isClosedLoop && cl?.smartMotion) {
     unitImports.add("RotationsPerSecond");
     unitImports.add("RotationsPerSecondPerSecond");
     unitImports.add(cl.limitUnit === "rot" ? "Rotations" : "Degrees");
   }
-  if (cl && subsystem.type === "shooter") unitImports.add("RPM");
+  if (isClosedLoop && cl && subsystem.type === "shooter") unitImports.add("RPM");
   if (
+    isClosedLoop &&
     cl &&
     (subsystem.type === "arm" ||
       subsystem.type === "wrist" ||
@@ -288,7 +299,7 @@ export function generateSingleMotorSubsystem(
   ) {
     unitImports.add("Degrees");
   }
-  if (cl && subsystem.type === "elevator") unitImports.add("Rotations");
+  if (isClosedLoop && cl && subsystem.type === "elevator") unitImports.add("Rotations");
 
   const unitImportBlock = Array.from(unitImports)
     .sort()
@@ -309,64 +320,71 @@ export function generateSingleMotorSubsystem(
   const invertChain = subsystem.motor.inverted ? ".inverted(true)" : "";
 
   const configExtras: string[] = [];
-  if (subsystem.type === "arm" || subsystem.type === "wrist" || subsystem.type === "hood") {
-    configExtras.push("          .armGravity()");
-  }
-  if (cl) {
-    configExtras.push(
-      `          .pid(0, ${formatDouble(cl.kP)}, ${formatDouble(cl.kI)}, ${formatDouble(cl.kD)})`,
-    );
-    configExtras.push(
-      `          .svag(0, ${formatDouble(cl.kS)}, ${formatDouble(cl.kV)}, ${formatDouble(cl.kA)}, ${formatDouble(cl.kG)})`,
-    );
-    if (cl.smartMotion) {
-      const errUnit = cl.limitUnit === "rot" ? "Rotations" : "Degrees";
+  if (isClosedLoop) {
+    if (subsystem.type === "arm" || subsystem.type === "wrist" || subsystem.type === "hood") {
+      configExtras.push("          .armGravity()");
+    }
+    if (cl) {
       configExtras.push(
-        `          .smartMotion(0, RotationsPerSecond.of(${formatDouble(cl.smartMotion.maxVelRps)}), RotationsPerSecondPerSecond.of(${formatDouble(cl.smartMotion.maxAccelRpss)}), ${errUnit}.of(${formatDouble(cl.smartMotion.allowedError)}))`,
+        `          .pid(0, ${formatDouble(cl.kP)}, ${formatDouble(cl.kI)}, ${formatDouble(cl.kD)})`,
+      );
+      configExtras.push(
+        `          .svag(0, ${formatDouble(cl.kS)}, ${formatDouble(cl.kV)}, ${formatDouble(cl.kA)}, ${formatDouble(cl.kG)})`,
+      );
+      if (cl.smartMotion) {
+        const errUnit = cl.limitUnit === "rot" ? "Rotations" : "Degrees";
+        configExtras.push(
+          `          .smartMotion(0, RotationsPerSecond.of(${formatDouble(cl.smartMotion.maxVelRps)}), RotationsPerSecondPerSecond.of(${formatDouble(cl.smartMotion.maxAccelRpss)}), ${errUnit}.of(${formatDouble(cl.smartMotion.allowedError)}))`,
+        );
+      }
+      if (cl.minLimit !== undefined && cl.maxLimit !== undefined) {
+        const unitCls = cl.limitUnit === "deg" ? "Degrees" : "Rotations";
+        const limitMethod = cl.positionWrap ? "withPositionWrap" : "softLimits";
+        configExtras.push(
+          `          .${limitMethod}(${unitCls}.of(${formatDouble(cl.minLimit)}), ${unitCls}.of(${formatDouble(cl.maxLimit)}))`,
+        );
+      }
+      if (subsystem.type === "shooter") {
+        configExtras.push("          .withVelocityTolerance(RPM.of(100.0))");
+      } else if (
+        subsystem.type === "arm" ||
+        subsystem.type === "wrist" ||
+        subsystem.type === "hood" ||
+        subsystem.type === "turret"
+      ) {
+        configExtras.push("          .withPositionTolerance(Degrees.of(2.0))");
+      } else if (subsystem.type === "elevator") {
+        configExtras.push("          .withPositionTolerance(Rotations.of(0.15))");
+      }
+    }
+    if (pr?.openLoopRampSec && pr.openLoopRampSec > 0) {
+      configExtras.push(`          .openLoopRamp(${formatDouble(pr.openLoopRampSec)})`);
+    }
+    if (pr?.closedLoopRampSec && pr.closedLoopRampSec > 0) {
+      configExtras.push(`          .closedLoopRamp(${formatDouble(pr.closedLoopRampSec)})`);
+    }
+    if (pr?.currentWarningAmps && pr.currentWarningAmps > 0) {
+      configExtras.push(
+        `          .withCurrentWarning(Amps.of(${formatDouble(pr.currentWarningAmps)}), 25)`,
       );
     }
-    if (cl.minLimit !== undefined && cl.maxLimit !== undefined) {
-      const unitCls = cl.limitUnit === "deg" ? "Degrees" : "Rotations";
-      const limitMethod = cl.positionWrap ? "withPositionWrap" : "softLimits";
+    if (pr?.stallReversalEnabled) {
       configExtras.push(
-        `          .${limitMethod}(${unitCls}.of(${formatDouble(cl.minLimit)}), ${unitCls}.of(${formatDouble(cl.maxLimit)}))`,
+        `          .withStallReversal(Amps.of(${formatDouble(pr.stallCurrentAmps ?? 35)}), ${formatDouble(pr.stallTimeSec ?? 0.4)}, ${formatDouble(pr.reverseTimeSec ?? 0.3)}, ${formatDouble(pr.reverseOutput ?? 0.3)})`,
+      );
+    } else if (pr?.stallDetectionEnabled) {
+      configExtras.push(
+        `          .withStallDetection(Amps.of(${formatDouble(pr.stallCurrentAmps ?? 35)}), ${formatDouble(pr.stallTimeSec ?? 0.4)})`,
       );
     }
-    if (subsystem.type === "shooter") {
-      configExtras.push("          .withVelocityTolerance(RPM.of(100.0))");
-    } else if (
-      subsystem.type === "arm" ||
-      subsystem.type === "wrist" ||
-      subsystem.type === "hood" ||
-      subsystem.type === "turret"
-    ) {
-      configExtras.push("          .withPositionTolerance(Degrees.of(2.0))");
-    } else if (subsystem.type === "elevator") {
-      configExtras.push("          .withPositionTolerance(Rotations.of(0.15))");
-    }
-  }
-  if (pr?.openLoopRampSec && pr.openLoopRampSec > 0) {
+  } else if (pr?.openLoopRampSec && pr.openLoopRampSec > 0) {
     configExtras.push(`          .openLoopRamp(${formatDouble(pr.openLoopRampSec)})`);
-  }
-  if (pr?.closedLoopRampSec && pr.closedLoopRampSec > 0) {
-    configExtras.push(`          .closedLoopRamp(${formatDouble(pr.closedLoopRampSec)})`);
-  }
-  if (pr?.currentWarningAmps && pr.currentWarningAmps > 0) {
-    configExtras.push(
-      `          .withCurrentWarning(Amps.of(${formatDouble(pr.currentWarningAmps)}), 25)`,
-    );
-  }
-  if (pr?.stallReversalEnabled) {
-    configExtras.push(
-      `          .withStallReversal(Amps.of(${formatDouble(pr.stallCurrentAmps ?? 35)}), ${formatDouble(pr.stallTimeSec ?? 0.4)}, ${formatDouble(pr.reverseTimeSec ?? 0.3)}, ${formatDouble(pr.reverseOutput ?? 0.3)})`,
-    );
-  } else if (pr?.stallDetectionEnabled) {
-    configExtras.push(
-      `          .withStallDetection(Amps.of(${formatDouble(pr.stallCurrentAmps ?? 35)}), ${formatDouble(pr.stallTimeSec ?? 0.4)})`,
-    );
   }
 
   const extraChain = configExtras.length > 0 ? "\n" + configExtras.join("\n") : "";
+  const idDecl = isPwm
+    ? `public static final int MOTOR_PWM_PORT = ${subsystem.motor.pwmPort ?? 0};`
+    : `public static final int MOTOR_ID = ${subsystem.motor.canId};`;
   const followerIdLine = hasFollower
     ? `\n  public static final int FOLLOWER_ID = ${subsystem.motor.follower!.canId};`
     : "";
@@ -385,7 +403,7 @@ import org.ciprix.interfaces.motor.advanced.MotorConfig;
 public final class ${constantsClass} {
   private ${constantsClass}() {}
 
-  public static final int MOTOR_ID = ${subsystem.motor.canId};${followerIdLine}
+  ${idDecl}${followerIdLine}
 
 ${constantLines}  public static final MotorConfig MOTOR_CONFIG =
       new MotorConfig().currentLimit(Amps.of(${subsystem.motor.currentLimitAmps}))${neutralChain}${invertChain}${extraChain};${followerConfigBlock}
@@ -403,15 +421,20 @@ ${subsystem.fsm.states.map((s) => `    ${s.name}`).join(",\n")}
 `;
 
   // 2. IO Interface
+  const ioControllerType = isClosedLoop ? "MotorController" : "BasicMotorController";
+  const ioControllerNone = isClosedLoop ? "MotorControllerNone" : "BasicMotorControllerNone";
+  const ioInputsClass = isClosedLoop ? "MotorIOInputs" : "BasicMotorIOInputs";
+  const ioCtrlPkg = isClosedLoop ? "advanced" : "basic";
+  const ioBaseType = isClosedLoop ? "MotorIO" : "BasicMotorIO";
   const followerInputsLine = hasFollower
-    ? "\n    public MotorIOInputs followerInputs = new MotorIOInputs();"
+    ? `\n    public ${ioInputsClass} followerInputs = new ${ioInputsClass}();`
     : "";
   const sensorInputsLines = renderSensorInputsFields(sensors);
   const ioContent = `package ${fullSubPkg};
 
-import org.ciprix.interfaces.motor.advanced.MotorController;
-import org.ciprix.interfaces.motor.advanced.MotorControllerNone;
-import org.ciprix.interfaces.motor.advanced.MotorIO.MotorIOInputs;
+import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioControllerType};
+import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioControllerNone};
+import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioBaseType}.${ioInputsClass};
 import org.ciprix.interfaces.subsystem.SubsystemIO;
 import org.littletonrobotics.junction.AutoLog;
 
@@ -419,49 +442,61 @@ import org.littletonrobotics.junction.AutoLog;
 public interface ${ioInterface} extends SubsystemIO<${inputsAutoLogged}> {
   @AutoLog
   class ${ioInterface}Inputs {
-    public MotorIOInputs motorInputs = new MotorIOInputs();${followerInputsLine}${sensorInputsLines}
+    public ${ioInputsClass} motorInputs = new ${ioInputsClass}();${followerInputsLine}${sensorInputsLines}
   }
 
   @Override
   default void updateInputs(${inputsAutoLogged} inputs) {}
 
-  default MotorController controlMotor() {
-    return new MotorControllerNone();
+  default ${ioControllerType} controlMotor() {
+    return new ${ioControllerNone}();
   }
 }
 `;
 
-  // 3. Vendor IO
+  // 3. Hardware IO (single hardware implementation; swap motor/controller type here)
+  const motorIoClass = meta.javaClass;
+  const motorIoImport = meta.javaImport;
   const busName = subsystem.motor.canBus.trim();
   const canBusArg = busName && busName !== "rio" ? `new CANBus("${busName}")` : "new CANBus()";
   const followerUpdateLine = hasFollower ? "\n    follower.updateInputs(inputs.followerInputs);" : "";
   const sensorDeclLines = renderSensorRealDeclarations(sensors, canBusArg);
   const sensorUpdateLines = renderSensorRealUpdates(sensors);
+  const sensorImports = renderSensorRealImports(sensors, hasCanBus);
+  const importLines = [
+    ...(hasCanBus ? ["import com.ctre.phoenix6.CANBus;"] : []),
+    motorIoImport,
+    `import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioControllerType};`,
+    `import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioBaseType};`,
+    ...sensorImports,
+  ]
+    .sort()
+    .join("\n");
 
-  let vendorContent = "";
-  if (subsystem.motor.vendor === "talonfx") {
-    const sensorImports = renderSensorRealImports(sensors, true);
-    const importLines = [
-      "import com.ctre.phoenix6.CANBus;",
-      "import org.ciprix.interfaces.motor.MotorIOTalonFX;",
-      "import org.ciprix.interfaces.motor.advanced.MotorController;",
-      "import org.ciprix.interfaces.motor.advanced.MotorIO;",
-      ...sensorImports,
-    ]
-      .sort()
-      .join("\n");
-    const followerDecl = hasFollower
-      ? `\n  private final MotorIO follower =\n      new MotorIOTalonFX(\n          "${className}/Follower", ${constantsClass}.FOLLOWER_ID, ${canBusArg}, ${constantsClass}.FOLLOWER_CONFIG);`
+  const motorArgs = isPwm
+    ? `"${className}/Motor", ${constantsClass}.MOTOR_PWM_PORT, ${constantsClass}.MOTOR_CONFIG`
+    : hasCanBus
+      ? `\n          "${className}/Motor", ${constantsClass}.MOTOR_ID, ${canBusArg}, ${constantsClass}.MOTOR_CONFIG`
+      : `"${className}/Motor", ${constantsClass}.MOTOR_ID, ${constantsClass}.MOTOR_CONFIG`;
+  const followerArgs = hasCanBus
+    ? `\n          "${className}/Follower", ${constantsClass}.FOLLOWER_ID, ${canBusArg}, ${constantsClass}.FOLLOWER_CONFIG`
+    : `"${className}/Follower", ${constantsClass}.FOLLOWER_ID, ${constantsClass}.FOLLOWER_CONFIG`;
+  const followerDecl = hasFollower
+    ? `\n  private final ${ioBaseType} follower =\n      new ${motorIoClass}(${followerArgs});`
+    : "";
+  const talonFxsNote =
+    vendor === "talonfxs"
+      ? "\n  // Note: Talon FXS requires MotorArrangement configured in Phoenix Tuner X or passed to constructor."
       : "";
-    vendorContent = `package ${fullSubPkg};
+
+  const hardwareContent = `package ${fullSubPkg};
 
 ${importLines}
 
-/** Real ${className} hardware using CTRE Talon FX. */
-public class ${vendorClass} implements ${ioInterface} {
-  private final MotorIO motor =
-      new MotorIOTalonFX(
-          "${className}/Motor", ${constantsClass}.MOTOR_ID, ${canBusArg}, ${constantsClass}.MOTOR_CONFIG);${followerDecl}${sensorDeclLines}
+/** Real ${className} hardware IO. Change the motor/controller implementation here if hardware changes. */
+public class ${hardwareClass} implements ${ioInterface} {${talonFxsNote}
+  private final ${ioBaseType} motor =
+      new ${motorIoClass}(${motorArgs});${followerDecl}${sensorDeclLines}
 
   @Override
   public void updateInputs(${inputsAutoLogged} inputs) {
@@ -469,84 +504,16 @@ public class ${vendorClass} implements ${ioInterface} {
   }
 
   @Override
-  public MotorController controlMotor() {
+  public ${ioControllerType} controlMotor() {
     return motor.getMotorController();
   }
 }
 `;
-  } else if (subsystem.motor.vendor === "sparkmax") {
-    const sensorImports = renderSensorRealImports(sensors, false);
-    const importLines = [
-      "import org.ciprix.interfaces.motor.MotorIOSparkMax;",
-      "import org.ciprix.interfaces.motor.advanced.MotorController;",
-      "import org.ciprix.interfaces.motor.advanced.MotorIO;",
-      ...sensorImports,
-    ]
-      .sort()
-      .join("\n");
-    const followerDecl = hasFollower
-      ? `\n  private final MotorIO follower =\n      new MotorIOSparkMax("${className}/Follower", ${constantsClass}.FOLLOWER_ID, ${constantsClass}.FOLLOWER_CONFIG);`
-      : "";
-    vendorContent = `package ${fullSubPkg};
-
-${importLines}
-
-/** Real ${className} hardware using REV SPARK MAX. */
-public class ${vendorClass} implements ${ioInterface} {
-  private final MotorIO motor =
-      new MotorIOSparkMax("${className}/Motor", ${constantsClass}.MOTOR_ID, ${constantsClass}.MOTOR_CONFIG);${followerDecl}${sensorDeclLines}
-
-  @Override
-  public void updateInputs(${inputsAutoLogged} inputs) {
-    motor.updateInputs(inputs.motorInputs);${followerUpdateLine}${sensorUpdateLines}
-  }
-
-  @Override
-  public MotorController controlMotor() {
-    return motor.getMotorController();
-  }
-}
-`;
-  } else {
-    const sensorImports = renderSensorRealImports(sensors, false);
-    const importLines = [
-      "import org.ciprix.interfaces.motor.MotorIOTalonSRX;",
-      "import org.ciprix.interfaces.motor.advanced.MotorController;",
-      "import org.ciprix.interfaces.motor.advanced.MotorIO;",
-      ...sensorImports,
-    ]
-      .sort()
-      .join("\n");
-    const followerDecl = hasFollower
-      ? `\n  private final MotorIO follower =\n      new MotorIOTalonSRX("${className}/Follower", ${constantsClass}.FOLLOWER_ID, ${constantsClass}.FOLLOWER_CONFIG);`
-      : "";
-    vendorContent = `package ${fullSubPkg};
-
-${importLines}
-
-/** Real ${className} hardware using CTRE Talon SRX (Phoenix 5). */
-public class ${vendorClass} implements ${ioInterface} {
-  private final MotorIO motor =
-      new MotorIOTalonSRX("${className}/Motor", ${constantsClass}.MOTOR_ID, ${constantsClass}.MOTOR_CONFIG);${followerDecl}${sensorDeclLines}
-
-  @Override
-  public void updateInputs(${inputsAutoLogged} inputs) {
-    motor.updateInputs(inputs.motorInputs);${followerUpdateLine}${sensorUpdateLines}
-  }
-
-  @Override
-  public MotorController controlMotor() {
-    return motor.getMotorController();
-  }
-}
-`;
-  }
 
   // 4. Sim IO
-  const isSpark = subsystem.motor.vendor === "sparkmax";
-  const simFactory = isSpark ? "MotorIOSim.spark" : "MotorIOSim.talonFX";
+  const simFactory = meta.simStyle === "spark" ? "MotorIOSim.spark" : "MotorIOSim.talonFX";
   const motorCount = hasFollower ? 2 : 1;
-  const dcMotor = isSpark ? `DCMotor.getNEO(${motorCount})` : `DCMotor.getKrakenX60(${motorCount})`;
+  const dcMotor = `DCMotor.${meta.dcMotorFn}(${motorCount})`;
 
   let simMechanismExpr = "";
   if (subsystem.type === "shooter") {
@@ -611,7 +578,7 @@ public class ${vendorClass} implements ${ioInterface} {
 
 import edu.wpi.first.math.system.plant.DCMotor;
 import org.ciprix.interfaces.motor.MotorIOSim;
-import org.ciprix.interfaces.motor.advanced.MotorController;
+import org.ciprix.interfaces.motor.${ioCtrlPkg}.${ioControllerType};
 import org.ciprix.sim.SimMechanism;
 ${simSensorImport}
 /** Simulated ${className} matching the real motor configuration and telemetry name. */
@@ -628,7 +595,7 @@ public class ${className}IOSim implements ${ioInterface} {
   }
 
   @Override
-  public MotorController controlMotor() {
+  public ${ioControllerType} controlMotor() {
     return motor.getMotorController();
   }
 }
@@ -641,6 +608,7 @@ public class ${className}IOSim implements ${ioInterface} {
 
   const alertFields: CollectedAlert[] = [];
   const seenAlertKeys = new Set<string>();
+  const usageFlags = { needsAmpsImport: false };
 
   const stateConfigs = subsystem.fsm.states
     .map((state) =>
@@ -652,6 +620,8 @@ public class ${className}IOSim implements ${ioInterface} {
         sensorFieldById,
         alertFields,
         seenAlertKeys,
+        isClosedLoop,
+        usageFlags,
       ),
     )
     .join("\n");
@@ -684,9 +654,15 @@ public class ${className}IOSim implements ${ioInterface} {
     extraSubImports.push("import org.littletonrobotics.junction.Logger;");
   }
 
-  const selfTestImport = subsystem.selfTest.enabled
-    ? "import static edu.wpi.first.units.Units.RotationsPerSecond;\n\n"
-    : "";
+  const staticUnitImports: string[] = [];
+  if (usageFlags.needsAmpsImport) {
+    staticUnitImports.push("import static edu.wpi.first.units.Units.Amps;");
+  }
+  if (subsystem.selfTest.enabled && isClosedLoop) {
+    staticUnitImports.push("import static edu.wpi.first.units.Units.RotationsPerSecond;");
+  }
+  const selfTestImport =
+    staticUnitImports.length > 0 ? `${staticUnitImports.sort().join("\n")}\n\n` : "";
 
   const alertDeclarations =
     alertFields.length > 0
@@ -701,11 +677,16 @@ public class ${className}IOSim implements ${ioInterface} {
       : "";
 
   const selfTestBlock = subsystem.selfTest.enabled
-    ? `
+    ? isClosedLoop
+      ? `
     selfTest()
         .motor("Motor", io::controlMotor, () -> inputs.motorInputs)
         .output(${formatDouble(subsystem.selfTest.output)})
         .mustTurn(RotationsPerSecond.of(${formatDouble(subsystem.selfTest.minVelocityRps)}));`
+      : `
+    selfTest()
+        .motor("Motor", io::controlMotor, () -> inputs.motorInputs)
+        .output(${formatDouble(subsystem.selfTest.output)});`
     : "";
 
   const sensorGetterMethods = renderSensorGetters(sensors);
@@ -739,7 +720,7 @@ ${bindLines}
   return [
     { path: `${baseDir}/${constantsClass}.java`, content: constantsContent },
     { path: `${baseDir}/${ioInterface}.java`, content: ioContent },
-    { path: `${baseDir}/${vendorClass}.java`, content: vendorContent },
+    { path: `${baseDir}/${hardwareClass}.java`, content: hardwareContent },
     { path: `${baseDir}/${className}IOSim.java`, content: simContent },
     { path: `${baseDir}/${className}.java`, content: subsystemContent },
   ];

@@ -1,6 +1,7 @@
 import { toUpperSnake } from "../generator/java-utils";
 import {
   isMotorSubsystem,
+  isPwmMotorVendor,
   type CiprixProject,
   type FsmState,
   type FsmTransition,
@@ -200,7 +201,7 @@ const BASE_NAMES: Record<SubsystemType, string> = {
 function collectUsedCanIds(subsystems: SubsystemConfig[]): Set<number> {
   const usedCanIds = new Set<number>();
   for (const s of subsystems) {
-    if (s.motor) {
+    if (s.motor && !isPwmMotorVendor(s.motor.vendor)) {
       usedCanIds.add(s.motor.canId);
       if (s.motor.follower?.enabled) usedCanIds.add(s.motor.follower.canId);
     }
@@ -214,6 +215,19 @@ function collectUsedCanIds(subsystems: SubsystemConfig[]): Set<number> {
     }
   }
   return usedCanIds;
+}
+
+function collectUsedPwmPorts(subsystems: SubsystemConfig[]): Set<number> {
+  const usedPwmPorts = new Set<number>();
+  for (const s of subsystems) {
+    if (s.motor && isPwmMotorVendor(s.motor.vendor)) {
+      usedPwmPorts.add(s.motor.pwmPort ?? 0);
+    }
+    if (s.leds?.driver === "addressableLed") {
+      usedPwmPorts.add(s.leds.pwmPort ?? 0);
+    }
+  }
+  return usedPwmPorts;
 }
 
 export function createNewSubsystem(
@@ -237,11 +251,7 @@ export function createNewSubsystem(
   const id = suffix === 1 ? type : `${type}_${suffix}`;
 
   if (type === "leds") {
-    const usedPwm = new Set(
-      existing
-        .filter((s) => s.type === "leds" && s.leds?.driver === "addressableLed")
-        .map((s) => s.leds?.pwmPort ?? 0),
-    );
+    const usedPwm = collectUsedPwmPorts(existing);
     let pwmPort = 0;
     while (usedPwm.has(pwmPort) && pwmPort < 9) {
       pwmPort++;
@@ -938,6 +948,7 @@ export function addSubsystemWithDefaults(
         bindings: nextBindings,
       },
       controls: {
+        ...project.controls,
         pilotPriority: nextPilotPriority,
         copilotOverrides: nextCopilotOverrides,
       },
@@ -974,20 +985,32 @@ export function duplicateSubsystemWithDefaults(
   clone.isDefaultTemplate = false;
 
   if (clone.motor) {
-    let nextCanId = 10;
-    while (usedCanIds.has(nextCanId) && nextCanId < 62) {
-      nextCanId++;
-    }
-    usedCanIds.add(nextCanId);
-    clone.motor.canId = nextCanId;
-
-    if (clone.motor.follower?.enabled) {
-      let followerCanId = nextCanId + 1;
-      while (usedCanIds.has(followerCanId) && followerCanId < 62) {
-        followerCanId++;
+    if (isPwmMotorVendor(clone.motor.vendor)) {
+      const usedPwm = collectUsedPwmPorts(project.subsystems);
+      let nextPwm = 0;
+      while (usedPwm.has(nextPwm) && nextPwm < 9) {
+        nextPwm++;
       }
-      usedCanIds.add(followerCanId);
-      clone.motor.follower.canId = followerCanId;
+      clone.motor.pwmPort = nextPwm;
+      if (clone.motor.follower) {
+        clone.motor.follower = { ...clone.motor.follower, enabled: false };
+      }
+    } else {
+      let nextCanId = 10;
+      while (usedCanIds.has(nextCanId) && nextCanId < 62) {
+        nextCanId++;
+      }
+      usedCanIds.add(nextCanId);
+      clone.motor.canId = nextCanId;
+
+      if (clone.motor.follower?.enabled) {
+        let followerCanId = nextCanId + 1;
+        while (usedCanIds.has(followerCanId) && followerCanId < 62) {
+          followerCanId++;
+        }
+        usedCanIds.add(followerCanId);
+        clone.motor.follower.canId = followerCanId;
+      }
     }
   }
 
@@ -998,11 +1021,7 @@ export function duplicateSubsystemWithDefaults(
       usedCanIds.add(nextCanId);
       clone.leds.canId = nextCanId;
     } else {
-      const usedPwm = new Set(
-        project.subsystems
-          .filter((s) => s.type === "leds" && s.leds?.driver === "addressableLed")
-          .map((s) => s.leds?.pwmPort ?? 0),
-      );
+      const usedPwm = collectUsedPwmPorts(project.subsystems);
       let pwmPort = 0;
       while (usedPwm.has(pwmPort) && pwmPort < 9) pwmPort++;
       clone.leds.pwmPort = pwmPort;

@@ -176,16 +176,28 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
       typical: "10",
     },
   },
-  "subsystems.*.motor.vendor": {
+  "subsystems.*.motor.pwmPort": {
     pt: {
-      what: "Modelo/fabricante do controlador de motor.",
-      why: "Seleciona a classe IO real (TalonFX, SPARK MAX ou TalonSRX) e sua vendordep.",
-      typical: "talonfx",
+      what: "Porta PWM da roboRIO (0 a 9) ligada ao controlador de motor PWM.",
+      why: "Substitui o ID CAN para controladores MotorIOPWM* conectados às saídas PWM da roboRIO.",
+      typical: "0 a 9",
     },
     en: {
-      what: "Motor controller vendor/model.",
-      why: "Selects the real IO implementation (TalonFX, SPARK MAX, or TalonSRX) and vendordep.",
-      typical: "talonfx",
+      what: "roboRIO PWM port (0 to 9) wired to a PWM motor controller.",
+      why: "Replaces the CAN ID for MotorIOPWM* controllers connected to roboRIO PWM headers.",
+      typical: "0 to 9",
+    },
+  },
+  "subsystems.*.motor.vendor": {
+    pt: {
+      what: "Modelo/fabricante do controlador de motor (CAN ou PWM).",
+      why: "Seleciona a implementação real dentro de *IOHardware (TalonFX/FXS, SPARK MAX/Flex, TalonSRX, VictorSPX ou MotorIOPWM*) e sua vendordep.",
+      typical: "talonfx / sparkmax / pwm_sparkmax",
+    },
+    en: {
+      what: "Motor controller vendor/model (CAN or PWM).",
+      why: "Selects the real implementation inside *IOHardware (TalonFX/FXS, SPARK MAX/Flex, TalonSRX, VictorSPX, or MotorIOPWM*) and its vendordep.",
+      typical: "talonfx / sparkmax / pwm_sparkmax",
     },
   },
   "subsystems.*.motor.currentLimitAmps": {
@@ -203,12 +215,12 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
   "subsystems.*.motor.canBus": {
     pt: {
       what: "Nome do barramento CAN (ex.: rio ou nome do CANivore).",
-      why: "Direciona o MotorIOTalonFX para o barramento correto; vazio usa o rio.",
+      why: "Direciona MotorIOTalonFX / MotorIOTalonFXS para o barramento correto; vazio usa o rio.",
       typical: "rio (ou canivore)",
     },
     en: {
       what: "CAN bus name (e.g. rio or CANivore bus name).",
-      why: "Points MotorIOTalonFX to the right bus; empty uses the roboRIO bus.",
+      why: "Points MotorIOTalonFX / MotorIOTalonFXS to the right bus; empty uses the roboRIO bus.",
       typical: "rio (or canivore)",
     },
   },
@@ -1208,6 +1220,54 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
       typical: "0.50 (50%)",
     },
   },
+  "controls.copilotOverrides.*.invertedRequest": {
+    pt: {
+      what: "Request oposto executado no subsistema quando o botão de inverter estiver pressionado.",
+      why: "Permite que A/B no operador invertam o sentido (ex.: INTAKE ⇄ EJECT ou SHOOT ⇄ REVERSE) segurando um único botão Shift.",
+      typical: "EJECT ou REVERSE",
+    },
+    en: {
+      what: "Opposite subsystem request executed while the Subsystem Invert button is held.",
+      why: "Lets operator buttons like A/B reverse direction (e.g., INTAKE ⇄ EJECT or SHOOT ⇄ REVERSE) using one shift button.",
+      typical: "EJECT or REVERSE",
+    },
+  },
+  "controls.subsystemInvert.controller": {
+    pt: {
+      what: "Controle Xbox (Copiloto ou Piloto) onde fica o botão de inverter subsistemas.",
+      why: "Define se quem segura o modificador de inversão é o operador (Port 1) ou o piloto (Port 0).",
+      typical: "Copiloto (Port 1)",
+    },
+    en: {
+      what: "Xbox controller (Copilot or Pilot) hosting the subsystem invert shift button.",
+      why: "Chooses whether the operator (Port 1) or driver (Port 0) holds the invert modifier.",
+      typical: "Copilot (Port 1)",
+    },
+  },
+  "controls.subsystemInvert.button": {
+    pt: {
+      what: "Botão que, enquanto segurado, faz os botões de subsistema do operador executarem a ação oposta.",
+      why: "Evita duplicar botões para reverso/desatolamento de cada mecanismo individualmente.",
+      typical: "LB ou LT (50%)",
+    },
+    en: {
+      what: "Button that, while held, makes operator subsystem buttons execute their opposite action.",
+      why: "Avoids dedicating separate buttons to reverse every mechanism.",
+      typical: "LB or LT (50%)",
+    },
+  },
+  "controls.subsystemInvert.triggerThreshold": {
+    pt: {
+      what: "Porcentagem mínima (0.05 a 1.0) quando o botão de inverter usa LT ou RT.",
+      why: "Define o limiar analógico passado para leftTrigger(double) / rightTrigger(double).",
+      typical: "0.50 (50%)",
+    },
+    en: {
+      what: "Minimum press percentage (0.05 to 1.0) when the invert button uses LT or RT.",
+      why: "Sets the analog trigger threshold passed to leftTrigger(double) / rightTrigger(double).",
+      typical: "0.50 (50%)",
+    },
+  },
   "drivetrain.enabled": {
     pt: {
       what: "Ativa a geração completa do subsistema Drive (tração do robô).",
@@ -1234,14 +1294,14 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
   },
   "drivetrain.motorVendor": {
     pt: {
-      what: "Controlador de motor usado nos módulos ou lados do chassi.",
-      why: "Seleciona ModuleIOTalonFX (Kraken/Falcon), ModuleIOSparkMax (NEO) ou ModuleIOTalonSRX.",
-      typical: "talonfx / sparkmax",
+      what: "Controlador de motor usado nos módulos ou lados do chassi (CAN ou PWM).",
+      why: "Configura a implementação real (TalonFX/FXS, SPARK MAX/Flex, TalonSRX, VictorSPX ou MotorIOPWM*) dentro de ModuleIOHardware / DriveIOHardware.",
+      typical: "talonfx / sparkmax / pwm_sparkmax",
     },
     en: {
-      what: "Motor controller vendor used on drive/steer motors.",
-      why: "Selects ModuleIOTalonFX (Kraken/Falcon), ModuleIOSparkMax (NEO), or ModuleIOTalonSRX.",
-      typical: "talonfx / sparkmax",
+      what: "Motor controller vendor used on drive/steer motors (CAN or PWM).",
+      why: "Configures the real hardware implementation (TalonFX/FXS, SPARK MAX/Flex, TalonSRX, VictorSPX, or MotorIOPWM*) inside ModuleIOHardware / DriveIOHardware.",
+      typical: "talonfx / sparkmax / pwm_sparkmax",
     },
   },
   "drivetrain.canBus": {
@@ -1258,14 +1318,14 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
   },
   "drivetrain.gyro.type": {
     pt: {
-      what: "Sensor giroscópio usado para odometria e Field-Oriented Drive.",
-      why: "Seleciona GyroIOPigeon2, GyroIONavX (Studica) ou GyroIOADIS16470.",
-      typical: "pigeon2 / navx / adis16470",
+      what: "Sensor giroscópio usado para odometria e Field-Oriented Drive (opcional no modo Tank / differential).",
+      why: "Configura Pigeon2, NavX (Studica) ou ADIS16470 dentro de GyroIOHardware; no Tank pode usar \"none\" para estimar rotação apenas pelos encoders.",
+      typical: "pigeon2 / navx / adis16470 (ou none no Tank)",
     },
     en: {
-      what: "Gyroscope sensor used for odometry and Field-Oriented Drive.",
-      why: "Selects GyroIOPigeon2, GyroIONavX (Studica), or GyroIOADIS16470.",
-      typical: "pigeon2 / navx / adis16470",
+      what: "Gyroscope sensor used for odometry and Field-Oriented Drive (optional on Tank / differential).",
+      why: "Configures Pigeon2, NavX (Studica), or ADIS16470 inside GyroIOHardware; Tank mode supports \"none\" using wheel encoders only.",
+      typical: "pigeon2 / navx / adis16470 (or none on Tank)",
     },
   },
   "drivetrain.gyro.canId": {
@@ -2060,6 +2120,30 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
       what: "Registers Ciprix LocalADStarAK pathfinder with PathPlanner.",
       why: "Preserves deterministic AdvantageKit log replay for dynamic pathfinding.",
       typical: "Enabled",
+    },
+  },
+  "autonomous.navgrid.blockTrenches": {
+    pt: {
+      what: "Marca os Trenches (azul e vermelho) como bloqueados na grade navgrid.json do PathPlanner.",
+      why: "Impede que o pathfinding AD* passe por baixo dos Trenches se o robô for alto demais ou quiser evitá-los.",
+      typical: "Desmarcado (ou marcado para robô alto)",
+    },
+    en: {
+      what: "Marks both Blue and Red Trenches as blocked obstacles in PathPlanner navgrid.json.",
+      why: "Prevents AD* pathfinding from routing under the Trenches if robot clearance does not fit.",
+      typical: "Unchecked (checked for tall robots)",
+    },
+  },
+  "autonomous.navgrid.blockBumps": {
+    pt: {
+      what: "Marca os Bumps (rampas azul e vermelha) como bloqueados na grade navgrid.json do PathPlanner.",
+      why: "Força o AD* a contornar os Bumps e usar apenas os Trenches ou rotas livres.",
+      typical: "Desmarcado (ou marcado se preferir Trench)",
+    },
+    en: {
+      what: "Marks both Blue and Red Bumps as blocked obstacles in PathPlanner navgrid.json.",
+      why: "Forces AD* pathfinding to avoid driving over Bumps and route through Trenches instead.",
+      typical: "Unchecked (checked to prefer Trench)",
     },
   },
   "autonomous.keepAutomationsInAuto": {

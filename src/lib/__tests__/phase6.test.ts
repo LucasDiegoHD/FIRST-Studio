@@ -12,15 +12,20 @@ import {
   parsePathPlannerPathJson,
   stripAutoExtension,
 } from "../autonomous/pathplanner-parser";
-import { evaluateRobotInZones } from "../arena/rebuilt-2026";
+import { evaluateRobotInZones, getRebuilt2026Landmarks } from "../arena/rebuilt-2026";
 import { REBUILT_AUTO_TEMPLATES } from "../autonomous/templates";
+import {
+  applyRenameSubsystemRequest,
+  autoPopulateCopilotInversions,
+} from "../fsm-operations";
 import { generateProjectFiles, getRequiredVendordeps } from "../generator";
 import {
+  computeNavgridMatrix,
   generateAutonomousSetupFile,
   generatePathPlannerPathJsonFile,
 } from "../generator/autonomous";
 import { createDefaultDrivetrain } from "../presets/drivetrain";
-import { createSkeletonPreset } from "../presets/skeleton";
+import { addSubsystemWithDefaults, createSkeletonPreset } from "../presets/skeleton";
 import {
   CiprixProjectSchema,
   createDefaultAutonomousConfig,
@@ -609,5 +614,99 @@ describe("Phase 6: PathPlanner & Choreo Autonomous", () => {
     expect(simpleDrive).toContain("import org.ciprix.util.security.antitipping.AntiTipping;");
     expect(simpleDrive).toContain("antiTipping.calculate(getRotation3d())");
     expect(gyroIo).toContain("public Rotation3d rotation3d = new Rotation3d();");
+  });
+
+  it("excludes Trenches/Bumps and manual painted cells in navgrid.json and warns if all passages are blocked", () => {
+    const project = createSkeletonPreset();
+    project.drivetrain = createDefaultDrivetrain("ctre_swerve");
+    const lm = getRebuilt2026Landmarks(
+      project.project.fieldLengthMeters,
+      project.project.fieldWidthMeters,
+    );
+
+    const trenchCenterCol = Math.floor(((lm.blueTrenches[0].x1 + lm.blueTrenches[0].x2) / 2) / 0.2);
+    const trenchCenterRow = Math.floor(((lm.blueTrenches[0].y1 + lm.blueTrenches[0].y2) / 2) / 0.2);
+    const bumpCenterCol = Math.floor(((lm.blueBumps[0].x1 + lm.blueBumps[0].x2) / 2) / 0.2);
+    const bumpCenterRow = Math.floor(((lm.blueBumps[0].y1 + lm.blueBumps[0].y2) / 2) / 0.2);
+
+    const baseMat = computeNavgridMatrix(project);
+    expect(baseMat.grid[trenchCenterRow][trenchCenterCol]).toBe(false);
+    expect(baseMat.grid[bumpCenterRow][bumpCenterCol]).toBe(false);
+
+    project.autonomous = {
+      ...createDefaultAutonomousConfig(),
+      enabled: false,
+      navgrid: {
+        blockTrenches: true,
+        blockBumps: false,
+        blockedCells: ["10,10"],
+        clearedCells: [`${trenchCenterCol},${trenchCenterRow}`],
+      },
+    };
+    const files = generateProjectFiles(project);
+    const navFile = files.find((f) => f.path === "src/main/deploy/pathplanner/navgrid.json");
+    expect(navFile).toBeDefined();
+    const parsed = JSON.parse(navFile!.content) as { grid: boolean[][] };
+    expect(parsed.grid[10][10]).toBe(true);
+    expect(parsed.grid[trenchCenterRow][trenchCenterCol]).toBe(false);
+    expect(parsed.grid[bumpCenterRow][bumpCenterCol]).toBe(false);
+
+    project.autonomous.navgrid = { blockTrenches: true, blockBumps: true };
+    const bothMat = computeNavgridMatrix(project);
+    expect(bothMat.grid[trenchCenterRow][trenchCenterCol]).toBe(true);
+    expect(bothMat.grid[bumpCenterRow][bumpCenterCol]).toBe(true);
+
+    project.autonomous.enabled = true;
+    const issues = validateProject(project, "pt");
+    expect(issues.some((i) => i.id === "auto-navgrid-all-passages-blocked")).toBe(true);
+  });
+
+  it("supports subsystem invert shift button, auto-creates REVERSE for shooter, emits RobotContainer triggers, and preserves rename", () => {
+    let project = createSkeletonPreset();
+    project = addSubsystemWithDefaults(project, "shooter").project;
+    const shooter = project.subsystems.find((s) => s.type === "shooter")!;
+    project.controls.copilotOverrides = [
+      { id: "cov-intake", button: "a", subsystemId: "roller", request: "INTAKE" },
+      { id: "cov-shoot", button: "b", subsystemId: shooter.id, request: "SHOOT" },
+    ];
+    project.controls.subsystemInvert = {
+      controller: "pilot",
+      button: "leftBumper",
+    };
+
+    const populated = autoPopulateCopilotInversions(project);
+    expect(
+      populated.controls.copilotOverrides.find((c) => c.id === "cov-intake")?.invertedRequest,
+    ).toBe("EJECT");
+    const shootOv = populated.controls.copilotOverrides.find((c) => c.id === "cov-shoot");
+    expect(shootOv?.invertedRequest).toBe("REVERSE");
+
+    const updatedShooter = populated.subsystems.find((s) => s.id === shooter.id)!;
+    expect(updatedShooter.fsm?.requests).toContain("REVERSE");
+    expect(updatedShooter.fsm?.states.some((s) => s.name === "REVERSING")).toBe(true);
+
+    const errors = validateProject(populated, "pt").filter((i) => i.severity === "error");
+    expect(errors).toEqual([]);
+
+    const files = generateProjectFiles(populated);
+    const rc = files.find((f) => f.path.endsWith("/RobotContainer.java"))?.content ?? "";
+    expect(rc).toContain("Trigger subsystemInvert = pilot.leftBumper();");
+    expect(rc).toContain(
+      "copilot.a().and(subsystemInvert.negate()).whileTrue(RollerCommands.intake(roller));",
+    );
+    expect(rc).toContain(
+      "copilot.a().and(subsystemInvert).whileTrue(RollerCommands.eject(roller));",
+    );
+    expect(rc).toContain(
+      "copilot.b().and(subsystemInvert.negate()).whileTrue(ShooterCommands.shoot(shooter));",
+    );
+    expect(rc).toContain(
+      "copilot.b().and(subsystemInvert).whileTrue(ShooterCommands.reverse(shooter));",
+    );
+
+    const renamed = applyRenameSubsystemRequest(populated, shooter.id, "REVERSE", "BACKSPIN");
+    expect(
+      renamed.controls.copilotOverrides.find((c) => c.id === "cov-shoot")?.invertedRequest,
+    ).toBe("BACKSPIN");
   });
 });

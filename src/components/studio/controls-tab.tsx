@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Code2, Cog, Compass, Gamepad2, ImageDown, MapPin, Navigation, Plus, Radar, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Code2, Cog, Compass, Gamepad2, Grid3X3, ImageDown, MapPin, Navigation, Plus, Radar, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,11 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useProject } from "@/context/project-context";
 import { getRebuilt2026Landmarks, round2 } from "@/lib/arena/rebuilt-2026";
+import {
+  autoPopulateCopilotInversions,
+  ensureReverseRequestOnSubsystem,
+  findOppositeSubsystemRequest,
+} from "@/lib/fsm-operations";
 import { requestToCommandMethod, toPascalCase } from "@/lib/generator/java-utils";
 import {
   getPrimaryMotorAction,
@@ -66,7 +71,7 @@ const XBOX_BUTTONS: { value: XboxButton; label: string; fullName: string }[] = [
 ];
 
 export function ControlsTab() {
-  const { project, generatedFiles, updateProject, t } = useProject();
+  const { project, generatedFiles, updateProject, setActiveTab, t } = useProject();
   const [port, setPort] = useState<"pilot" | "copilot">("pilot");
   const [selectedButton, setSelectedButton] = useState<XboxButton>("rightBumper");
   const [hoveredButton, setHoveredButton] = useState<XboxButton | null>(null);
@@ -181,6 +186,7 @@ export function ControlsTab() {
         }
       }
     } else {
+      const hasInvertBtn = Boolean(project.controls.subsystemInvert?.button);
       for (const ov of project.controls.copilotOverrides) {
         if (!map.has(ov.button)) {
           const sub = project.subsystems.find((s) => s.id === ov.subsystemId);
@@ -188,9 +194,21 @@ export function ControlsTab() {
             isAnalogTrigger(ov.button) && ov.triggerThreshold !== undefined
               ? ` (${Math.round(ov.triggerThreshold * 100)}%)`
               : "";
-          map.set(ov.button, { label: `${sub?.name ?? "?"}.${ov.request}${thr}` });
+          const invSuffix =
+            hasInvertBtn && ov.invertedRequest && ov.invertedRequest !== ov.request
+              ? ` ⇄ ${ov.invertedRequest}`
+              : "";
+          map.set(ov.button, { label: `${sub?.name ?? "?"}.${ov.request}${invSuffix}${thr}` });
         }
       }
+    }
+    const subInvert = project.controls.subsystemInvert;
+    if (subInvert?.button && (subInvert.controller ?? "copilot") === port && !map.has(subInvert.button)) {
+      const thr =
+        isAnalogTrigger(subInvert.button) && subInvert.triggerThreshold !== undefined
+          ? ` (${Math.round(subInvert.triggerThreshold * 100)}%)`
+          : "";
+      map.set(subInvert.button, { label: `Inverter Subs${thr}` });
     }
     if (project.drivetrain?.enabled) {
       for (const tp of project.drivetrain.teleopPathfinding ?? []) {
@@ -244,27 +262,56 @@ export function ControlsTab() {
 
   const quickBindCopilot = (subsystemId: string, request: string) => {
     updateProject((prev) => {
+      const invertActive = Boolean(prev.controls.subsystemInvert?.button);
+      let nextSubsystems = prev.subsystems;
+      let autoInv: string | undefined;
+      if (invertActive) {
+        const subIdx = prev.subsystems.findIndex((s) => s.id === subsystemId);
+        const sub = subIdx >= 0 ? prev.subsystems[subIdx] : undefined;
+        if (sub && isMotorSubsystem(sub)) {
+          const res = ensureReverseRequestOnSubsystem(sub, request);
+          autoInv = res.reverseRequest;
+          if (res.subsystem !== sub) {
+            nextSubsystems = prev.subsystems.map((s, i) => (i === subIdx ? res.subsystem : s));
+          }
+        }
+      }
       const existingIdx = prev.controls.copilotOverrides.findIndex(
         (ov) => ov.button === selectedButton,
       );
       if (existingIdx >= 0) {
         return {
           ...prev,
+          subsystems: nextSubsystems,
           controls: {
             ...prev.controls,
             copilotOverrides: prev.controls.copilotOverrides.map((item, idx) =>
-              idx === existingIdx ? { ...item, subsystemId, request } : item,
+              idx === existingIdx
+                ? {
+                    ...item,
+                    subsystemId,
+                    request,
+                    ...(invertActive ? { invertedRequest: autoInv } : {}),
+                  }
+                : item,
             ),
           },
         };
       }
       return {
         ...prev,
+        subsystems: nextSubsystems,
         controls: {
           ...prev.controls,
           copilotOverrides: [
             ...prev.controls.copilotOverrides,
-            { id: `copilot-${Date.now()}`, button: selectedButton, subsystemId, request },
+            {
+              id: `copilot-${Date.now()}`,
+              button: selectedButton,
+              subsystemId,
+              request,
+              ...(invertActive && autoInv ? { invertedRequest: autoInv } : {}),
+            },
           ],
         },
       };
@@ -1351,7 +1398,17 @@ export function ControlsTab() {
                   {project.controls.copilotOverrides.map((ov) => {
                     const sub = motorSubsystems.find((s) => s.id === ov.subsystemId);
                     const subClass = sub ? toPascalCase(sub.name) : "Subsystem";
-                    const cmdSig = `${subClass}Commands.${requestToCommandMethod(ov.request)}(...)`;
+                    const hasInv = Boolean(
+                      project.controls.subsystemInvert?.button &&
+                        ov.invertedRequest &&
+                        ov.invertedRequest !== ov.request,
+                    );
+                    const cmdSig = hasInv
+                      ? `${subClass}Commands.${requestToCommandMethod(ov.request)}(...) ⇄ ${subClass}Commands.${requestToCommandMethod(ov.invertedRequest!)}(...)`
+                      : `${subClass}Commands.${requestToCommandMethod(ov.request)}(...)`;
+                    const hasSuggestedOpposite = sub
+                      ? Boolean(findOppositeSubsystemRequest(sub, ov.request))
+                      : false;
                     return (
                       <div
                         key={ov.id}
@@ -1401,9 +1458,12 @@ export function ControlsTab() {
                             className="flex-1 h-8 text-xs"
                             value={ov.subsystemId}
                             onChange={(e) => {
-                              const nextSub = motorSubsystems.find(
-                                (s) => s.id === e.target.value,
-                              );
+                              const nextSubId = e.target.value;
+                              const nextSub = motorSubsystems.find((s) => s.id === nextSubId);
+                              const nextReq = nextSub?.fsm.requests[0] ?? "STOP";
+                              const nextInv = nextSub
+                                ? findOppositeSubsystemRequest(nextSub, nextReq)
+                                : undefined;
                               updateProject((prev) => ({
                                 ...prev,
                                 controls: {
@@ -1412,8 +1472,9 @@ export function ControlsTab() {
                                     item.id === ov.id
                                       ? {
                                           ...item,
-                                          subsystemId: e.target.value,
-                                          request: nextSub?.fsm.requests[0] ?? "STOP",
+                                          subsystemId: nextSubId,
+                                          request: nextReq,
+                                          invertedRequest: nextInv,
                                         }
                                       : item,
                                   ),
@@ -1430,17 +1491,29 @@ export function ControlsTab() {
                           <Select
                             className="flex-1 font-mono h-8 text-xs"
                             value={ov.request}
-                            onChange={(e) =>
+                            onChange={(e) => {
+                              const nextReq = e.target.value;
+                              const autoInv =
+                                sub && project.controls.subsystemInvert?.button
+                                  ? findOppositeSubsystemRequest(sub, nextReq)
+                                  : ov.invertedRequest;
                               updateProject((prev) => ({
                                 ...prev,
                                 controls: {
                                   ...prev.controls,
                                   copilotOverrides: prev.controls.copilotOverrides.map((item) =>
-                                    item.id === ov.id ? { ...item, request: e.target.value } : item,
+                                    item.id === ov.id
+                                      ? {
+                                          ...item,
+                                          request: nextReq,
+                                          invertedRequest:
+                                            autoInv === nextReq ? undefined : autoInv,
+                                        }
+                                      : item,
                                   ),
                                 },
-                              }))
-                            }
+                              }));
+                            }}
                           >
                             {(sub?.fsm.requests ?? []).map((r) => (
                               <option key={r} value={r}>
@@ -1466,6 +1539,78 @@ export function ControlsTab() {
                           >
                             <Trash2 className="h-3.5 w-3.5 text-rose-400" />
                           </Button>
+                        </div>
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex flex-wrap items-center gap-2 border-t border-[#22304a]/70 pt-2"
+                        >
+                          <div className="flex-1 min-w-[160px]">
+                            <Field
+                              path={`controls.copilotOverrides.${ov.id}.invertedRequest`}
+                              label="Ao segurar Inverter:"
+                            >
+                              <Select
+                                className="h-7 font-mono text-[11px]"
+                                value={ov.invertedRequest ?? ""}
+                                onChange={(e) =>
+                                  updateProject((prev) => ({
+                                    ...prev,
+                                    controls: {
+                                      ...prev.controls,
+                                      copilotOverrides: prev.controls.copilotOverrides.map((item) =>
+                                        item.id === ov.id
+                                          ? {
+                                              ...item,
+                                              invertedRequest: e.target.value || undefined,
+                                            }
+                                          : item,
+                                      ),
+                                    },
+                                  }))
+                                }
+                              >
+                                <option value="">(Não inverter)</option>
+                                {(sub?.fsm.requests ?? [])
+                                  .filter((r) => r !== ov.request)
+                                  .map((r) => (
+                                    <option key={r} value={r}>
+                                      ⇄ {r}
+                                    </option>
+                                  ))}
+                              </Select>
+                            </Field>
+                          </div>
+                          {sub && (!hasSuggestedOpposite || !ov.invertedRequest) && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-7 px-2 text-[10px] mt-4 shrink-0"
+                              onClick={() =>
+                                updateProject((prev) => {
+                                  const idx = prev.subsystems.findIndex((s) => s.id === sub.id);
+                                  const target = idx >= 0 ? prev.subsystems[idx] : undefined;
+                                  if (!target || !isMotorSubsystem(target)) return prev;
+                                  const res = ensureReverseRequestOnSubsystem(target, ov.request);
+                                  return {
+                                    ...prev,
+                                    subsystems: prev.subsystems.map((s, i) =>
+                                      i === idx ? res.subsystem : s,
+                                    ),
+                                    controls: {
+                                      ...prev.controls,
+                                      copilotOverrides: prev.controls.copilotOverrides.map((item) =>
+                                        item.id === ov.id
+                                          ? { ...item, invertedRequest: res.reverseRequest }
+                                          : item,
+                                      ),
+                                    },
+                                  };
+                                })
+                              }
+                            >
+                              + Criar REVERSE
+                            </Button>
+                          )}
                         </div>
                         <p className="font-mono text-[11px] text-slate-400">{cmdSig}</p>
                         {isAnalogTrigger(ov.button) && (
@@ -1509,6 +1654,135 @@ export function ControlsTab() {
               )}
             </CardContent>
           </Card>
+
+          {motorSubsystems.length > 0 && (() => {
+            const subInvert = project.controls.subsystemInvert;
+            const invertCtrl = subInvert?.controller ?? "copilot";
+            const invertBtn = subInvert?.button;
+            const applyInvertButton = (
+              nextCtrl: "pilot" | "copilot",
+              nextBtn?: XboxButton,
+            ) => {
+              updateProject((prev) => {
+                const updated = {
+                  ...prev,
+                  controls: {
+                    ...prev.controls,
+                    subsystemInvert: nextBtn
+                      ? {
+                          controller: nextCtrl,
+                          button: nextBtn,
+                          triggerThreshold: isAnalogTrigger(nextBtn)
+                            ? (prev.controls.subsystemInvert?.triggerThreshold ?? 0.5)
+                            : undefined,
+                        }
+                      : undefined,
+                  },
+                };
+                return nextBtn ? autoPopulateCopilotInversions(updated) : updated;
+              });
+            };
+            return (
+              <Card>
+                <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-[#22304a] pb-3">
+                  <div className="flex items-center gap-2">
+                    <ArrowLeftRight className="h-4 w-4 text-amber-400" />
+                    <CardTitle className="text-base">
+                      Botão de Inverter Subsistemas (Shift)
+                    </CardTitle>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 px-2.5 text-xs"
+                    onClick={() => applyInvertButton(port, selectedButton)}
+                  >
+                    Usar {selectedBtnMeta?.label ?? selectedButton} ({port === "pilot" ? "Piloto" : "Copiloto"})
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-4 text-xs">
+                  <p className="text-[11px] text-slate-400">
+                    Enquanto segurar este botão, os botões do Copiloto executam a ação oposta (ex.:{" "}
+                    <span className="font-mono text-slate-200">INTAKE ⇄ EJECT</span>,{" "}
+                    <span className="font-mono text-slate-200">SHOOT ⇄ REVERSE</span>).
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <Field path="controls.subsystemInvert.controller" label="Controle">
+                      <Select
+                        className="h-8 text-xs"
+                        value={invertCtrl}
+                        onChange={(e) => {
+                          const nextCtrl = e.target.value as "pilot" | "copilot";
+                          updateProject((prev) => ({
+                            ...prev,
+                            controls: {
+                              ...prev.controls,
+                              subsystemInvert: {
+                                controller: nextCtrl,
+                                button: prev.controls.subsystemInvert?.button,
+                                triggerThreshold: prev.controls.subsystemInvert?.triggerThreshold,
+                              },
+                            },
+                          }));
+                        }}
+                      >
+                        <option value="copilot">Copiloto (Port 1)</option>
+                        <option value="pilot">Piloto (Port 0)</option>
+                      </Select>
+                    </Field>
+                    <Field path="controls.subsystemInvert.button" label="Botão de Inverter">
+                      <Select
+                        className="h-8 text-xs font-mono"
+                        value={invertBtn ?? ""}
+                        onChange={(e) =>
+                          applyInvertButton(
+                            invertCtrl,
+                            (e.target.value || undefined) as XboxButton | undefined,
+                          )
+                        }
+                      >
+                        <option value="">(Desativado)</option>
+                        {XBOX_BUTTONS.map((btn) => (
+                          <option key={btn.value} value={btn.value}>
+                            {btn.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                  {invertBtn && isAnalogTrigger(invertBtn) && (
+                    <Field path="controls.subsystemInvert.triggerThreshold" label="Gatilho ≥">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="range"
+                          min={5}
+                          max={100}
+                          step={5}
+                          value={Math.round((subInvert?.triggerThreshold ?? 0.5) * 100)}
+                          onChange={(e) => {
+                            const thr = Math.round(Number.parseInt(e.target.value, 10)) / 100;
+                            updateProject((prev) => ({
+                              ...prev,
+                              controls: {
+                                ...prev.controls,
+                                subsystemInvert: prev.controls.subsystemInvert
+                                  ? { ...prev.controls.subsystemInvert, triggerThreshold: thr }
+                                  : undefined,
+                              },
+                            }));
+                          }}
+                          className="flex-1"
+                        />
+                        <span className="w-16 text-right font-mono text-[11px] text-[#93c5fd]">
+                          {Math.round((subInvert?.triggerThreshold ?? 0.5) * 100)}%
+                        </span>
+                      </div>
+                    </Field>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })()}
 
           {project.drivetrain?.enabled && (() => {
             const dt = project.drivetrain;
@@ -1597,22 +1871,33 @@ export function ControlsTab() {
                       Rotas AD* em Tempo Real (Ciprix LocalADStarAK)
                     </CardTitle>
                   </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 px-2.5 text-xs"
-                    onClick={() =>
-                      addAdStarTarget({
-                        name: `Ponto ${list.length + 1}`,
-                        x: round2(lm.blueAllianceLineX - 0.8),
-                        y: round2(fieldW * 0.5),
-                        rotationDeg: 0,
-                      })
-                    }
-                  >
-                    <Plus className="h-3.5 w-3.5 text-cyan-400" />
-                    Nova Rota
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2.5 text-xs"
+                      onClick={() => setActiveTab("autonomous")}
+                    >
+                      <Grid3X3 className="h-3.5 w-3.5 text-sky-400" />
+                      Grade NavGrid
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-7 px-2.5 text-xs"
+                      onClick={() =>
+                        addAdStarTarget({
+                          name: `Ponto ${list.length + 1}`,
+                          x: round2(lm.blueAllianceLineX - 0.8),
+                          y: round2(fieldW * 0.5),
+                          rotationDeg: 0,
+                        })
+                      }
+                    >
+                      <Plus className="h-3.5 w-3.5 text-cyan-400" />
+                      Nova Rota
+                    </Button>
+                  </div>
                 </CardHeader>
 
                 <CardContent className="space-y-3 pt-4 text-xs">

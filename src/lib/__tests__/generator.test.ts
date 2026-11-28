@@ -8,7 +8,9 @@ import {
 } from "../presets/skeleton";
 import {
   CiprixProjectSchema,
+  getMotorVendorMeta,
   isMotorSubsystem,
+  MotorVendorSchema,
 } from "../schema/ciprix-project";
 import { validateProject } from "../validator";
 
@@ -35,7 +37,7 @@ describe("FIRST Studio Ciprix generator", () => {
       "src/main/java/frc/robot/subsystems/roller/RollerConstants.java",
       "src/main/java/frc/robot/subsystems/roller/RollerIO.java",
       "src/main/java/frc/robot/subsystems/roller/RollerIOSim.java",
-      "src/main/java/frc/robot/subsystems/roller/RollerIOTalonFX.java",
+      "src/main/java/frc/robot/subsystems/roller/RollerIOHardware.java",
       ".wpilib/wpilib_preferences.json",
       "settings.gradle",
       "ciprix-project.json",
@@ -44,14 +46,21 @@ describe("FIRST Studio Ciprix generator", () => {
     for (const path of expectedPaths) {
       expect(byPath.has(path)).toBe(true);
     }
+    expect(byPath.has("src/main/java/frc/robot/subsystems/roller/RollerIOTalonFX.java")).toBe(false);
+    expect(byPath.has("src/main/java/frc/robot/subsystems/roller/RollerIOSparkMax.java")).toBe(false);
+    expect(byPath.has("src/main/java/frc/robot/subsystems/roller/RollerIOTalonSRX.java")).toBe(false);
 
     const rollerJava = byPath.get("src/main/java/frc/robot/subsystems/roller/Roller.java")!;
     expect(rollerJava).toContain("@AutoCommandFactory(requestEnum = RollerRequest.class)");
     expect(rollerJava).toContain("extends StateSubsystem<RollerRequest, RollerState, RollerIOInputsAutoLogged, RollerIO>");
     expect(rollerJava).toContain("fsm.validateComplete();");
 
-    const talonFxJava = byPath.get("src/main/java/frc/robot/subsystems/roller/RollerIOTalonFX.java")!;
-    expect(talonFxJava).toContain("new MotorIOTalonFX(");
+    const hardwareJava = byPath.get("src/main/java/frc/robot/subsystems/roller/RollerIOHardware.java")!;
+    expect(hardwareJava).toContain("public class RollerIOHardware implements RollerIO");
+    expect(hardwareJava).toContain("new MotorIOTalonFX(");
+
+    const containerJava = byPath.get("src/main/java/frc/robot/RobotContainer.java")!;
+    expect(containerJava).toContain("case REAL -> new RollerIOHardware();");
 
     const simJava = byPath.get("src/main/java/frc/robot/subsystems/roller/RollerIOSim.java")!;
     expect(simJava).toContain("MotorIOSim.talonFX(");
@@ -77,7 +86,8 @@ describe("FIRST Studio Ciprix generator", () => {
     sparkProject.subsystems[0].motor.vendor = "sparkmax";
     const sparkFiles = new Map(generateProjectFiles(sparkProject).map((f) => [f.path, f.content]));
 
-    expect(sparkFiles.get("src/main/java/frc/robot/subsystems/roller/RollerIOSparkMax.java")).toContain(
+    expect(sparkFiles.has("src/main/java/frc/robot/subsystems/roller/RollerIOSparkMax.java")).toBe(false);
+    expect(sparkFiles.get("src/main/java/frc/robot/subsystems/roller/RollerIOHardware.java")).toContain(
       "new MotorIOSparkMax(",
     );
     expect(sparkFiles.get("src/main/java/frc/robot/subsystems/roller/RollerIOSim.java")).toContain(
@@ -90,7 +100,8 @@ describe("FIRST Studio Ciprix generator", () => {
     srxProject.subsystems[0].motor.vendor = "talonsrx";
     const srxFiles = new Map(generateProjectFiles(srxProject).map((f) => [f.path, f.content]));
 
-    expect(srxFiles.get("src/main/java/frc/robot/subsystems/roller/RollerIOTalonSRX.java")).toContain(
+    expect(srxFiles.has("src/main/java/frc/robot/subsystems/roller/RollerIOTalonSRX.java")).toBe(false);
+    expect(srxFiles.get("src/main/java/frc/robot/subsystems/roller/RollerIOHardware.java")).toContain(
       "new MotorIOTalonSRX(",
     );
     expect(getRequiredVendordeps(srxProject)).toContain("Phoenix5-5.36.0.json");
@@ -230,5 +241,97 @@ describe("FIRST Studio Ciprix generator", () => {
     const shooterJava = files.get("src/main/java/frc/robot/subsystems/shooter/Shooter.java")!;
     expect(shooterJava).toContain("inputs.motorInputs.atSetpoint, 0.1");
     expect(shooterJava).toContain(".timeoutAfter(3.0)");
+  });
+
+  it("supports all 13 Ciprix CAN and PWM motor controllers in subsystems", () => {
+    expect(MotorVendorSchema.options).toHaveLength(13);
+
+    for (const vendor of MotorVendorSchema.options) {
+      const meta = getMotorVendorMeta(vendor);
+      const project = createSkeletonPreset();
+      const sub = project.subsystems[0];
+      if (!isMotorSubsystem(sub)) throw new Error("expected motor");
+      sub.motor.vendor = vendor;
+      sub.motor.pwmPort = 3;
+
+      expect(validateProject(project, "pt"), `Validation failed for ${vendor}`).toEqual([]);
+
+      const files = new Map(generateProjectFiles(project).map((f) => [f.path, f.content]));
+      const constJava = files.get("src/main/java/frc/robot/subsystems/roller/RollerConstants.java")!;
+      const ioJava = files.get("src/main/java/frc/robot/subsystems/roller/RollerIO.java")!;
+      const hwJava = files.get("src/main/java/frc/robot/subsystems/roller/RollerIOHardware.java")!;
+      const simJava = files.get("src/main/java/frc/robot/subsystems/roller/RollerIOSim.java")!;
+      const subJava = files.get("src/main/java/frc/robot/subsystems/roller/Roller.java")!;
+
+      expect(hwJava).toContain(meta.javaImport);
+      expect(hwJava).toContain(`new ${meta.javaClass}(`);
+
+      if (meta.hasCanBus) {
+        expect(hwJava).toContain("import com.ctre.phoenix6.CANBus;");
+      } else {
+        expect(hwJava).not.toContain("import com.ctre.phoenix6.CANBus;");
+      }
+
+      if (meta.transport === "pwm") {
+        expect(constJava).toContain("MOTOR_PWM_PORT = 3;");
+        expect(hwJava).toContain("RollerConstants.MOTOR_PWM_PORT");
+      } else {
+        expect(constJava).toContain("MOTOR_ID = 10;");
+        expect(hwJava).toContain("RollerConstants.MOTOR_ID");
+      }
+
+      if (meta.closedLoop) {
+        expect(ioJava).toContain("MotorController controlMotor()");
+        expect(ioJava).toContain("MotorIOInputs motorInputs");
+        expect(subJava).toContain(".mustTurn(");
+      } else {
+        expect(ioJava).toContain("BasicMotorController controlMotor()");
+        expect(ioJava).toContain("BasicMotorIOInputs motorInputs");
+        expect(subJava).not.toContain(".mustTurn(");
+      }
+
+      expect(simJava).toContain(`MotorIOSim.${meta.simStyle}(`);
+      expect(simJava).toContain(`DCMotor.${meta.dcMotorFn}(1)`);
+
+      const deps = getRequiredVendordeps(project);
+      if (meta.vendordep) {
+        expect(deps).toContain(meta.vendordep);
+      } else {
+        expect(deps).toEqual([
+          "AdvantageKit.json",
+          "Ciprix.json",
+          "WPILibNewCommands.json",
+        ]);
+      }
+    }
+  });
+
+  it("detects PWM port collisions and rejects closed-loop FSM actions on open-loop controllers", () => {
+    const pwmConflict = createBlankPreset();
+    const r1 = createNewSubsystem("roller", pwmConflict.subsystems);
+    if (!isMotorSubsystem(r1)) throw new Error("expected motor");
+    r1.motor.vendor = "pwm_sparkmax";
+    r1.motor.pwmPort = 2;
+    pwmConflict.subsystems.push(r1);
+    pwmConflict.superstructure.stateActions.IDLE[r1.id] = r1.fsm.initialRequest;
+
+    const leds = createNewSubsystem("leds", pwmConflict.subsystems);
+    if (leds.leds) leds.leds.pwmPort = 2;
+    pwmConflict.subsystems.push(leds);
+
+    const issues = validateProject(pwmConflict, "pt");
+    expect(issues.some((i) => i.id.startsWith("led-pwm-dup") && i.severity === "error")).toBe(true);
+
+    const shooterPwm = createBlankPreset();
+    const shooter = createNewSubsystem("shooter", shooterPwm.subsystems);
+    if (!isMotorSubsystem(shooter)) throw new Error("expected motor");
+    shooter.motor.vendor = "pwm_victorsp";
+    shooter.motor.pwmPort = 1;
+    shooterPwm.subsystems.push(shooter);
+    shooterPwm.superstructure.stateActions.IDLE[shooter.id] = shooter.fsm.initialRequest;
+
+    const shooterIssues = validateProject(shooterPwm, "pt");
+    expect(shooterIssues.some((i) => i.id.startsWith("fsm-openloop-action") && i.severity === "error")).toBe(true);
+    expect(shooterIssues.some((i) => i.id.startsWith("fsm-openloop-tr") && i.severity === "error")).toBe(true);
   });
 });

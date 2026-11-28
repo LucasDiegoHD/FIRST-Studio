@@ -1,4 +1,4 @@
-import type { CiprixProject } from "../schema/ciprix-project";
+import { getMotorVendorMeta, type CiprixProject } from "../schema/ciprix-project";
 import { generateAutonomousFiles } from "./autonomous";
 import { generateCoreRobotFiles } from "./core/robot-files";
 import { generateDrivetrainFiles } from "./drivetrain";
@@ -44,9 +44,10 @@ export function getRequiredVendordeps(project: CiprixProject): string[] {
   ]);
 
   for (const sub of project.subsystems) {
-    if (sub.motor?.vendor === "talonfx") deps.add("Phoenix6-26.3.0.json");
-    if (sub.motor?.vendor === "sparkmax") deps.add("REVLib.json");
-    if (sub.motor?.vendor === "talonsrx") deps.add("Phoenix5-5.36.0.json");
+    if (sub.motor) {
+      const vd = getMotorVendorMeta(sub.motor.vendor).vendordep;
+      if (vd) deps.add(vd);
+    }
     if (sub.leds?.driver === "candle") deps.add("Phoenix6-26.3.0.json");
     for (const sensor of sub.sensors ?? []) {
       if (sensor.type === "canrange") deps.add("Phoenix6-26.3.0.json");
@@ -56,11 +57,11 @@ export function getRequiredVendordeps(project: CiprixProject): string[] {
 
   const dt = project.drivetrain;
   if (dt?.enabled) {
-    if (dt.motorVendor === "talonfx" || dt.type === "ctre_swerve" || dt.gyro.type === "pigeon2") {
+    const dtVd = getMotorVendorMeta(dt.motorVendor).vendordep;
+    if (dtVd) deps.add(dtVd);
+    if (dt.type === "ctre_swerve" || dt.gyro.type === "pigeon2") {
       deps.add("Phoenix6-26.3.0.json");
     }
-    if (dt.motorVendor === "sparkmax") deps.add("REVLib.json");
-    if (dt.motorVendor === "talonsrx") deps.add("Phoenix5-5.36.0.json");
     if (dt.gyro.type === "navx") deps.add("Studica-2026.0.0.json");
     if (dt.type === "yagsl") {
       deps.add("yagsl-2026.4.1.json");

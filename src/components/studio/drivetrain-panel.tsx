@@ -26,12 +26,16 @@ import { UnitInput } from "@/components/ui/unit-input";
 import { useProject } from "@/context/project-context";
 import { parseTunerConstantsJava } from "@/lib/drivetrain/tuner-parser";
 import { createDefaultDrivetrain, DRIVETRAIN_PRESETS } from "@/lib/presets/drivetrain";
-import type {
-  DrivetrainConfig,
-  DrivetrainType,
-  GyroType,
-  MotorVendor,
-  XboxButton,
+import {
+  isClosedLoopMotorVendor,
+  isPwmMotorVendor,
+  MOTOR_VENDOR_GROUPS,
+  MOTOR_VENDOR_META,
+  type DrivetrainConfig,
+  type DrivetrainType,
+  type GyroType,
+  type MotorVendor,
+  type XboxButton,
 } from "@/lib/schema/ciprix-project";
 
 type DrivetrainSubTab = "base" | "modules" | "assistants" | "vision";
@@ -163,7 +167,12 @@ export function DrivetrainPanel() {
       canBus: parsed.canBus ?? curr.canBus,
       gyro: {
         ...curr.gyro,
-        type: parsed.pigeonId !== undefined ? "pigeon2" : curr.gyro.type,
+        type:
+          parsed.pigeonId !== undefined
+            ? "pigeon2"
+            : curr.gyro.type === "none"
+              ? "pigeon2"
+              : curr.gyro.type,
         canId: parsed.pigeonId ?? curr.gyro.canId,
         canBus: parsed.canBus ?? curr.gyro.canBus,
       },
@@ -411,9 +420,16 @@ export function DrivetrainPanel() {
                           motorVendor:
                             nextType === "ctre_swerve"
                               ? "talonfx"
-                              : nextType === "differential" || nextType === "mecanum"
+                              : nextType !== "differential" && !isClosedLoopMotorVendor(curr.motorVendor)
                                 ? "sparkmax"
                                 : curr.motorVendor,
+                          gyro:
+                            nextType !== "differential" && curr.gyro.type === "none"
+                              ? {
+                                  ...curr.gyro,
+                                  type: nextType === "ctre_swerve" ? "pigeon2" : "navx",
+                                }
+                              : curr.gyro,
                         }));
                       }}
                     >
@@ -429,16 +445,72 @@ export function DrivetrainPanel() {
                     <Select
                       className="h-8 text-xs"
                       value={dt.motorVendor}
-                      onChange={(e) =>
-                        setDrivetrain((curr) => ({
-                          ...curr,
-                          motorVendor: e.target.value as MotorVendor,
-                        }))
-                      }
+                      onChange={(e) => {
+                        const nextVendor = e.target.value as MotorVendor;
+                        const nextIsPwm = isPwmMotorVendor(nextVendor);
+                        setDrivetrain((curr) => {
+                          if (!nextIsPwm) {
+                            return { ...curr, motorVendor: nextVendor };
+                          }
+                          const d = curr.differential;
+                          const used = new Set<number>();
+                          const clampPort = (val: number | undefined, fallbackStart: number) => {
+                            if (val === undefined) return undefined;
+                            if (val >= 0 && val <= 9 && !used.has(val)) {
+                              used.add(val);
+                              return val;
+                            }
+                            let candidate = fallbackStart;
+                            while (used.has(candidate) && candidate < 9) candidate++;
+                            used.add(candidate);
+                            return candidate;
+                          };
+                          return {
+                            ...curr,
+                            motorVendor: nextVendor,
+                            differential: {
+                              ...d,
+                              leftLeaderId: clampPort(d.leftLeaderId, 0) ?? 0,
+                              rightLeaderId: clampPort(d.rightLeaderId, 1) ?? 1,
+                              leftFollowerId: clampPort(d.leftFollowerId, 2),
+                              rightFollowerId: clampPort(d.rightFollowerId, 3),
+                            },
+                          };
+                        });
+                      }}
                     >
-                      <option value="talonfx">Talon FX (Kraken / Falcon)</option>
-                      <option value="sparkmax">SPARK MAX (NEO)</option>
-                      <option value="talonsrx">Talon SRX (CIM / Bag)</option>
+                      <optgroup label="CAN — Malha Fechada (PID)">
+                        {MOTOR_VENDOR_GROUPS.canClosedLoop.map((id) => {
+                          const disabled = dt.type === "ctre_swerve" && id !== "talonfx";
+                          return (
+                            <option key={id} value={id} disabled={disabled}>
+                              {MOTOR_VENDOR_META[id].label}
+                            </option>
+                          );
+                        })}
+                      </optgroup>
+                      <optgroup label="CAN — Malha Aberta (Tank)">
+                        {MOTOR_VENDOR_GROUPS.canOpenLoop.map((id) => {
+                          const disabled = dt.type !== "differential";
+                          return (
+                            <option key={id} value={id} disabled={disabled}>
+                              {MOTOR_VENDOR_META[id].label}
+                              {disabled ? " (apenas Tank)" : ""}
+                            </option>
+                          );
+                        })}
+                      </optgroup>
+                      <optgroup label="PWM — roboRIO 0–9 (Tank)">
+                        {MOTOR_VENDOR_GROUPS.pwm.map((id) => {
+                          const disabled = dt.type !== "differential";
+                          return (
+                            <option key={id} value={id} disabled={disabled}>
+                              {MOTOR_VENDOR_META[id].label}
+                              {disabled ? " (apenas Tank)" : ""}
+                            </option>
+                          );
+                        })}
+                      </optgroup>
                     </Select>
                   </Field>
 
@@ -482,6 +554,9 @@ export function DrivetrainPanel() {
                         }))
                       }
                     >
+                      {dt.type === "differential" && (
+                        <option value="none">Sem IMU (apenas encoders)</option>
+                      )}
                       <option value="pigeon2">CTRE Pigeon 2 (CAN)</option>
                       <option value="navx">Studica NavX / NavX2 (MXP)</option>
                       <option value="adis16470">ADIS16470 (SPI roboRIO)</option>
@@ -708,18 +783,24 @@ export function DrivetrainPanel() {
 
             {/* Sub-tab 2: Modules / Tank Motors */}
             {subTab === "modules" &&
-              (dt.type === "differential" ? (
+              (dt.type === "differential" ? (() => {
+                const diffIsPwm = isPwmMotorVendor(dt.motorVendor);
+                const diffUnit = diffIsPwm ? "PWM" : "ID";
+                const diffMax = diffIsPwm ? 9 : 62;
+                return (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
-                    <p className="font-mono text-xs font-semibold text-[#93c5fd]">Lado Esquerdo</p>
+                    <p className="font-mono text-xs font-semibold text-[#93c5fd]">
+                      Lado Esquerdo {diffIsPwm ? "(PWM 0–9)" : ""}
+                    </p>
                     <div className="grid grid-cols-2 gap-2.5">
                       <Field path="drivetrain.differential.leftLeaderId" label="Líder">
                         <UnitInput
                           type="number"
-                          unit="ID"
+                          unit={diffUnit}
                           value={dt.differential.leftLeaderId}
                           min={0}
-                          max={62}
+                          max={diffMax}
                           step={1}
                           className="h-8 text-xs"
                           onChange={(e) => {
@@ -727,7 +808,10 @@ export function DrivetrainPanel() {
                             if (Number.isFinite(v)) {
                               setDrivetrain((curr) => ({
                                 ...curr,
-                                differential: { ...curr.differential, leftLeaderId: v },
+                                differential: {
+                                  ...curr.differential,
+                                  leftLeaderId: Math.min(diffMax, Math.max(0, v)),
+                                },
                               }));
                             }
                           }}
@@ -737,7 +821,7 @@ export function DrivetrainPanel() {
                         <Input
                           type="number"
                           min={0}
-                          max={62}
+                          max={diffMax}
                           placeholder="Opc."
                           value={dt.differential.leftFollowerId ?? ""}
                           className="h-8 font-mono text-xs"
@@ -747,7 +831,9 @@ export function DrivetrainPanel() {
                               ...curr,
                               differential: {
                                 ...curr.differential,
-                                leftFollowerId: raw ? Number.parseInt(raw, 10) : undefined,
+                                leftFollowerId: raw
+                                  ? Math.min(diffMax, Math.max(0, Number.parseInt(raw, 10) || 0))
+                                  : undefined,
                               },
                             }));
                           }}
@@ -772,15 +858,17 @@ export function DrivetrainPanel() {
                   </div>
 
                   <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
-                    <p className="font-mono text-xs font-semibold text-[#93c5fd]">Lado Direito</p>
+                    <p className="font-mono text-xs font-semibold text-[#93c5fd]">
+                      Lado Direito {diffIsPwm ? "(PWM 0–9)" : ""}
+                    </p>
                     <div className="grid grid-cols-2 gap-2.5">
                       <Field path="drivetrain.differential.rightLeaderId" label="Líder">
                         <UnitInput
                           type="number"
-                          unit="ID"
+                          unit={diffUnit}
                           value={dt.differential.rightLeaderId}
                           min={0}
-                          max={62}
+                          max={diffMax}
                           step={1}
                           className="h-8 text-xs"
                           onChange={(e) => {
@@ -788,7 +876,10 @@ export function DrivetrainPanel() {
                             if (Number.isFinite(v)) {
                               setDrivetrain((curr) => ({
                                 ...curr,
-                                differential: { ...curr.differential, rightLeaderId: v },
+                                differential: {
+                                  ...curr.differential,
+                                  rightLeaderId: Math.min(diffMax, Math.max(0, v)),
+                                },
                               }));
                             }
                           }}
@@ -798,7 +889,7 @@ export function DrivetrainPanel() {
                         <Input
                           type="number"
                           min={0}
-                          max={62}
+                          max={diffMax}
                           placeholder="Opc."
                           value={dt.differential.rightFollowerId ?? ""}
                           className="h-8 font-mono text-xs"
@@ -808,7 +899,9 @@ export function DrivetrainPanel() {
                               ...curr,
                               differential: {
                                 ...curr.differential,
-                                rightFollowerId: raw ? Number.parseInt(raw, 10) : undefined,
+                                rightFollowerId: raw
+                                  ? Math.min(diffMax, Math.max(0, Number.parseInt(raw, 10) || 0))
+                                  : undefined,
                               },
                             }));
                           }}
@@ -832,7 +925,8 @@ export function DrivetrainPanel() {
                     </Field>
                   </div>
                 </div>
-              ) : (
+                );
+              })() : (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-center">
                     <span className="rounded-full border border-[#22304a] bg-[#0b0f17] px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider text-sky-400">
