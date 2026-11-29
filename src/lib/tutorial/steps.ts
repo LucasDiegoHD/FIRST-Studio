@@ -126,7 +126,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
       pt: {
         title: "Adicionar um Mecanismo",
         whatToFill:
-          "Escolha um mecanismo na lista à esquerda (ex.: Coletor, Braço, Elevador ou Lançador), selecione o controlador do motor (Spark MAX, Talon FX, PWM etc.), o número do ID CAN ou porta PWM e o limite de corrente.",
+          "Escolha um mecanismo na lista à esquerda (ex.: Intake, Braço, Elevador ou Shooter), selecione o controlador do motor (Spark MAX, Talon FX, PWM etc.), o número do ID CAN ou porta PWM e o limite de corrente.",
         whyItMatters:
           "Garante que o código fale com o motor certo, sem repetir números de porta/ID e sem queimar o motor por excesso de força.",
         whereOnRobot:

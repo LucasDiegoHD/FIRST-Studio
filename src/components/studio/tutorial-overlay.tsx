@@ -328,7 +328,7 @@ export function TutorialOverlay({
       const quickSubs: { kind: "roller" | "arm"; label: string }[] =
         locale === "pt"
           ? [
-              { kind: "roller", label: "Coletor" },
+              { kind: "roller", label: "Intake" },
               { kind: "arm", label: "Braço" },
             ]
           : [

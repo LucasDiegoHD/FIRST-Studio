@@ -757,9 +757,9 @@ export function RobotFlowView({
     {
       groupTitle: tr("Coleta & Disparo", "Intake & Shooting"),
       items: [
-        { kind: "roller", title: tr("Coletor", "Intake"), desc: tr("Rolo para puxar ou soltar peças", "Roller that pulls in or ejects game pieces") },
-        { kind: "indexer", title: tr("Condutor", "Indexer"), desc: tr("Leva a peça do coletor até o lançador", "Moves the piece from the intake to the shooter") },
-        { kind: "shooter", title: tr("Lançador", "Shooter"), desc: tr("Roda rápida para arremessar peças", "Fast wheel that launches game pieces") },
+        { kind: "roller", title: "Intake", desc: tr("Rolo para puxar ou soltar peças", "Roller that pulls in or ejects game pieces") },
+        { kind: "indexer", title: "Indexer", desc: tr("Leva a peça do intake até o shooter", "Moves the piece from the intake to the shooter") },
+        { kind: "shooter", title: "Shooter", desc: tr("Roda rápida para arremessar peças", "Fast wheel that launches game pieces") },
       ],
     },
     {
@@ -767,15 +767,15 @@ export function RobotFlowView({
       items: [
         { kind: "arm", title: tr("Braço", "Arm"), desc: tr("Gira até ângulos definidos (ex.: guardar e pontuar)", "Rotates to set angles (e.g. stow and score)") },
         { kind: "elevator", title: tr("Elevador", "Elevator"), desc: tr("Sobe e desce em alturas fixas", "Moves up and down to fixed heights") },
-        { kind: "turret", title: tr("Torreta", "Turret"), desc: tr("Base giratória para apontar o lançador", "Rotating base that aims the shooter") },
-        { kind: "wrist", title: tr("Pulso", "Wrist"), desc: tr("Articulação na ponta do braço ou coletor", "Joint at the end of the arm or intake") },
-        { kind: "hood", title: tr("Capô", "Hood"), desc: tr("Ajusta a inclinação do disparo", "Adjusts the shot angle") },
+        { kind: "turret", title: tr("Torreta", "Turret"), desc: tr("Base giratória para apontar o shooter", "Rotating base that aims the shooter") },
+        { kind: "wrist", title: tr("Pulso", "Wrist"), desc: tr("Articulação na ponta do braço ou intake", "Joint at the end of the arm or intake") },
+        { kind: "hood", title: "Hood", desc: tr("Ajusta a inclinação do disparo", "Adjusts the shot angle") },
       ],
     },
     {
       groupTitle: tr("Escalada & Luzes", "Climbing & Lights"),
       items: [
-        { kind: "climber", title: tr("Escalador", "Climber"), desc: tr("Gancho de força para subir no fim da partida", "Powered hook to climb at the end of the match") },
+        { kind: "climber", title: "Climber", desc: tr("Gancho de força para subir no fim da partida", "Powered hook to climb at the end of the match") },
         { kind: "leds", title: tr("Fita de LEDs", "LED Strip"), desc: tr("Luzes coloridas para sinalizar estados ao piloto", "Colored lights that signal states to the driver") },
         { kind: "generic", title: tr("Motor Simples", "Simple Motor"), desc: tr("Qualquer outro motor básico liga/desliga", "Any other basic on/off motor") },
       ],
