@@ -9,7 +9,7 @@ import { UnitInput } from "@/components/ui/unit-input";
 import { useProject } from "@/context/project-context";
 
 export function ProjectTab() {
-  const { project, updateProject, t } = useProject();
+  const { project, updateProject, hoverHintsEnabled, setHoverHintsEnabled, t } = useProject();
   const meta = project.project;
 
   const updateMeta = <K extends keyof typeof meta>(key: K, value: (typeof meta)[K]) => {
@@ -161,6 +161,15 @@ export function ProjectTab() {
               }
             />
           </Field>
+          <div className="flex items-center justify-between gap-4 pt-1">
+            <span className="text-sm font-medium text-slate-200">
+              Mostrar dicas ao parar o mouse
+            </span>
+            <Switch
+              checked={hoverHintsEnabled}
+              onCheckedChange={setHoverHintsEnabled}
+            />
+          </div>
         </section>
       </div>
     </div>

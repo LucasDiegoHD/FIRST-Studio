@@ -1409,6 +1409,10 @@ export function ControlsTab() {
                     const hasSuggestedOpposite = sub
                       ? Boolean(findOppositeSubsystemRequest(sub, ov.request))
                       : false;
+                    const missingInvertPair = Boolean(
+                      project.controls.subsystemInvert?.button &&
+                        (!ov.invertedRequest || ov.invertedRequest === ov.request),
+                    );
                     return (
                       <div
                         key={ov.id}
@@ -1418,9 +1422,11 @@ export function ControlsTab() {
                         className={`space-y-1.5 rounded-lg border px-3 py-2.5 transition-all cursor-pointer ${
                           selectedButton === ov.button
                             ? "border-[#60a5fa] bg-[#19253d]"
-                            : hoveredButton === ov.button
-                              ? "border-[#3b6bb5] bg-[#152036]"
-                              : "border-[#22304a] bg-[#0f1624] hover:border-[#3b6bb5]"
+                            : missingInvertPair
+                              ? "border-amber-500/70 bg-amber-950/15 hover:border-amber-400"
+                              : hoveredButton === ov.button
+                                ? "border-[#3b6bb5] bg-[#152036]"
+                                : "border-[#22304a] bg-[#0f1624] hover:border-[#3b6bb5]"
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -1612,7 +1618,17 @@ export function ControlsTab() {
                             </Button>
                           )}
                         </div>
-                        <p className="font-mono text-[11px] text-slate-400">{cmdSig}</p>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="font-mono text-[11px] text-slate-400">{cmdSig}</p>
+                          {missingInvertPair && (
+                            <Badge
+                              variant="outline"
+                              className="text-[10px] border-amber-500/60 bg-amber-950/40 text-amber-300"
+                            >
+                              Sem par de inversão
+                            </Badge>
+                          )}
+                        </div>
                         {isAnalogTrigger(ov.button) && (
                           <div
                             onClick={(e) => e.stopPropagation()}

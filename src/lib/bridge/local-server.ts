@@ -12,6 +12,7 @@ import {
   type BridgeSyncFile,
   type GradleTask,
   type NetworkAdapterInfo,
+  type RoboRioProbeEntry,
   type RoboRioStatus,
 } from "./client";
 
@@ -185,6 +186,14 @@ export async function probeRoboRioLocal(
     })),
   );
 
+  const probeResults: RoboRioProbeEntry[] = probes.map((p) => ({
+    host: p.candidate.host,
+    mode: classifyRoboRioMode(p.candidate.host, p.hit?.resolvedIp ?? null),
+    reachable: p.hit !== null,
+    resolvedIp: p.hit?.resolvedIp ?? null,
+    port: p.hit?.port ?? null,
+  }));
+
   const winner = probes.find((p) => p.hit !== null);
   const adapters = listLocalNetworkAdapters();
 
@@ -196,6 +205,7 @@ export async function probeRoboRioLocal(
       port: winner.hit.port,
       mode: classifyRoboRioMode(winner.candidate.host, winner.hit.resolvedIp),
       checked: candidates.map((c) => c.host),
+      probeResults,
       adapters,
     };
   }
@@ -207,6 +217,7 @@ export async function probeRoboRioLocal(
     port: null,
     mode: "none",
     checked: candidates.map((c) => c.host),
+    probeResults,
     adapters,
   };
 }

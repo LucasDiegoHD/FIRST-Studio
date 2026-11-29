@@ -18,6 +18,12 @@ export function projectUsesLedArbiter(project: CiprixProject): boolean {
   ) {
     return true;
   }
+  if (
+    Boolean(project.drivetrain?.enabled) &&
+    (project.zones ?? []).some((z) => z.effects?.some((e) => e.kind === "leds"))
+  ) {
+    return true;
+  }
   return Object.values(project.superstructure.stateEffects ?? {}).some((list) =>
     list.some((e) => e.kind === "leds"),
   );
@@ -28,6 +34,12 @@ export function projectUsesRumbleArbiter(project: CiprixProject): boolean {
     project.subsystems.some((s) =>
       s.fsm?.states.some((st) => st.actions.some((a) => a.kind === "rumble")),
     )
+  ) {
+    return true;
+  }
+  if (
+    Boolean(project.drivetrain?.enabled) &&
+    (project.zones ?? []).some((z) => z.effects?.some((e) => e.kind === "rumble"))
   ) {
     return true;
   }

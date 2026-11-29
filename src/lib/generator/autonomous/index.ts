@@ -15,9 +15,24 @@ import {
 } from "../../schema/ciprix-project";
 import type { GeneratedFile } from "../subsystems/roller";
 
+export type ResolvedAutoNamedCommand = AutoNamedCommand & { zoned?: boolean };
+
 /** Combines explicit `auto.namedCommands` with Event Markers bound directly to a `RobotRequest`. */
-export function resolveEffectiveNamedCommands(auto: AutonomousConfig): AutoNamedCommand[] {
-  const out: AutoNamedCommand[] = [...auto.namedCommands];
+export function resolveEffectiveNamedCommands(auto: AutonomousConfig): ResolvedAutoNamedCommand[] {
+  const zonedCmdNames = new Set<string>();
+  for (const p of auto.paths ?? []) {
+    for (const em of p.eventMarkers) {
+      const cmd = em.commandName.trim();
+      if (cmd && typeof em.endWaypointRelativePos === "number") {
+        zonedCmdNames.add(cmd);
+      }
+    }
+  }
+
+  const out: ResolvedAutoNamedCommand[] = auto.namedCommands.map((c) => ({
+    ...c,
+    zoned: zonedCmdNames.has(c.name.trim()),
+  }));
   const seen = new Set(auto.namedCommands.map((c) => c.name.trim()).filter(Boolean));
   for (const p of auto.paths ?? []) {
     for (const em of p.eventMarkers) {
@@ -25,12 +40,14 @@ export function resolveEffectiveNamedCommands(auto: AutonomousConfig): AutoNamed
       const req = em.request?.trim();
       if (cmd && req && !seen.has(cmd)) {
         seen.add(cmd);
+        const isZoned = typeof em.endWaypointRelativePos === "number";
         out.push({
           id: `em-nc-${em.id}`,
           name: cmd,
           request: req,
-          waitForGoal: Boolean(em.waitForGoal),
+          waitForGoal: isZoned ? false : Boolean(em.waitForGoal),
           timeoutSec: em.timeoutSec ?? 2.5,
+          zoned: isZoned,
         });
       }
     }
@@ -69,8 +86,19 @@ function stepToPathPlannerJson(step: AutoStep) {
   };
 }
 
+function isSelectiveRoutineAim(routine: AutoRoutine, isHolonomic: boolean): boolean {
+  if (!isHolonomic || routine.source !== "pathplanner" || !routine.aimTarget?.enabled) {
+    return false;
+  }
+  const pathSteps = (routine.steps ?? []).filter((s) => s.kind === "path");
+  const selected = routine.aimTarget.stepIds;
+  if (!selected || selected.length === 0 || pathSteps.length === 0) return false;
+  return !pathSteps.every((s) => selected.includes(s.id));
+}
+
 export function generatePathPlannerAutoJsonFile(
   routine: AutoRoutine,
+  isHolonomic = true,
 ): GeneratedFile | null {
   if (routine.source !== "pathplanner" || !routine.steps || routine.steps.length === 0) {
     return null;
@@ -78,12 +106,32 @@ export function generatePathPlannerAutoJsonFile(
   const cleanFile = routine.fileName.trim().replace(/\.(auto|traj)$/i, "");
   if (!cleanFile) return null;
 
+  const selective = isSelectiveRoutineAim(routine, isHolonomic);
+  const selectedIds = new Set(routine.aimTarget?.stepIds ?? []);
+  const commands: ReturnType<typeof stepToPathPlannerJson>[] = [];
+  let aimingActive = false;
+
+  for (const step of routine.steps) {
+    const wantAim = selective && step.kind === "path" && selectedIds.has(step.id);
+    if (selective && wantAim && !aimingActive) {
+      commands.push({ type: "named", data: { name: `__AimOn_${cleanFile}` } });
+      aimingActive = true;
+    } else if (selective && !wantAim && aimingActive) {
+      commands.push({ type: "named", data: { name: `__AimOff_${cleanFile}` } });
+      aimingActive = false;
+    }
+    commands.push(stepToPathPlannerJson(step));
+  }
+  if (selective && aimingActive) {
+    commands.push({ type: "named", data: { name: `__AimOff_${cleanFile}` } });
+  }
+
   const doc = {
     version: "2025.0",
     command: {
       type: "sequential",
       data: {
-        commands: routine.steps.map(stepToPathPlannerJson),
+        commands,
       },
     },
     resetOdom: true,
@@ -249,10 +297,16 @@ export function generateAutonomousSetupFile(
   const pkgPath = pkg.replace(/\./g, "/");
   const chooserName = escapeJavaString(auto.chooserName.trim() || "Auto");
   const slots = Math.min(5, Math.max(1, Math.round(auto.chooserSlots || 1)));
+  const isHolonomic = project.drivetrain.type !== "differential";
 
   const effectiveNamedCommands = resolveEffectiveNamedCommands(auto);
   const hasPathPlanner = auto.routines.some((r) => r.source === "pathplanner");
   const hasChoreo = auto.routines.some((r) => r.source === "choreo");
+  const aimRoutines = isHolonomic
+    ? auto.routines.filter((r) => r.source === "pathplanner" && r.aimTarget?.enabled)
+    : [];
+  const hasAimTarget = aimRoutines.length > 0;
+  const hasSelectiveAim = aimRoutines.some((r) => isSelectiveRoutineAim(r, isHolonomic));
   const hasNamed = effectiveNamedCommands.length > 0;
 
   const importSet = new Set<string>([
@@ -262,8 +316,10 @@ export function generateAutonomousSetupFile(
     `import ${pkg}.subsystems.superstructure.SuperStructure;`,
   ]);
 
-  if (hasNamed) {
+  if (hasNamed || hasSelectiveAim) {
     importSet.add("import com.pathplanner.lib.auto.NamedCommands;");
+  }
+  if (hasNamed) {
     importSet.add(`import ${pkg}.Constants.RobotRequest;`);
     importSet.add(`import ${pkg}.commands.SuperStructureCommands;`);
   }
@@ -273,27 +329,70 @@ export function generateAutonomousSetupFile(
   if (hasChoreo) {
     importSet.add("import org.ciprix.util.ChoreoAuto;");
   }
+  if (hasAimTarget) {
+    importSet.add("import com.pathplanner.lib.controllers.PPHolonomicDriveController;");
+    importSet.add("import edu.wpi.first.math.MathUtil;");
+    importSet.add("import edu.wpi.first.math.controller.PIDController;");
+    importSet.add("import edu.wpi.first.math.geometry.Pose2d;");
+    importSet.add("import edu.wpi.first.math.geometry.Rotation2d;");
+    importSet.add("import edu.wpi.first.math.geometry.Translation2d;");
+    importSet.add("import java.util.function.Supplier;");
+    importSet.add("import org.ciprix.util.AllianceFlipUtil;");
+  }
 
   const namedCommandLines = effectiveNamedCommands.map((cmd) => {
     const escaped = escapeJavaString(cmd.name.trim());
+    if (cmd.zoned) {
+      return `    NamedCommands.registerCommand(\n        "${escaped}",\n        SuperStructureCommands.autoZoneRequest(superStructure, RobotRequest.${cmd.request}));`;
+    }
     return `    NamedCommands.registerCommand(\n        "${escaped}",\n        SuperStructureCommands.autoRequest(superStructure, RobotRequest.${cmd.request}, ${cmd.waitForGoal}, ${formatDouble(cmd.timeoutSec)}));`;
   });
+
+  const aimCommandLines: string[] = [];
+  for (const r of aimRoutines) {
+    if (!isSelectiveRoutineAim(r, isHolonomic) || !r.aimTarget) continue;
+    const cleanFile = escapeJavaString(r.fileName.trim().replace(/\.(auto|traj)$/i, ""));
+    const xExpr = formatDouble(r.aimTarget.x);
+    const yExpr = formatDouble(r.aimTarget.y);
+    const offRadExpr = formatDouble(
+      ((r.aimTarget.rotationOffsetDegrees ?? 0) * Math.PI) / 180,
+    );
+    aimCommandLines.push(
+      `    NamedCommands.registerCommand(\n        "__AimOn_${cleanFile}",\n        Commands.runOnce(() -> startAimOverride(${xExpr}, ${yExpr}, ${offRadExpr})));`,
+    );
+    aimCommandLines.push(
+      `    NamedCommands.registerCommand(\n        "__AimOff_${cleanFile}",\n        Commands.runOnce(PPHolonomicDriveController::clearRotationFeedbackOverride));`,
+    );
+  }
 
   const defaultRoutine = auto.defaultAutoId
     ? auto.routines.find((r) => r.id === auto.defaultAutoId)
     : undefined;
 
-  const routineSupplier = (source: "pathplanner" | "choreo", fileName: string) => {
-    const cleanFile = escapeJavaString(fileName.trim().replace(/\.(auto|traj)$/i, ""));
-    return source === "choreo"
-      ? `() -> new ChoreoAuto("${cleanFile}")`
-      : `() -> new PathPlannerAuto("${cleanFile}")`;
+  const routineSupplier = (r: AutoRoutine) => {
+    const cleanFile = escapeJavaString(r.fileName.trim().replace(/\.(auto|traj)$/i, ""));
+    if (r.source === "choreo") {
+      return `() -> new ChoreoAuto("${cleanFile}")`;
+    }
+    if (isHolonomic && r.aimTarget?.enabled) {
+      const selective = isSelectiveRoutineAim(r, isHolonomic);
+      if (selective) {
+        return `() -> new PathPlannerAuto("${cleanFile}").finallyDo(PPHolonomicDriveController::clearRotationFeedbackOverride)`;
+      }
+      const xExpr = formatDouble(r.aimTarget.x);
+      const yExpr = formatDouble(r.aimTarget.y);
+      const offRadExpr = formatDouble(
+        ((r.aimTarget.rotationOffsetDegrees ?? 0) * Math.PI) / 180,
+      );
+      return `() -> Commands.runOnce(() -> startAimOverride(${xExpr}, ${yExpr}, ${offRadExpr}))\n        .andThen(new PathPlannerAuto("${cleanFile}"))\n        .finallyDo(PPHolonomicDriveController::clearRotationFeedbackOverride)`;
+    }
+    return `() -> new PathPlannerAuto("${cleanFile}")`;
   };
 
   const partLines: string[] = [];
   if (defaultRoutine) {
     partLines.push(
-      `    autoEngine.addDefaultPart("${escapeJavaString(defaultRoutine.name)}", ${routineSupplier(defaultRoutine.source, defaultRoutine.fileName)});`,
+      `    autoEngine.addDefaultPart("${escapeJavaString(defaultRoutine.name)}", ${routineSupplier(defaultRoutine)});`,
     );
     partLines.push(`    autoEngine.addPart("None", Commands::none);`);
   } else {
@@ -303,15 +402,38 @@ export function generateAutonomousSetupFile(
   for (const r of auto.routines) {
     if (defaultRoutine && r.id === defaultRoutine.id) continue;
     partLines.push(
-      `    autoEngine.addPart("${escapeJavaString(r.name)}", ${routineSupplier(r.source, r.fileName)});`,
+      `    autoEngine.addPart("${escapeJavaString(r.name)}", ${routineSupplier(r)});`,
     );
   }
 
+  const rp = auto.rotationPid ?? { kP: 5.0, kI: 0.0, kD: 0.0 };
+  const aimInitLines = hasAimTarget
+    ? [
+        `    this.poseSupplier = poseSupplier;`,
+        `    this.aimPidController = new PIDController(${formatDouble(rp.kP)}, ${formatDouble(rp.kI)}, ${formatDouble(rp.kD)});`,
+        `    this.aimPidController.enableContinuousInput(-Math.PI, Math.PI);`,
+      ]
+    : [];
+
   const bodyLines = [
+    ...aimInitLines,
     ...(namedCommandLines.length > 0 ? [...namedCommandLines, ""] : []),
+    ...(aimCommandLines.length > 0 ? [...aimCommandLines, ""] : []),
     `    this.autoEngine = new AutoEngine("${chooserName}", ${slots});`,
     ...partLines,
   ].join("\n");
+
+  const aimFields = hasAimTarget
+    ? `  private final Supplier<Pose2d> poseSupplier;\n  private final PIDController aimPidController;\n  private Translation2d aimTarget = new Translation2d();\n  private double aimOffsetRad = 0.0;\n`
+    : "";
+
+  const ctorDecl = hasAimTarget
+    ? `  public AutonomousSetup(SuperStructure superStructure) {\n    this(superStructure, Pose2d::new);\n  }\n\n  public AutonomousSetup(SuperStructure superStructure, Supplier<Pose2d> poseSupplier) {\n${bodyLines}\n  }`
+    : `  public AutonomousSetup(SuperStructure superStructure) {\n${bodyLines}\n  }`;
+
+  const aimHelpers = hasAimTarget
+    ? `\n\n  private void startAimOverride(double blueX, double blueY, double offsetRad) {\n    aimTarget = AllianceFlipUtil.apply(new Pose2d(blueX, blueY, new Rotation2d())).getTranslation();\n    aimOffsetRad = offsetRad;\n    aimPidController.reset();\n    PPHolonomicDriveController.overrideRotationFeedback(\n        () -> computeAimFeedback(poseSupplier.get()));\n  }\n\n  private double computeAimFeedback(Pose2d currentPose) {\n    Translation2d delta = aimTarget.minus(currentPose.getTranslation());\n    if (delta.getNorm() < 1e-3) {\n      return 0.0;\n    }\n    double targetRad = MathUtil.angleModulus(delta.getAngle().getRadians() + aimOffsetRad);\n    return aimPidController.calculate(currentPose.getRotation().getRadians(), targetRad);\n  }`
+    : "";
 
   const content = `package ${pkg}.auto;
 
@@ -320,10 +442,8 @@ ${Array.from(importSet).sort().join("\n")}
 /** PathPlanner / Choreo autonomous configuration using Ciprix {@link AutoEngine}. */
 public class AutonomousSetup {
   private final AutoEngine autoEngine;
-
-  public AutonomousSetup(SuperStructure superStructure) {
-${bodyLines}
-  }
+${aimFields}
+${ctorDecl}${aimHelpers}
 
   public Command getAutonomousCommand() {
     return autoEngine.build();
@@ -482,8 +602,9 @@ export function generateAutonomousFiles(project: CiprixProject): GeneratedFile[]
   }
 
   if (dtEnabled && autoActive && auto) {
+    const isHolonomic = project.drivetrain?.type !== "differential";
     for (const r of auto.routines) {
-      const autoJson = generatePathPlannerAutoJsonFile(r);
+      const autoJson = generatePathPlannerAutoJsonFile(r, isHolonomic);
       if (autoJson) files.push(autoJson);
     }
 

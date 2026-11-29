@@ -32,6 +32,7 @@ import {
   checkBridgeHealth,
   pairWithBridge,
   parseGradleErrorLine,
+  getRoboRioProbeHint,
   probeRoboRio,
   startGradleJob,
   streamGradleJob,
@@ -252,7 +253,18 @@ export function BridgeDeployPanel({
       }
 
       if (!health?.configuredFolder) {
-        setLogs([`Sincronizando arquivos (${project.project.name})...`]);
+        const initLogs =
+          task === "deploy"
+            ? [
+                rioStatus?.reachable
+                  ? `> Bridge detectou roboRIO em ${rioStatus.address}${
+                      rioStatus.resolvedIp ? ` (${rioStatus.resolvedIp})` : ""
+                    }${rioStatus.port ? ` :${rioStatus.port}` : ""}`
+                  : "> Bridge: roboRIO não respondeu ao teste rápido; iniciando gradlew deploy...",
+                `Sincronizando arquivos (${project.project.name})...`,
+              ]
+            : [`Sincronizando arquivos (${project.project.name})...`];
+        setLogs(initLogs);
         const skeleton = await collectSkeletonAssets(project, true);
         const generated = generateProjectFiles(project);
         const files: BridgeSyncFile[] = [
@@ -486,17 +498,32 @@ export function BridgeDeployPanel({
               {customHost.trim() && <span className="text-sky-300">Manual: {customHost.trim()}</span>}
             </div>
             {rioStatus && (
-              <div className="text-slate-400">
-                Interfaces PC:{" "}
-                {ethernetAdapters.length > 0
-                  ? ethernetAdapters
-                      .map(
-                        (a) =>
-                          `${a.name}: ${a.address}${a.linkLocal ? " (Cabo Direto 169.254)" : ""}`,
-                      )
-                      .join(" · ")
-                  : "Nenhuma interface Ethernet/USB ativa encontrada (verifique o cabo RJ45)."}
-              </div>
+              <>
+                <div className="text-slate-400">
+                  Interfaces PC:{" "}
+                  {ethernetAdapters.length > 0
+                    ? ethernetAdapters
+                        .map(
+                          (a) =>
+                            `${a.name}: ${a.address}${a.linkLocal ? " (Cabo Direto 169.254)" : ""}`,
+                        )
+                        .join(" · ")
+                    : "Nenhuma interface Ethernet/USB ativa encontrada (verifique o cabo RJ45)."}
+                </div>
+                {rioStatus.probeResults && rioStatus.probeResults.length > 0 && (
+                  <div className="pt-1 space-y-0.5 border-t border-[#1e2c45]">
+                    {rioStatus.probeResults.map((entry) => (
+                      <div key={entry.host} className="flex flex-wrap items-center gap-2 text-[11px]">
+                        <span className={entry.reachable ? "text-emerald-400" : "text-rose-400"}>
+                          {entry.reachable ? "✓" : "✗"}
+                        </span>
+                        <span className="text-slate-200">{entry.host}</span>
+                        <span className="text-slate-400">— {getRoboRioProbeHint(entry)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

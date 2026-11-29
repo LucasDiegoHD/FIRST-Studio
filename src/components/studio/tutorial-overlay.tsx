@@ -75,6 +75,7 @@ export function TutorialOverlay({
   const [cutout, setCutout] = useState<CutoutRect | null>(null);
   const [viewport, setViewport] = useState<{ w: number; h: number }>({ w: 1280, h: 800 });
   const [minimized, setMinimized] = useState(false);
+  const [dismissedBackupPrompt, setDismissedBackupPrompt] = useState(false);
   const [measuredCardH, setMeasuredCardH] = useState(275);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const contentRef = useRef<HTMLDivElement | null>(null);
@@ -105,6 +106,12 @@ export function TutorialOverlay({
   useEffect(() => {
     setDragOffset({ x: 0, y: 0 });
   }, [safeIndex]);
+
+  useEffect(() => {
+    if (!open) {
+      setDismissedBackupPrompt(false);
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) {
@@ -719,6 +726,50 @@ export function TutorialOverlay({
 
                 {/* Unboxed Scannable Body */}
                 <div className="px-5 py-4 space-y-3">
+                  {step.id === "project-team" &&
+                    !dismissedBackupPrompt &&
+                    (project.subsystems.length > 0 || Boolean(project.drivetrain?.enabled)) && (
+                      <div className="rounded-lg border border-sky-500/40 bg-sky-950/30 p-3 space-y-2 text-xs">
+                        <p className="text-slate-200 leading-snug">
+                          {locale === "pt"
+                            ? "Este projeto já tem configurações. Quer começar em branco?"
+                            : "This project already has items. Start from a blank project?"}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 px-2.5 text-[11px]"
+                            onClick={() => {
+                              const blob = new Blob([JSON.stringify(project, null, 2)], {
+                                type: "application/json",
+                              });
+                              const url = URL.createObjectURL(blob);
+                              const a = document.createElement("a");
+                              a.href = url;
+                              a.download = `${project.project.name || "ciprix-project"}-backup.json`;
+                              a.click();
+                              URL.revokeObjectURL(url);
+                              setDismissedBackupPrompt(true);
+                              onResetBlank();
+                            }}
+                          >
+                            {locale === "pt"
+                              ? "Salvar backup (.json) e começar em branco"
+                              : "Save backup (.json) & start blank"}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-[11px] text-slate-300"
+                            onClick={() => setDismissedBackupPrompt(true)}
+                          >
+                            {locale === "pt" ? "Continuar neste projeto" : "Keep current project"}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
                   <p className="text-[14px] leading-relaxed text-slate-100">{copy.whatToFill}</p>
                   <p className="text-[13px] leading-relaxed text-slate-400">{copy.whyItMatters}</p>
 
@@ -731,6 +782,17 @@ export function TutorialOverlay({
                       {copy.whereOnRobot}
                     </p>
                   </div>
+
+                  {copy.technicalNote && (
+                    <details className="rounded-lg border border-[#1e2c45] bg-[#0b111e] px-3 py-1.5 text-xs text-slate-400">
+                      <summary className="cursor-pointer select-none font-medium text-slate-300 hover:text-white">
+                        {locale === "pt" ? "Ver detalhes técnicos" : "View technical details"}
+                      </summary>
+                      <p className="mt-1.5 font-mono text-[11px] leading-relaxed text-slate-400">
+                        {copy.technicalNote}
+                      </p>
+                    </details>
+                  )}
 
                   {!evaluation.valid && (
                     <button

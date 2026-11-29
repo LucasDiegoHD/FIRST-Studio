@@ -3,7 +3,7 @@
 import React from "react";
 import { useProject } from "@/context/project-context";
 import { cn } from "@/lib/utils";
-import { Hint } from "./hint";
+import { Hint, WithHint } from "./hint";
 
 export function Field({
   path,
@@ -45,7 +45,9 @@ export function Field({
         <div className="flex items-center justify-between gap-4">
           {label && (
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="text-sm font-medium text-slate-200">{label}</span>
+              <WithHint hintKey={resolvedHint}>
+                <span className="text-sm font-medium text-slate-200">{label}</span>
+              </WithHint>
               <Hint hintKey={resolvedHint} />
             </div>
           )}
@@ -69,7 +71,9 @@ export function Field({
     <div data-field={path} className={cn("space-y-1.5", highlightClasses, className)}>
       {label && (
         <div className="flex items-center gap-1.5">
-          <label className="text-xs text-slate-300">{label}</label>
+          <WithHint hintKey={resolvedHint}>
+            <label className="text-xs text-slate-300">{label}</label>
+          </WithHint>
           <Hint hintKey={resolvedHint} />
         </div>
       )}

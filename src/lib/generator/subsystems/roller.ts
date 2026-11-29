@@ -1,7 +1,9 @@
 import {
   getMotorVendorMeta,
   isMotorSubsystem,
+  MOTOR_VENDOR_META,
   type FsmState,
+  type MotorVendor,
   type SubsystemAction,
   type SubsystemConfig,
 } from "../../schema/ciprix-project";
@@ -493,6 +495,25 @@ public interface ${ioInterface} extends SubsystemIO<${inputsAutoLogged}> {
       ? "\n  // Note: Talon FXS requires MotorArrangement configured in Phoenix Tuner X or passed to constructor."
       : "";
 
+  const swapPool: MotorVendor[] = isClosedLoop
+    ? ["talonfx", "sparkmax", "sparkflex", "talonsrx"]
+    : ["victorspx", "sparkmax_brushed", "pwm_sparkmax", "pwm_victorsp"];
+  const swapExamples = swapPool
+    .filter((v) => v !== vendor)
+    .slice(0, 3)
+    .map((altVendor) => {
+      const alt = MOTOR_VENDOR_META[altVendor];
+      const altExtra = alt.extraCtorArg ? `, ${alt.extraCtorArg}` : "";
+      const altArgs =
+        alt.transport === "pwm"
+          ? `"${className}/Motor", 0 /* PWM 0-9 */, ${constantsClass}.MOTOR_CONFIG`
+          : alt.hasCanBus
+            ? `"${className}/Motor", ${constantsClass}.MOTOR_ID, new com.ctre.phoenix6.CANBus(), ${constantsClass}.MOTOR_CONFIG`
+            : `"${className}/Motor", ${constantsClass}.MOTOR_ID${altExtra}, ${constantsClass}.MOTOR_CONFIG`;
+      return `  //   new ${alt.javaClass}(${altArgs});`;
+    })
+    .join("\n");
+
   const hardwareContent = `package ${fullSubPkg};
 
 ${importLines}
@@ -500,7 +521,9 @@ ${importLines}
 /** Real ${className} hardware IO. Change the motor/controller implementation here if hardware changes. */
 public class ${hardwareClass} implements ${ioInterface} {${talonFxsNote}
   private final ${ioBaseType} motor =
-      new ${motorIoClass}(${motorArgs});${followerDecl}${sensorDeclLines}
+      new ${motorIoClass}(${motorArgs});
+  // Alternatives in the same ${ioBaseType} family (uncomment & adjust imports if swapping hardware):
+${swapExamples}${followerDecl}${sensorDeclLines}
 
   @Override
   public void updateInputs(${inputsAutoLogged} inputs) {

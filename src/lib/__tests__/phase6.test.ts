@@ -12,6 +12,7 @@ import {
   parsePathPlannerPathJson,
   stripAutoExtension,
 } from "../autonomous/pathplanner-parser";
+import { detectTrajectoryCollisions } from "../arena/magnet";
 import { evaluateRobotInZones, getRebuilt2026Landmarks } from "../arena/rebuilt-2026";
 import { REBUILT_AUTO_TEMPLATES } from "../autonomous/templates";
 import {
@@ -691,6 +692,7 @@ describe("Phase 6: PathPlanner & Choreo Autonomous", () => {
     const files = generateProjectFiles(populated);
     const rc = files.find((f) => f.path.endsWith("/RobotContainer.java"))?.content ?? "";
     expect(rc).toContain("Trigger subsystemInvert = pilot.leftBumper();");
+    expect(rc).toContain('Logger.recordOutput("Controls/InvertActive", true)');
     expect(rc).toContain(
       "copilot.a().and(subsystemInvert.negate()).whileTrue(RollerCommands.intake(roller));",
     );
@@ -708,5 +710,179 @@ describe("Phase 6: PathPlanner & Choreo Autonomous", () => {
     expect(
       renamed.controls.copilotOverrides.find((c) => c.id === "cov-shoot")?.invertedRequest,
     ).toBe("BACKSPIN");
+  });
+
+  it("detects trajectory collisions against forbidden zones and solid REBUILT structures", () => {
+    const lm = getRebuilt2026Landmarks(16.541, 8.069);
+    const forbiddenZone = {
+      id: "z-forb",
+      name: "FORBIDDEN_MID",
+      type: "forbidden" as const,
+      shape: { kind: "rectangle" as const, x1: 7.0, y1: 3.0, x2: 9.0, y2: 5.0 },
+      mirror: "none" as const,
+    };
+    const hubCenter = {
+      x: (lm.blueHub.x1 + lm.blueHub.x2) / 2,
+      y: (lm.blueHub.y1 + lm.blueHub.y2) / 2,
+    };
+
+    const hits = detectTrajectoryCollisions(
+      [
+        { x: 2.0, y: 1.0 },
+        hubCenter,
+        { x: 8.0, y: 4.0 },
+      ],
+      [forbiddenZone],
+      16.541,
+      8.069,
+    );
+    expect(hits.some((h) => h.kind === "obstacle" && h.label === "Hub Azul")).toBe(true);
+    expect(hits.some((h) => h.kind === "forbidden" && h.label === "FORBIDDEN_MID")).toBe(true);
+
+    const clean = detectTrajectoryCollisions(
+      [
+        { x: 1.5, y: 1.5 },
+        { x: 3.0, y: 1.5 },
+      ],
+      [forbiddenZone],
+      16.541,
+      8.069,
+    );
+    expect(clean).toEqual([]);
+  });
+
+  it("validates Event Marker command conflicts and generates autoZoneRequest for ranged markers", () => {
+    const project = createSkeletonPreset();
+    project.drivetrain = createDefaultDrivetrain("ctre_swerve");
+    project.autonomous = {
+      ...createDefaultAutonomousConfig(),
+      enabled: true,
+      paths: [
+        {
+          id: "p-zoned",
+          name: "PathA",
+          waypoints: [
+            { anchor: { x: 2.0, y: 4.0 }, prevControl: null, nextControl: { x: 2.6, y: 4.0 } },
+            { anchor: { x: 4.0, y: 4.0 }, prevControl: { x: 3.4, y: 4.0 }, nextControl: null },
+          ],
+          rotationTargets: [],
+          eventMarkers: [
+            {
+              id: "em-zone",
+              name: "INTAKE_ZONE",
+              commandName: "INTAKE_ZONE",
+              request: "INTAKE",
+              waypointRelativePos: 0.2,
+              endWaypointRelativePos: 0.8,
+              waitForGoal: false,
+            },
+          ],
+        },
+        {
+          id: "p-other",
+          name: "PathB",
+          waypoints: [
+            { anchor: { x: 2.0, y: 2.0 }, prevControl: null, nextControl: { x: 2.6, y: 2.0 } },
+            { anchor: { x: 4.0, y: 2.0 }, prevControl: { x: 3.4, y: 2.0 }, nextControl: null },
+          ],
+          rotationTargets: [],
+          eventMarkers: [
+            {
+              id: "em-conflict",
+              name: "SharedCmd",
+              commandName: "INTAKE_ZONE",
+              request: "EJECT",
+              waypointRelativePos: 0.4,
+            },
+          ],
+        },
+      ],
+    };
+
+    const issues = validateProject(project, "pt");
+    expect(issues.some((i) => i.id.startsWith("auto-marker-cmd-conflict-INTAKE_ZONE"))).toBe(true);
+
+    // Fix second marker to distinct command and verify autoZoneRequest generation
+    project.autonomous.paths![1].eventMarkers[0].commandName = "EJECT";
+    expect(validateProject(project, "pt").filter((i) => i.severity === "error")).toEqual([]);
+
+    const files = generateProjectFiles(project);
+    const setupJava = files.find((f) => f.path.endsWith("/auto/AutonomousSetup.java"))?.content ?? "";
+    const cmdsJava = files.find((f) => f.path.endsWith("/commands/SuperStructureCommands.java"))?.content ?? "";
+    expect(setupJava).toContain("SuperStructureCommands.autoZoneRequest(superStructure, RobotRequest.INTAKE)");
+    expect(cmdsJava).toContain("public static Command autoZoneRequest(");
+    expect(cmdsJava).toContain("Commands.startEnd(");
+  });
+
+  it("aims whole holonomic auto toward target with PPHolonomicDriveController & AllianceFlipUtil, and ignores Tank", () => {
+    const project = createSkeletonPreset();
+    project.drivetrain = createDefaultDrivetrain("ctre_swerve");
+    const target = { x: 4.62, y: 4.03 };
+    project.autonomous = {
+      ...createDefaultAutonomousConfig(),
+      enabled: true,
+      paths: [
+        {
+          id: "p-1",
+          name: "DriveOne",
+          waypoints: [
+            { anchor: { x: 2.0, y: 2.0 }, prevControl: null, nextControl: { x: 2.5, y: 2.5 } },
+            { anchor: { x: 2.0, y: 6.0 }, prevControl: { x: 2.5, y: 5.5 }, nextControl: null },
+          ],
+          rotationTargets: [],
+          eventMarkers: [],
+          idealStartingState: { velocity: 0, rotation: 0 },
+          goalEndState: { velocity: 0, rotation: 0 },
+        },
+      ],
+      routines: [
+        {
+          id: "r-aim",
+          name: "Aimed Auto",
+          fileName: "AimedAuto",
+          source: "pathplanner",
+          steps: [{ id: "st-1", kind: "path", pathName: "DriveOne", durationSec: 2.0 }],
+          aimTarget: {
+            enabled: true,
+            x: target.x,
+            y: target.y,
+            label: "Hub",
+          },
+        },
+      ],
+    };
+
+    const sim = simulateAutoRoutine(
+      project.autonomous.routines[0],
+      project.autonomous.paths!,
+      project,
+      16.541,
+      8.069,
+    );
+    const mid = sim.sampleAt(sim.totalTimeSec * 0.5);
+    expect(mid.aimTargetPoint).toEqual(target);
+    const expectedRot = Math.atan2(target.y - mid.state.y, target.x - mid.state.x);
+    let diff = expectedRot - mid.state.rotationRad;
+    while (diff > Math.PI) diff -= 2 * Math.PI;
+    while (diff < -Math.PI) diff += 2 * Math.PI;
+    expect(Math.abs(diff)).toBeLessThan(0.05);
+
+    const files = generateProjectFiles(project);
+    const setupJava = files.find((f) => f.path.endsWith("/auto/AutonomousSetup.java"))?.content ?? "";
+    const rcJava = files.find((f) => f.path.endsWith("/RobotContainer.java"))?.content ?? "";
+    expect(setupJava).toContain("PPHolonomicDriveController.overrideRotationFeedback(");
+    expect(setupJava).toContain("PPHolonomicDriveController::clearRotationFeedbackOverride");
+    expect(setupJava).toContain("AllianceFlipUtil.apply(");
+    expect(rcJava).toContain("autonomousSetup = new AutonomousSetup(superStructure, drive::getPose);");
+
+    // Tank (differential) must omit PPHolonomicDriveController aim override and keep 1-arg ctor
+    project.drivetrain = createDefaultDrivetrain("differential");
+    const tankFiles = generateProjectFiles(project);
+    const tankSetup =
+      tankFiles.find((f) => f.path.endsWith("/auto/AutonomousSetup.java"))?.content ?? "";
+    const tankRc =
+      tankFiles.find((f) => f.path.endsWith("/RobotContainer.java"))?.content ?? "";
+    expect(tankSetup).not.toContain("PPHolonomicDriveController");
+    expect(tankRc).toContain("autonomousSetup = new AutonomousSetup(superStructure);");
   });
 });

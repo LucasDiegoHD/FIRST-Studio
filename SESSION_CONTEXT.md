@@ -1,21 +1,21 @@
 # Contexto de Sessão — FIRST Studio
 
-> Documento de retomada atualizado em **2026-11-28 (22:48)**. Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** + atualizações pós-Fase 7 (`136929a`, `4e81946`, `2218bb5` e commit atual).
+> Documento de retomada atualizado em **2026-11-29 (00:00)**. Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** + atualizações pós-Fase 7 (`136929a`, `4e81946`, `2218bb5`, `608d7a2` e commit atual).
 
 ---
 
 ## 1. Resumo e Estado Atual
 
 - **Workspace:** `D:\FIRST Studio`
-- **Repositório Git:** `https://github.com/LucasDiegoHD/FIRST-Studio` (branch `main`; último push anterior: `2218bb5`; commits recentes: `136929a`, `4e81946`, `2218bb5`)
+- **Repositório Git:** `https://github.com/LucasDiegoHD/FIRST-Studio` (branch `main`; último push anterior: `608d7a2`; commits recentes: `136929a`, `4e81946`, `2218bb5`, `608d7a2`)
 - **Autor / Créditos:** `LucasDiegoHD` (`https://github.com/LucasDiegoHD`)
 - **Referência de UI original:** `D:\FGCLib Studio\FGCLibStudio` · Referência PathPlanner: `mjansen4857/pathplanner` (`2025.0`)
 - **Alvo FRC:** **Ciprix `2026.3.0`** (WPILib 2026 + AdvantageKit + `@AutoCommandFactory`)
 - **Stack:** Next.js `15.5.29`, React `19.1.0`, Tailwind CSS v4, TypeScript `5.8`, Zod `3.24` (`schemaVersion: 2`), JSZip `3.10`, Vitest `3.2.7`, `@xyflow/react` `13.0.3`, `prism-react-renderer` `2.4.1`, Radix UI, `lucide-react`.
-- **Verificações mais recentes (2026-11-28):**
+- **Verificações mais recentes (2026-11-29):**
   - `.\node_modules\.bin\tsc.cmd --noEmit`: passou (`0` erros).
   - `.\node_modules\.bin\eslint.cmd src scripts`: passou (`0` erros, `0` avisos).
-  - `.\node_modules\.bin\vitest.cmd run`: `9` arquivos / `69` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`).
+  - `.\node_modules\.bin\vitest.cmd run`: `9` arquivos / `75` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`).
 - **Pendências de verificação em máquina com hardware/JDK/app:**
   - `./gradlew build` do Java gerado e compilação do `bridge/dist/first-studio-bridge.jar` não rodaram localmente (falta JDK 17+ / WPILib 2026 no `PATH`).
   - Deploy real no **roboRIO** via Bridge (`Ethernet`, `USB`, `Wi-Fi`) ainda não testado com hardware real.
@@ -101,8 +101,18 @@
 - **Botão Shift de Inverter Subsistemas (`4e81946`):** `controls.subsystemInvert` + `invertedRequest` nos overrides do copiloto (auto-criando `REVERSE` para shooter).
 - **Padronização `*IOHardware.java` + `*IOSim.java` & IMU Opcional no Tank (`4e81946`):** exatamente duas implementações de IO por subsistema/drivetrain e `gyro.type = "none"` permitido em `differential`.
 - **15 Controladores CAN/PWM & `BasicMotorIO` vs `MotorIO` avançado (`4e81946`, `2218bb5`):** 5 CAN closed-loop (`advanced.MotorIO` / `MotorConfig`) e 10 open-loop (`victorspx`, `sparkmax_brushed`, `talonsrx_basic` + 7 `pwm_*` usando `basic.BasicMotorIO` / `BasicMotorConfig`).
-- **Conexão Ethernet/USB ao roboRIO & Bridge Local Embutido (commit atual):** rota `/api/bridge/[...slug]` (`src/lib/bridge/local-server.ts`) + correção do `FirstStudioBridge.java` trocando `InetAddress.isReachable` por sonda TCP (`22`, `80`, `5810`), suporte a cabo direto `169.254.x.x`, IP manual, diagnóstico de interfaces do PC, atalho de equipe e sync garantido antes de `gradlew`.
-- **Início Limpo & Tutorial Simplificado para Leigos (commit atual):** `ProjectProvider` e `Novo projeto` iniciam em `createBlankPreset()` (`isUntouchedDefaultSkeleton` limpa `skeleton` intocado antigo), bloco `Tração` só aparece em `"Seu Robô"` quando ativo, e os 12 passos de `TUTORIAL_STEPS` + paleta/rótulos foram reescritos sem jargões de código.
+- **Conexão Ethernet/USB ao roboRIO & Bridge Local Embutido (`608d7a2`):** rota `/api/bridge/[...slug]` (`src/lib/bridge/local-server.ts`) + correção do `FirstStudioBridge.java` trocando `InetAddress.isReachable` por sonda TCP (`22`, `80`, `5810`), suporte a cabo direto `169.254.x.x`, IP manual, diagnóstico de interfaces do PC, atalho de equipe e sync garantido antes de `gradlew`.
+- **Início Limpo & Tutorial Simplificado para Leigos (`608d7a2`):** `ProjectProvider` e `Novo projeto` iniciam em `createBlankPreset()` (`isUntouchedDefaultSkeleton` limpa `skeleton` intocado antigo), bloco `Tração` só aparece em `"Seu Robô"` quando ativo, e os 12 passos de `TUTORIAL_STEPS` + paleta/rótulos foram reescritos sem jargões de código.
+- **Rodada 2 de Ajustes — Bloco 1 (UI, Dicas, Drivetrain CTRE, Bridge & Ajustes Finos — commit atual):**
+  - Link `"Página Inicial"` movido para o topo do sidebar (`studio-shell.tsx`), `devIndicators: false` em `next.config.ts` e `"Projeto em Branco"` em 1º nos menus de template.
+  - Tutorial ganhou `<details>` `"Ver detalhes técnicos"` em todas as 12 etapas e oferta de backup `.json` antes de zerar no Passo 1; remoção da caixa estática `Interface Ciprix` em `robot-flow-view.tsx`.
+  - Dicas ao parar o mouse (`600 ms` no `providers.tsx`, sem ícones `?` em desktop com `[@media(hover:hover)]`, novo componente `<WithHint>` e chave `"Mostrar dicas ao parar o mouse"` em Configurações).
+  - Compatibilidade por base (`DRIVETRAIN_COMPAT` + `coerceDrivetrainHardware` no schema/validador/`DrivetrainPanel`) e geração real de `TalonFXS` (`Minion_JST` / `CommutationConfigs`) no `ctre_swerve`.
+  - Bloco comentado com 3 construtores alternativos da mesma família (`MotorIO` ou `BasicMotorIO`) em `*IOHardware.java`, sugestão automática de pares semânticos + badge `"Sem par de inversão"` + `Logger.recordOutput("Controls/InvertActive", ...)` no botão de inverter subsistemas, e diagnóstico `✓ / ✗` por endereço + IP descoberto no log do Bridge.
+- **Rodada 2 de Ajustes — Bloco 2 (Zonas de Gatilho, Arena × Autônomos, Ímã de Borda, Mira Contínua & Event Markers — commit atual):**
+  - **Zonas de gatilho na Arena:** seção **"O que esta zona faz"** em zonas `trigger` gravando direto em `pilotPriority`, `superstructure.transitions` e `FieldZone.effects` (`subsystemRequest`, `leds`, `rumble`, `log` com filtros `modeFilter`, `allianceFilter` e `sensorCondition`), gera `Trigger` em `RobotContainer.java`, valida zonas vazias (`zone-trigger-empty-*`) / conflitos sobrepostos (`zone-overlap-conflict-*`), pulsa halo `⚡ ação` no simulador e inclui botão **Rodar Auto** na Arena.
+  - **Geometria compartilhada & Integração Arena × Autônomos (`src/lib/arena/magnet.ts`):** `snapWaypointToFieldEdges` encosta o para-choque dentro de `0,15 m` deixando `2 cm` de folga e alinhando ângulos em até `10°` (`Alt` solta; destaque amarelo na UI); `detectTrajectoryCollisions` + camada `Zonas` alertam cruzamento de zonas `forbidden` e obstáculos REBUILT.
+  - **Mira no auto inteiro (`AutoRoutine.aimTarget`) & Event Markers:** mira contínua por passos em chassis holonômicos (oculta em Tank) gerando `PPHolonomicDriveController.overrideRotationFeedback` + `AllianceFlipUtil` + `clearRotationFeedbackOverride` em `AutonomousSetup.java` e prévia tracejada; Event Markers criados direto por `RobotRequest`, `autoZoneRequest` com `Commands.startEnd` restaurando estado ao sair de trechos e erro `auto-marker-cmd-conflict-*` no validador.
 
 ---
 
@@ -114,7 +124,7 @@
 | Presets | `src/lib/presets/skeleton.ts`, `src/lib/presets/drivetrain.ts` |
 | Validador & Catálogo de Ajuda | `src/lib/validator.ts`, `src/lib/help/catalog.ts`, `src/lib/i18n.ts` |
 | Modo Tutorial (Fase 7) | `src/lib/tutorial/steps.ts`, `src/components/studio/tutorial-overlay.tsx` |
-| Arena 2026 REBUILT & Autônomos | `src/lib/arena/rebuilt-2026.ts`, `src/lib/autonomous/pathplanner-engine.ts`, `src/lib/autonomous/pathplanner-parser.ts`, `src/lib/autonomous/templates.ts` |
+| Arena 2026 REBUILT & Autônomos | `src/lib/arena/rebuilt-2026.ts`, `src/lib/arena/magnet.ts`, `src/lib/autonomous/pathplanner-engine.ts`, `src/lib/autonomous/pathplanner-parser.ts`, `src/lib/autonomous/templates.ts` |
 | Parser Tuner X | `src/lib/drivetrain/tuner-parser.ts` |
 | Geradores Java & JSON | `src/lib/generator/index.ts`, `src/lib/generator/core/robot-files.ts`, `src/lib/generator/drivetrain/index.ts`, `src/lib/generator/zones/index.ts`, `src/lib/generator/autonomous/index.ts`, `src/lib/generator/subsystems/roller.ts`, `src/lib/generator/sensors.ts`, `src/lib/generator/leds/index.ts` |
 | Pasta Local (Fase 3.1) | `src/lib/local-folder/` (`handle`, `sync-plan.ts`, `manifest`, `custom` blocks) |
@@ -139,7 +149,7 @@
   ```powershell
   git add -A -- ":!.github/workflows/ci.yml" ":!.github"
   ```
-- **Regra do teste `phase1.test.ts` (`HELP_CATALOG`):** todo `<Field path="...">` nos componentes precisa existir em `src/lib/help/catalog.ts` (`pt` e `en`) ou casar com `normalizeFieldPath()`. O scanner estático converte `${...}` em `*` e expande `${gain}` para todos de `["kP", "kI", "kD", "kS", "kV", "kA", "kG"]` — então **nunca** use variável como base dentro de `path={\`${base}.campo\`}` e prefira `<Field path="autonomous.translationPid.kP">` explícito em blocos PID sem feedforward (`kS`/`kV`/`kA`/`kG`).
+- **Regra do teste `phase1.test.ts` (`HELP_CATALOG`):** todo `<Field path="...">` e `<WithHint hintKey="...">` nos componentes precisa existir em `src/lib/help/catalog.ts` (`pt` e `en`) ou casar com `normalizeFieldPath()`. O scanner estático converte `${...}` em `*` e expande `${gain}` para todos de `["kP", "kI", "kD", "kS", "kV", "kA", "kG"]` — então **nunca** use variável como base dentro de `path={\`${base}.campo\`}` e prefira `<Field path="autonomous.translationPid.kP">` explícito em blocos PID sem feedforward (`kS`/`kV`/`kA`/`kG`).
 - **APIs exatas do Ciprix `2026.3.0`:** ao iniciar as Fases 5 e 6, inspecionar os fontes/assinaturas reais do Ciprix (`D:\.tmp\ciprix-sources.jar` se ainda existir, ou pacote WPILib/Gradle cache) antes de gerar código Java (`Zone2d`, `AllianceFlipUtil`, `AutoEngine`, `LoggedSequentialDashboardChooser`, `LocalADStarAK`, `ChoreoAuto`).
 - **Next dev vs Next build:** encerrar qualquer `next dev --port 3000` antes de rodar `npm run build` para evitar lock em `.next`.
 - **Preferência de comunicação:** responder em português curto e direto (`ponytail` + `caveman`), com links clicáveis `file:///`.

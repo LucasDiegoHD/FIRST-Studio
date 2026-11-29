@@ -1,5 +1,7 @@
+import { shapesOverlapApprox } from "./arena/magnet";
 import {
   CiprixProjectSchema,
+  DRIVETRAIN_COMPAT,
   getMotorVendorMeta,
   isMotorSubsystem,
   type CiprixProject,
@@ -910,7 +912,8 @@ export function validateProject(
       }
     };
 
-    if (dt.type === "ctre_swerve" && dt.motorVendor !== "talonfx") {
+    const compat = DRIVETRAIN_COMPAT[dt.type];
+    if (!compat.motors.includes(dt.motorVendor)) {
       issues.push({
         id: "dt-vendor-incompatible",
         severity: "error",
@@ -919,25 +922,13 @@ export function validateProject(
         path: "drivetrain.motorVendor",
         fieldLabel: locale === "pt" ? "Controlador de Motor" : "Motor Controller",
         message:
-          locale === "pt"
-            ? `CTRE Phoenix Swerve exige Talon FX (${dtVendorMeta.shortLabel} selecionado).`
-            : `CTRE Phoenix Swerve requires Talon FX (${dtVendorMeta.shortLabel} selected).`,
-      });
-    } else if (
-      (dt.type === "yagsl" || dt.type === "akit_swerve" || dt.type === "mecanum") &&
-      !dtVendorMeta.closedLoop
-    ) {
-      issues.push({
-        id: "dt-vendor-incompatible",
-        severity: "error",
-        tab: "subsystems",
-        targetId: "drivetrain",
-        path: "drivetrain.motorVendor",
-        fieldLabel: locale === "pt" ? "Controlador de Motor" : "Motor Controller",
-        message:
-          locale === "pt"
-            ? `Bases Swerve e Mecanum exigem controlador CAN com malha fechada (${dtVendorMeta.shortLabel} é open-loop).`
-            : `Swerve and Mecanum drivetrains require a closed-loop CAN motor controller (${dtVendorMeta.shortLabel} is open-loop).`,
+          dt.type === "ctre_swerve"
+            ? locale === "pt"
+              ? `CTRE Phoenix Swerve aceita apenas Talon FX ou Talon FXS (${dtVendorMeta.shortLabel} selecionado).`
+              : `CTRE Phoenix Swerve only supports Talon FX or Talon FXS (${dtVendorMeta.shortLabel} selected).`
+            : locale === "pt"
+              ? `Bases Swerve e Mecanum exigem controlador CAN com malha fechada (${dtVendorMeta.shortLabel} é open-loop).`
+              : `Swerve and Mecanum drivetrains require a closed-loop CAN motor controller (${dtVendorMeta.shortLabel} is open-loop).`,
       });
     } else if (
       dt.type === "differential" &&
@@ -958,7 +949,7 @@ export function validateProject(
       });
     }
 
-    if (dt.type !== "differential" && dt.gyro.type === "none") {
+    if (compat.needsGyro && dt.gyro.type === "none") {
       issues.push({
         id: "dt-gyro-required",
         severity: "error",
@@ -970,6 +961,19 @@ export function validateProject(
           locale === "pt"
             ? "Bases Swerve e Mecanum exigem um giroscópio (IMU). Apenas Differential / Tank funciona sem IMU."
             : "Swerve and Mecanum drivetrains require a gyroscope (IMU). Only Differential / Tank supports running without an IMU.",
+      });
+    } else if (!compat.gyros.includes(dt.gyro.type)) {
+      issues.push({
+        id: "dt-gyro-incompatible",
+        severity: "error",
+        tab: "subsystems",
+        targetId: "drivetrain",
+        path: "drivetrain.gyro.type",
+        fieldLabel: locale === "pt" ? "Giroscópio" : "Gyroscope",
+        message:
+          locale === "pt"
+            ? `CTRE Phoenix Swerve aceita apenas giroscópio Pigeon 2 (${dt.gyro.type} selecionado).`
+            : `CTRE Phoenix Swerve only supports Pigeon 2 (${dt.gyro.type} selected).`,
       });
     } else if (dt.gyro.type === "pigeon2") {
       checkDtCan(
@@ -1223,6 +1227,129 @@ export function validateProject(
             ? `Zona "${z.name}" possui coordenadas fora dos limites da arena (${fieldL} × ${fieldW} m).`
             : `Zone "${z.name}" has coordinates outside field bounds (${fieldL} × ${fieldW} m).`,
       });
+    }
+
+    if (z.type === "trigger") {
+      const hasPilotBinding = project.controls.pilotPriority.some(
+        (p) => p.source === "zone" && p.zoneId === z.id,
+      );
+      const hasSuperTransition = (project.superstructure.transitions ?? []).some(
+        (tr) => (tr.condition === "inZone" || tr.condition === "outOfZone") && tr.zoneId === z.id,
+      );
+      const hasDirectEffects = (z.effects?.length ?? 0) > 0;
+      if (!hasPilotBinding && !hasSuperTransition && !hasDirectEffects) {
+        issues.push({
+          id: `zone-trigger-empty-${z.id}`,
+          severity: "warning",
+          tab: "arena",
+          targetId: z.id,
+          path: `zones.${z.id}.type`,
+          fieldLabel: locale === "pt" ? "O que esta zona faz" : "Zone Actions",
+          message:
+            locale === "pt"
+              ? `A zona de gatilho "${z.name}" não tem nenhuma ação configurada.`
+              : `Trigger zone "${z.name}" has no actions configured.`,
+        });
+      }
+    }
+
+    for (const eff of z.effects ?? []) {
+      if (eff.sensorCondition) {
+        const owner = subsystemById.get(eff.sensorCondition.sensorOwnerId);
+        const hasSensor = owner?.sensors?.some((s) => s.id === eff.sensorCondition!.sensorId);
+        if (!owner || !hasSensor) {
+          issues.push({
+            id: `zone-eff-sensor-${z.id}-${eff.id}`,
+            severity: "error",
+            tab: "arena",
+            targetId: z.id,
+            path: `zones.${z.id}.type`,
+            message:
+              locale === "pt"
+                ? `Ação na zona "${z.name}" referencia sensor inexistente.`
+                : `Action in zone "${z.name}" references a missing sensor.`,
+          });
+        }
+      }
+      if (eff.kind === "subsystemRequest") {
+        const sub = subsystemById.get(eff.subsystemId);
+        if (!sub || !isMotorSubsystem(sub)) {
+          issues.push({
+            id: `zone-eff-sub-${z.id}-${eff.id}`,
+            severity: "error",
+            tab: "arena",
+            targetId: z.id,
+            path: `zones.${z.id}.type`,
+            message:
+              locale === "pt"
+                ? `Ação na zona "${z.name}" referencia subsistema removido.`
+                : `Action in zone "${z.name}" references a removed subsystem.`,
+          });
+        } else if (!sub.fsm.requests.includes(eff.request)) {
+          issues.push({
+            id: `zone-eff-subreq-${z.id}-${eff.id}`,
+            severity: "error",
+            tab: "arena",
+            targetId: z.id,
+            path: `zones.${z.id}.type`,
+            message:
+              locale === "pt"
+                ? `Ação na zona "${z.name}" referencia request "${eff.request}" inexistente em ${sub.name}.`
+                : `Action in zone "${z.name}" references missing request "${eff.request}" in ${sub.name}.`,
+          });
+        }
+      } else if (eff.kind === "leds") {
+        const ledSub = subsystemById.get(eff.ledSubsystemId);
+        if (!ledSub || ledSub.type !== "leds") {
+          issues.push({
+            id: `zone-eff-led-${z.id}-${eff.id}`,
+            severity: "error",
+            tab: "arena",
+            targetId: z.id,
+            path: `zones.${z.id}.type`,
+            message:
+              locale === "pt"
+                ? `Ação de LED na zona "${z.name}" referencia subsistema de LEDs inexistente.`
+                : `LED action in zone "${z.name}" references a missing LED subsystem.`,
+          });
+        }
+      }
+    }
+  }
+
+  // Overlap conflict check between zones requesting different RobotRequests continuously
+  for (let i = 0; i < zones.length; i += 1) {
+    for (let j = i + 1; j < zones.length; j += 1) {
+      const zA = zones[i];
+      const zB = zones[j];
+      const bindsA = project.controls.pilotPriority.filter(
+        (p) =>
+          p.source === "zone" &&
+          p.zoneId === zA.id &&
+          (p.zoneTrigger === "enteredZone" || p.zoneTrigger === "leftZone"),
+      );
+      const bindsB = project.controls.pilotPriority.filter(
+        (p) =>
+          p.source === "zone" &&
+          p.zoneId === zB.id &&
+          (p.zoneTrigger === "enteredZone" || p.zoneTrigger === "leftZone"),
+      );
+      if (bindsA.length === 0 || bindsB.length === 0) continue;
+      const diffReqs = bindsA.some((a) => bindsB.some((b) => a.request !== b.request && a.zoneTrigger === b.zoneTrigger));
+      if (!diffReqs) continue;
+      if (shapesOverlapApprox(zA.shape, zB.shape)) {
+        issues.push({
+          id: `zone-overlap-conflict-${zA.id}-${zB.id}`,
+          severity: "warning",
+          tab: "arena",
+          targetId: zA.id,
+          path: `zones.${zA.id}.type`,
+          message:
+            locale === "pt"
+              ? `As zonas sobrepostas "${zA.name}" e "${zB.name}" disparam RobotRequests diferentes ao entrar/sair.`
+              : `Overlapping zones "${zA.name}" and "${zB.name}" trigger different RobotRequests on edge events.`,
+        });
+      }
     }
   }
 
@@ -1586,10 +1713,22 @@ export function validateProject(
       }
     }
 
+    const cmdBindings = new Map<string, { request: string; label: string }>();
+    const markerZoneMode = new Map<string, { zoned: boolean; pathName: string }>();
+    const reportedConflicts = new Set<string>();
+
+    for (const cmd of auto.namedCommands) {
+      const trimmed = cmd.name.trim();
+      if (trimmed && cmd.request && !cmdBindings.has(trimmed)) {
+        cmdBindings.set(trimmed, { request: cmd.request, label: trimmed });
+      }
+    }
+
     for (const p of auto.paths ?? []) {
       for (const em of p.eventMarkers) {
+        const emCmd = em.commandName.trim();
+        const isZoned = typeof em.endWaypointRelativePos === "number";
         if (em.request) {
-          const emCmd = em.commandName.trim();
           if (emCmd) mappedCmdNames.add(emCmd);
           if (!validSuperRequests.has(em.request)) {
             issues.push({
@@ -1602,6 +1741,47 @@ export function validateProject(
                   ? `Event Marker "${em.name}" em ${p.name}.path aponta para RobotRequest "${em.request}" inexistente.`
                   : `Event Marker "${em.name}" in ${p.name}.path references missing RobotRequest "${em.request}".`,
             });
+          } else if (emCmd) {
+            const existing = cmdBindings.get(emCmd);
+            const curLabel = `${p.name}.path (${em.request})`;
+            if (existing && existing.request !== em.request) {
+              const conflictKey = `${emCmd}:${p.id}:${em.id}`;
+              if (!reportedConflicts.has(conflictKey)) {
+                reportedConflicts.add(conflictKey);
+                issues.push({
+                  id: `auto-marker-cmd-conflict-${emCmd}-${p.id}-${em.id}`,
+                  severity: "error",
+                  tab: "autonomous",
+                  path: `autonomous.paths.${p.id}.eventMarkers.${em.id}.commandName`,
+                  message:
+                    locale === "pt"
+                      ? `Comando "${emCmd}" aponta para requisições diferentes entre ${existing.label} (${existing.request}) e ${curLabel}. Renomeie em Avançado ou escolha o mesmo RobotRequest.`
+                      : `Command "${emCmd}" maps to conflicting requests between ${existing.label} (${existing.request}) and ${curLabel}.`,
+                });
+              }
+            } else if (!existing) {
+              cmdBindings.set(emCmd, { request: em.request, label: `${p.name}.path` });
+            }
+
+            const prevMode = markerZoneMode.get(emCmd);
+            if (prevMode && prevMode.zoned !== isZoned) {
+              const zKey = `zmode:${emCmd}:${p.id}:${em.id}`;
+              if (!reportedConflicts.has(zKey)) {
+                reportedConflicts.add(zKey);
+                issues.push({
+                  id: `auto-marker-cmd-conflict-${emCmd}-${p.id}-${em.id}-zoned`,
+                  severity: "error",
+                  tab: "autonomous",
+                  path: `autonomous.paths.${p.id}.eventMarkers.${em.id}.commandName`,
+                  message:
+                    locale === "pt"
+                      ? `Comando "${emCmd}" mistura marker pontual e marker de trecho entre ${prevMode.pathName}.path e ${p.name}.path.`
+                      : `Command "${emCmd}" mixes point and zoned markers between ${prevMode.pathName}.path and ${p.name}.path.`,
+                });
+              }
+            } else if (!prevMode) {
+              markerZoneMode.set(emCmd, { zoned: isZoned, pathName: p.name });
+            }
           }
         }
       }

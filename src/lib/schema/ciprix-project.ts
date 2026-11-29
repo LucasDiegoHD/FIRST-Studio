@@ -794,6 +794,46 @@ export const ZoneShapeSchema = z.discriminatedUnion("kind", [
 ]);
 export type ZoneShape = z.infer<typeof ZoneShapeSchema>;
 
+export const ZoneEffectSensorConditionSchema = z.object({
+  sensorOwnerId: z.string().min(1),
+  sensorId: z.string().min(1),
+  negated: z.boolean().optional(),
+});
+export type ZoneEffectSensorCondition = z.infer<typeof ZoneEffectSensorConditionSchema>;
+
+const ZoneEffectCommonFields = {
+  id: z.string().min(1),
+  when: z.enum(["enteredZone", "inZone", "leftZone"]).default("enteredZone"),
+  modeFilter: z.enum(["any", "teleop", "auto"]).optional(),
+  allianceFilter: z.enum(["any", "Blue", "Red"]).optional(),
+  sensorCondition: ZoneEffectSensorConditionSchema.optional(),
+};
+
+export const ZoneEffectSchema = z.discriminatedUnion("kind", [
+  z.object({
+    ...ZoneEffectCommonFields,
+    kind: z.literal("subsystemRequest"),
+    subsystemId: z.string().min(1),
+    request: z.string().min(1),
+  }),
+  z.object({
+    ...ZoneEffectCommonFields,
+    kind: z.literal("leds"),
+    ...LedEffectActionFields,
+  }),
+  z.object({
+    ...ZoneEffectCommonFields,
+    kind: z.literal("rumble"),
+    ...RumbleEffectActionFields,
+  }),
+  z.object({
+    ...ZoneEffectCommonFields,
+    kind: z.literal("log"),
+    ...LogEffectActionFields,
+  }),
+]);
+export type ZoneEffect = z.infer<typeof ZoneEffectSchema>;
+
 export const FieldZoneSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -810,6 +850,7 @@ export const FieldZoneSchema = z.object({
   magnetSide: RobotBorderSideSchema.optional(),
   magnetRangeMeters: z.number().min(0.05).max(3.0).optional(),
   magnetButton: XboxButtonSchema.optional(),
+  effects: z.array(ZoneEffectSchema).optional(),
 });
 export type FieldZone = z.infer<typeof FieldZoneSchema>;
 
@@ -847,6 +888,8 @@ export const PilotPriorityBindingSchema = z.object({
   sensorTrigger: z.enum(["whileTrue", "onTrue", "whileFalse", "onFalse"]).optional(),
   zoneId: z.string().min(1).optional(),
   zoneTrigger: z.enum(["inZone", "enteredZone", "leftZone"]).optional(),
+  modeFilter: z.enum(["any", "teleop", "auto"]).optional(),
+  allianceFilter: z.enum(["any", "Blue", "Red"]).optional(),
   andConditions: z.array(PilotConditionSchema).optional(),
   request: z.string().min(1),
 });
@@ -886,6 +929,41 @@ export type DrivetrainType = z.infer<typeof DrivetrainTypeSchema>;
 
 export const GyroTypeSchema = z.enum(["none", "pigeon2", "navx", "adis16470"]);
 export type GyroType = z.infer<typeof GyroTypeSchema>;
+
+export const DRIVETRAIN_COMPAT: Record<
+  DrivetrainType,
+  { motors: MotorVendor[]; gyros: GyroType[]; needsGyro: boolean }
+> = {
+  ctre_swerve: {
+    motors: ["talonfx", "talonfxs"],
+    gyros: ["pigeon2"],
+    needsGyro: true,
+  },
+  yagsl: {
+    motors: [...MOTOR_VENDOR_GROUPS.canClosedLoop],
+    gyros: ["pigeon2", "navx", "adis16470"],
+    needsGyro: true,
+  },
+  akit_swerve: {
+    motors: [...MOTOR_VENDOR_GROUPS.canClosedLoop],
+    gyros: ["pigeon2", "navx", "adis16470"],
+    needsGyro: true,
+  },
+  mecanum: {
+    motors: [...MOTOR_VENDOR_GROUPS.canClosedLoop],
+    gyros: ["pigeon2", "navx", "adis16470"],
+    needsGyro: true,
+  },
+  differential: {
+    motors: [
+      ...MOTOR_VENDOR_GROUPS.canClosedLoop,
+      ...MOTOR_VENDOR_GROUPS.canOpenLoop,
+      ...MOTOR_VENDOR_GROUPS.pwm,
+    ],
+    gyros: ["none", "pigeon2", "navx", "adis16470"],
+    needsGyro: false,
+  },
+};
 
 export const SwerveModuleConfigSchema = z.object({
   driveCanId: z.number().int().min(0).max(62),
@@ -993,6 +1071,40 @@ export const DrivetrainConfigSchema = z.object({
   teleopPathfinding: z.array(TeleopPathfindTargetSchema).optional(),
 });
 export type DrivetrainConfig = z.infer<typeof DrivetrainConfigSchema>;
+
+export function coerceDrivetrainHardware(
+  dt: DrivetrainConfig,
+  nextType: DrivetrainType,
+): { config: DrivetrainConfig; adjustments: string[] } {
+  const compat = DRIVETRAIN_COMPAT[nextType];
+  const adjustments: string[] = [];
+  let motorVendor = dt.motorVendor;
+  if (!compat.motors.includes(motorVendor)) {
+    const nextVendor = compat.motors[0];
+    adjustments.push(
+      `Motor: ${getMotorVendorMeta(motorVendor).shortLabel} → ${getMotorVendorMeta(nextVendor).shortLabel}`,
+    );
+    motorVendor = nextVendor;
+  }
+  let gyroType = dt.gyro.type;
+  if (!compat.gyros.includes(gyroType)) {
+    const nextGyro = compat.gyros[0];
+    adjustments.push(`Giroscópio: ${gyroType} → ${nextGyro}`);
+    gyroType = nextGyro;
+  }
+  return {
+    config: {
+      ...dt,
+      type: nextType,
+      motorVendor,
+      gyro: {
+        ...dt.gyro,
+        type: gyroType,
+      },
+    },
+    adjustments,
+  };
+}
 
 export const ProjectMetaSchema = z.object({
   name: z.string().min(1),
@@ -1122,6 +1234,16 @@ export const AutoNamedCommandSchema = z.object({
 });
 export type AutoNamedCommand = z.infer<typeof AutoNamedCommandSchema>;
 
+export const AutoRoutineAimTargetSchema = z.object({
+  enabled: z.boolean().default(false),
+  x: z.number(),
+  y: z.number(),
+  label: z.string().optional(),
+  rotationOffsetDegrees: z.number().optional(),
+  stepIds: z.array(z.string()).optional(),
+});
+export type AutoRoutineAimTarget = z.infer<typeof AutoRoutineAimTargetSchema>;
+
 export const AutoRoutineSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
@@ -1130,6 +1252,7 @@ export const AutoRoutineSchema = z.object({
   discoveredNamedCommands: z.array(z.string()).optional(),
   steps: z.array(AutoStepSchema).optional(),
   missingFile: z.boolean().optional(),
+  aimTarget: AutoRoutineAimTargetSchema.optional(),
 });
 export type AutoRoutine = z.infer<typeof AutoRoutineSchema>;
 

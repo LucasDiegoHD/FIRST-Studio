@@ -19,6 +19,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Route,
   ShieldAlert,
   SlidersHorizontal,
   Sparkles,
@@ -49,16 +50,24 @@ import {
   type FieldRect,
   type RobotPose2d,
 } from "@/lib/arena/rebuilt-2026";
+import { simulateAutoRoutine } from "@/lib/autonomous/pathplanner-engine";
 import { toUpperSnake } from "@/lib/generator/java-utils";
 import { isEditableTarget } from "@/lib/keyboard-shortcuts";
-import type {
-  FieldZone,
-  RobotBorderSide,
-  XboxButton,
-  ZoneMirror,
-  ZonePoint,
-  ZoneShape,
-  ZoneType,
+import {
+  isLedSubsystem,
+  isMotorSubsystem,
+  type FieldZone,
+  type LedPattern,
+  type PilotPriorityBinding,
+  type RobotBorderSide,
+  type RumblePattern,
+  type SuperTransition,
+  type XboxButton,
+  type ZoneEffect,
+  type ZoneMirror,
+  type ZonePoint,
+  type ZoneShape,
+  type ZoneType,
 } from "@/lib/schema/ciprix-project";
 import {
   applyTutorialZoneExample,
@@ -223,17 +232,40 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
   }));
   const [driveTarget, setDriveTarget] = useState<ZonePoint | null>(null);
   const [autoPatrol, setAutoPatrol] = useState(false);
+  const [arenaAutoPlay, setArenaAutoPlay] = useState(false);
+  const [arenaAutoId, setArenaAutoId] = useState<string>(
+    project.autonomous?.routines[0]?.id ?? "",
+  );
   const [simSpeedMps, setSimSpeedMps] = useState(0);
   const [trail, setTrail] = useState<{ x: number; y: number; color: string }[]>([]);
   const [simLogs, setSimLogs] = useState<
     { id: string; text: string; tone: "info" | "warn" | "alert" }[]
   >([]);
+  const [zoneFlashes, setZoneFlashes] = useState<Record<string, { label: string; until: number }>>({});
   const pressedKeysRef = useRef<Set<string>>(new Set());
   const robotPoseRef = useRef<RobotPose2d>(robotPose);
   const patrolIdxRef = useRef(0);
   const patrolTimerRef = useRef(0);
+  const arenaAutoTimeRef = useRef(0);
   const lastTrailRef = useRef<ZonePoint | null>(null);
   const prevZoneIdsRef = useRef<Set<string>>(new Set());
+
+  const autoRoutines = useMemo(() => project.autonomous?.routines ?? [], [project.autonomous?.routines]);
+  const selectedArenaRoutine = useMemo(
+    () => autoRoutines.find((r) => r.id === arenaAutoId) ?? autoRoutines[0] ?? null,
+    [autoRoutines, arenaAutoId],
+  );
+  const arenaAutoSim = useMemo(
+    () =>
+      simulateAutoRoutine(
+        selectedArenaRoutine,
+        project.autonomous?.paths ?? [],
+        project,
+        fieldL,
+        fieldW,
+      ),
+    [selectedArenaRoutine, project, fieldL, fieldW],
+  );
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const bgInputRef = useRef<HTMLInputElement | null>(null);
@@ -283,6 +315,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
         setDrag(null);
         setDriveTarget(null);
         setAutoPatrol(false);
+        setArenaAutoPlay(false);
         return;
       }
       if (mode === "simulate" && !isEditableTarget(e.target)) {
@@ -297,6 +330,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
           if (k !== "q" && k !== "e") {
             setDriveTarget(null);
             setAutoPatrol(false);
+            setArenaAutoPlay(false);
           }
         }
       }
@@ -311,6 +345,46 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
       window.removeEventListener("keyup", onKeyUp);
     };
   }, [mode]);
+
+  const describeZoneActions = useCallback(
+    (z: FieldZone, edge: "enteredZone" | "leftZone"): string[] => {
+      const labels: string[] = [];
+      for (const p of project.controls.pilotPriority) {
+        if (p.source !== "zone" || p.zoneId !== z.id) continue;
+        if (edge === "enteredZone" && p.zoneTrigger !== "leftZone") {
+          labels.push(`Request: ${p.request}`);
+        } else if (edge === "leftZone" && p.zoneTrigger === "leftZone") {
+          labels.push(`Request: ${p.request}`);
+        }
+      }
+      for (const tr of project.superstructure.transitions ?? []) {
+        if (tr.zoneId !== z.id) continue;
+        if (edge === "enteredZone" && tr.condition === "inZone") {
+          labels.push(`${tr.fromState} → ${tr.toState}`);
+        } else if (edge === "leftZone" && tr.condition === "outOfZone") {
+          labels.push(`${tr.fromState} → ${tr.toState}`);
+        }
+      }
+      for (const eff of z.effects ?? []) {
+        const matchEdge =
+          edge === "enteredZone" ? eff.when !== "leftZone" : eff.when === "leftZone";
+        if (!matchEdge) continue;
+        if (eff.kind === "subsystemRequest") {
+          const subName =
+            project.subsystems.find((s) => s.id === eff.subsystemId)?.name ?? "Subsistema";
+          labels.push(`${subName}.${eff.request}`);
+        } else if (eff.kind === "leds") {
+          labels.push(`LED ${eff.pattern}`);
+        } else if (eff.kind === "rumble") {
+          labels.push(`Vibrar ${eff.controller}`);
+        } else if (eff.kind === "log") {
+          labels.push(`Log: ${eff.key}`);
+        }
+      }
+      return labels;
+    },
+    [project.controls.pilotPriority, project.superstructure.transitions, project.subsystems],
+  );
 
   useEffect(() => {
     if (mode !== "simulate") return;
@@ -336,6 +410,92 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
       const keys = pressedKeysRef.current;
+
+      if (arenaAutoPlay && arenaAutoSim.totalTimeSec > 0.05 && drag?.kind !== "dragRobot") {
+        arenaAutoTimeRef.current =
+          (arenaAutoTimeRef.current + dt) % Math.max(0.1, arenaAutoSim.totalTimeSec);
+        const sampled = arenaAutoSim.sampleAt(arenaAutoTimeRef.current);
+        const rawSt = sampled.state;
+        const simPose: RobotPose2d =
+          simAlliance === "Red"
+            ? {
+                x: clamp(fieldL - rawSt.x, 0.42, fieldL - 0.42),
+                y: clamp(fieldW - rawSt.y, 0.42, fieldW - 0.42),
+                thetaRad: rawSt.rotationRad + Math.PI,
+              }
+            : {
+                x: clamp(rawSt.x, 0.42, fieldL - 0.42),
+                y: clamp(rawSt.y, 0.42, fieldW - 0.42),
+                thetaRad: rawSt.rotationRad,
+              };
+        robotPoseRef.current = simPose;
+        setRobotPose(simPose);
+        setSimSpeedMps(rawSt.velMps);
+        const ev = evaluateRobotInZones(
+          zones,
+          simPose,
+          simAlliance,
+          fieldL,
+          fieldW,
+          simPose.thetaRad,
+          bumperHalfL,
+          bumperHalfW,
+        );
+        const lastPt = lastTrailRef.current;
+        if (!lastPt || Math.hypot(simPose.x - lastPt.x, simPose.y - lastPt.y) >= 0.16) {
+          const c = ev.currentZone
+            ? (ev.currentZone.colorHex ?? ZONE_META[ev.currentZone.type].color)
+            : "#38bdf8";
+          lastTrailRef.current = { x: simPose.x, y: simPose.y };
+          setTrail((prevT) => [...prevT.slice(-54), { x: simPose.x, y: simPose.y, color: c }]);
+        }
+        const nextIds = new Set(ev.activeZones.map((z) => z.id));
+        const prevIds = prevZoneIdsRef.current;
+        const events: { id: string; text: string; tone: "info" | "warn" | "alert" }[] = [];
+        const newFlashes: Record<string, { label: string; until: number }> = {};
+        for (const az of ev.activeZones) {
+          if (!prevIds.has(az.id)) {
+            const actionLabels = describeZoneActions(az, "enteredZone");
+            const actionDesc = actionLabels.length > 0 ? ` · ⚡ ${actionLabels.join(", ")}` : "";
+            events.push({
+              id: `in-${az.id}-${now}`,
+              text: `Entrou em ${az.name}${actionDesc}`,
+              tone: az.type === "forbidden" ? "alert" : "info",
+            });
+            if (actionLabels.length > 0) {
+              newFlashes[az.id] = { label: actionLabels[0], until: now + 950 };
+            }
+          }
+        }
+        for (const oldId of prevIds) {
+          if (!nextIds.has(oldId)) {
+            const zObj = zones.find((z) => z.id === oldId);
+            const leftLabels = zObj ? describeZoneActions(zObj, "leftZone") : [];
+            events.push({
+              id: `out-${oldId}-${now}`,
+              text: `Saiu de ${zObj?.name ?? oldId}${leftLabels.length > 0 ? ` · ⚡ ${leftLabels.join(", ")}` : ""}`,
+              tone: "info",
+            });
+          }
+        }
+        if (events.length > 0) {
+          prevZoneIdsRef.current = nextIds;
+          setSimLogs((prevL) => [...events, ...prevL].slice(0, 6));
+          if (Object.keys(newFlashes).length > 0) {
+            setZoneFlashes((prev) => ({ ...prev, ...newFlashes }));
+            const addedIds = Object.keys(newFlashes);
+            window.setTimeout(() => {
+              setZoneFlashes((prev) => {
+                const next = { ...prev };
+                for (const id of addedIds) delete next[id];
+                return next;
+              });
+            }, 950);
+          }
+        }
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
 
       let ix = 0;
       let iy = 0;
@@ -435,8 +595,10 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
         const nextIds = new Set(ev.activeZones.map((z) => z.id));
         const prevIds = prevZoneIdsRef.current;
         const events: { id: string; text: string; tone: "info" | "warn" | "alert" }[] = [];
+        const newFlashes: Record<string, { label: string; until: number }> = {};
         for (const az of ev.activeZones) {
           if (!prevIds.has(az.id)) {
+            const actionLabels = describeZoneActions(az, "enteredZone");
             const effect =
               az.type === "speedLimit"
                 ? ` · Freio ${Math.round((az.speedFactor ?? 0.5) * 100)}%`
@@ -448,20 +610,29 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                       ? " · Repulsão ativa"
                       : az.type === "forbidden"
                         ? " · ALERTA PROIBIDA"
-                        : " · Gatilho ativo";
+                        : actionLabels.length > 0
+                          ? ` · ⚡ ${actionLabels.join(", ")}`
+                          : " · Gatilho ativo";
             events.push({
               id: `in-${az.id}-${now}`,
               text: `Entrou em ${az.name}${effect}`,
               tone: az.type === "forbidden" ? "alert" : az.type === "speedLimit" || az.type === "repulsion" ? "warn" : "info",
             });
+            if (actionLabels.length > 0 || az.type === "trigger") {
+              newFlashes[az.id] = {
+                label: actionLabels[0] ?? az.name,
+                until: now + 950,
+              };
+            }
           }
         }
         for (const oldId of prevIds) {
           if (!nextIds.has(oldId)) {
-            const zName = zones.find((z) => z.id === oldId)?.name ?? oldId;
+            const zObj = zones.find((z) => z.id === oldId);
+            const leftLabels = zObj ? describeZoneActions(zObj, "leftZone") : [];
             events.push({
               id: `out-${oldId}-${now}`,
-              text: `Saiu de ${zName}`,
+              text: `Saiu de ${zObj?.name ?? oldId}${leftLabels.length > 0 ? ` · ⚡ ${leftLabels.join(", ")}` : ""}`,
               tone: "info",
             });
           }
@@ -469,6 +640,17 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
         if (events.length > 0) {
           prevZoneIdsRef.current = nextIds;
           setSimLogs((prevL) => [...events, ...prevL].slice(0, 6));
+          if (Object.keys(newFlashes).length > 0) {
+            setZoneFlashes((prev) => ({ ...prev, ...newFlashes }));
+            const addedIds = Object.keys(newFlashes);
+            window.setTimeout(() => {
+              setZoneFlashes((prev) => {
+                const next = { ...prev };
+                for (const id of addedIds) delete next[id];
+                return next;
+              });
+            }, 950);
+          }
         }
       }
 
@@ -486,6 +668,9 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
     project.drivetrain?.maxSpeedMps,
     driveTarget,
     autoPatrol,
+    arenaAutoPlay,
+    arenaAutoSim,
+    describeZoneActions,
     drag,
     landmarks,
     bumperHalfL,
@@ -578,6 +763,18 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
       updateProject((prev) => ({
         ...prev,
         zones: (prev.zones ?? []).filter((z) => z.id !== zoneId),
+        controls: {
+          ...prev.controls,
+          pilotPriority: prev.controls.pilotPriority.filter(
+            (p) => !(p.source === "zone" && p.zoneId === zoneId),
+          ),
+        },
+        superstructure: {
+          ...prev.superstructure,
+          transitions: (prev.superstructure.transitions ?? []).filter(
+            (tr) => !((tr.condition === "inZone" || tr.condition === "outOfZone") && tr.zoneId === zoneId),
+          ),
+        },
       }));
       if (selectedZoneId === zoneId) setSelectedZoneId(null);
     },
@@ -1136,21 +1333,59 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                   className="h-7 px-2.5 text-xs"
                   onClick={() => {
                     setDriveTarget(null);
+                    setArenaAutoPlay(false);
                     setAutoPatrol((v) => !v);
                   }}
                 >
                   <Play className="h-3 w-3" />
                   {autoPatrol ? "Parar Teste" : "Testar Zonas"}
                 </Button>
+                {autoRoutines.length > 0 && (
+                  <div className="flex items-center gap-1">
+                    {autoRoutines.length > 1 && (
+                      <select
+                        value={selectedArenaRoutine?.id ?? ""}
+                        onChange={(e) => {
+                          setArenaAutoId(e.target.value);
+                          arenaAutoTimeRef.current = 0;
+                        }}
+                        className="h-7 rounded border border-[#22304a] bg-[#0b111c] px-2 text-[11px] font-mono text-white"
+                      >
+                        {autoRoutines.map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <Button
+                      size="sm"
+                      variant={arenaAutoPlay ? "primary" : "outline"}
+                      className="h-7 px-2.5 text-xs"
+                      onClick={() => {
+                        setAutoPatrol(false);
+                        setDriveTarget(null);
+                        arenaAutoTimeRef.current = 0;
+                        setArenaAutoPlay((v) => !v);
+                      }}
+                    >
+                      <Route className="h-3 w-3 text-sky-400" />
+                      {arenaAutoPlay ? "Parar Auto" : "Rodar Auto"}
+                    </Button>
+                  </div>
+                )}
                 <Button
                   size="sm"
                   variant="outline"
                   className="h-7 px-2 text-xs"
                   onClick={() => {
                     setAutoPatrol(false);
+                    setArenaAutoPlay(false);
+                    arenaAutoTimeRef.current = 0;
                     setDriveTarget(null);
                     setTrail([]);
                     setSimLogs([]);
+                    setZoneFlashes({});
                     prevZoneIdsRef.current = new Set();
                     setRobotPose({
                       x:
@@ -1821,12 +2056,46 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                     );
                   })}
 
+                {/* Auto preview path inside Arena Simulator */}
+                {mode === "simulate" &&
+                  arenaAutoPlay &&
+                  arenaAutoSim.segments.map((seg, idx) => {
+                    if (seg.kind !== "path" || !seg.trajectory || seg.trajectory.states.length < 2) {
+                      return null;
+                    }
+                    const ptsStr = seg.trajectory.states
+                      .map((st) => {
+                        const sx = simAlliance === "Red" ? fieldL - st.x : st.x;
+                        const sy = simAlliance === "Red" ? fieldW - st.y : st.y;
+                        return `${sx},${fieldW - sy}`;
+                      })
+                      .join(" ");
+                    return (
+                      <polyline
+                        key={`arena-auto-seg-${idx}`}
+                        points={ptsStr}
+                        fill="none"
+                        stroke="#38bdf8"
+                        strokeOpacity={0.55}
+                        strokeWidth={0.06}
+                        strokeDasharray="0.18 0.1"
+                        className="pointer-events-none"
+                      />
+                    );
+                  })}
+
                 {/* User Zones */}
                 {zones.map((z) => {
                   const isSel = z.id === activeZoneId;
                   const isActiveSim =
                     mode === "simulate" && simEval.activeZones.some((az) => az.id === z.id);
+                  const flash = mode === "simulate" ? zoneFlashes[z.id] : undefined;
                   const color = z.colorHex ?? ZONE_META[z.type].color;
+                  const activeShape =
+                    mode === "simulate" && simAlliance === "Red"
+                      ? mirrorShape(z.shape, z.mirror, fieldL, fieldW)
+                      : z.shape;
+                  const centerPt = shapeCenter(activeShape);
                   return (
                     <g
                       key={z.id}
@@ -1844,6 +2113,48 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                         activeSim: isActiveSim,
                         label: z.name,
                       })}
+                      {(isActiveSim || flash) && (
+                        <g className="pointer-events-none">
+                          {flash && (
+                            <circle
+                              cx={centerPt.x}
+                              cy={fieldW - centerPt.y}
+                              r={0.55}
+                              fill="none"
+                              stroke={color}
+                              strokeWidth={0.07}
+                              className="animate-ping"
+                            />
+                          )}
+                          {(flash?.label || describeZoneActions(z, "enteredZone")[0]) && (
+                            <g>
+                              <rect
+                                x={clamp(centerPt.x - 1.25, 0.05, fieldL - 2.55)}
+                                y={Math.max(0.05, fieldW - centerPt.y - 0.62)}
+                                width={2.5}
+                                height={0.32}
+                                rx={0.07}
+                                fill="#082f49"
+                                fillOpacity={0.94}
+                                stroke={color}
+                                strokeWidth={0.03}
+                              />
+                              <text
+                                x={clamp(centerPt.x, 1.3, fieldL - 1.3)}
+                                y={Math.max(0.21, fieldW - centerPt.y - 0.46)}
+                                textAnchor="middle"
+                                dominantBaseline="central"
+                                fill="#e0f2fe"
+                                fontSize={0.16}
+                                fontFamily="monospace"
+                                fontWeight={700}
+                              >
+                                ⚡ {flash?.label ?? describeZoneActions(z, "enteredZone")[0]}
+                              </text>
+                            </g>
+                          )}
+                        </g>
+                      )}
 
                       {mode === "edit" && isSel && tool === "select" && z.shape.kind === "rectangle" && (
                         <>
@@ -2360,7 +2671,12 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                       (tr.condition === "inZone" && tr.zoneId && activeIds.has(tr.zoneId)) ||
                       (tr.condition === "outOfZone" && tr.zoneId && !activeIds.has(tr.zoneId)),
                   );
-                  if (firedPilot.length === 0 && firedSuper.length === 0) return null;
+                  const firedEffects = simEval.activeZones.flatMap((z) =>
+                    (z.effects ?? []).map((eff) => ({ zoneName: z.name, eff })),
+                  );
+                  if (firedPilot.length === 0 && firedSuper.length === 0 && firedEffects.length === 0) {
+                    return null;
+                  }
                   return (
                     <div className="rounded-lg border border-sky-500/40 bg-sky-950/30 p-2.5 space-y-1 text-[11px]">
                       {firedPilot.map((fp) => (
@@ -2374,6 +2690,20 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           <span>SuperStructure:</span>
                           <span className="font-mono font-semibold text-white">
                             {fs.fromState} → {fs.toState}
+                          </span>
+                        </div>
+                      ))}
+                      {firedEffects.map(({ zoneName, eff }) => (
+                        <div key={eff.id} className="flex items-center justify-between text-emerald-200">
+                          <span className="truncate">{zoneName}:</span>
+                          <span className="font-mono font-semibold text-white shrink-0">
+                            {eff.kind === "subsystemRequest"
+                              ? eff.request
+                              : eff.kind === "leds"
+                                ? `LED ${eff.pattern}`
+                                : eff.kind === "rumble"
+                                  ? `Vibrar ${eff.controller}`
+                                  : eff.key}
                           </span>
                         </div>
                       ))}
@@ -2842,6 +3172,837 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                               </div>
                             </Field>
                           )}
+
+                          {selectedZone.type === "trigger" && (() => {
+                            const motorSubs = project.subsystems.filter(isMotorSubsystem);
+                            const ledSubs = project.subsystems.filter(isLedSubsystem);
+                            const sensorOptions = motorSubs.flatMap((s) =>
+                              (s.sensors ?? []).map((sen) => ({
+                                key: `${s.id}:${sen.id}`,
+                                ownerId: s.id,
+                                sensorId: sen.id,
+                                label: `${s.name}.${sen.name}`,
+                              })),
+                            );
+                            const pilotActions = project.controls.pilotPriority.filter(
+                              (p) => p.source === "zone" && p.zoneId === selectedZone.id,
+                            );
+                            const superActions = (project.superstructure.transitions ?? []).filter(
+                              (tr) =>
+                                (tr.condition === "inZone" || tr.condition === "outOfZone") &&
+                                tr.zoneId === selectedZone.id,
+                            );
+                            const directEffects = selectedZone.effects ?? [];
+                            const totalCount =
+                              pilotActions.length + superActions.length + directEffects.length;
+
+                            const updatePilotBinding = (
+                              id: string,
+                              patch: Partial<PilotPriorityBinding>,
+                            ) =>
+                              updateProject((prev) => ({
+                                ...prev,
+                                controls: {
+                                  ...prev.controls,
+                                  pilotPriority: prev.controls.pilotPriority.map((p) =>
+                                    p.id === id ? { ...p, ...patch } : p,
+                                  ),
+                                },
+                              }));
+
+                            const updateDirectEffect = (
+                              effId: string,
+                              updater: (prev: ZoneEffect) => ZoneEffect,
+                            ) =>
+                              updateZone(selectedZone.id, (z) => ({
+                                ...z,
+                                effects: (z.effects ?? []).map((e) =>
+                                  e.id === effId ? updater(e) : e,
+                                ),
+                              }));
+
+                            const removeDirectEffect = (effId: string) =>
+                              updateZone(selectedZone.id, (z) => ({
+                                ...z,
+                                effects: (z.effects ?? []).filter((e) => e.id !== effId),
+                              }));
+
+                            return (
+                              <div className="space-y-2.5 rounded-lg border border-sky-500/35 bg-sky-950/15 p-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="font-mono text-[10px] uppercase tracking-wider text-sky-300 font-semibold">
+                                    O que esta zona faz ({totalCount})
+                                  </span>
+                                </div>
+
+                                <div className="flex flex-wrap gap-1">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-[10px]"
+                                    onClick={() =>
+                                      updateProject((prev) => ({
+                                        ...prev,
+                                        controls: {
+                                          ...prev.controls,
+                                          pilotPriority: [
+                                            ...prev.controls.pilotPriority,
+                                            {
+                                              id: `pz-${Date.now().toString(36)}`,
+                                              source: "zone",
+                                              zoneId: selectedZone.id,
+                                              zoneTrigger: "enteredZone",
+                                              request: prev.superstructure.requests[0] ?? "IDLE",
+                                            },
+                                          ],
+                                        },
+                                      }))
+                                    }
+                                  >
+                                    <Plus className="h-2.5 w-2.5 text-sky-400" />
+                                    Pedido Robô
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-[10px]"
+                                    disabled={project.superstructure.states.length < 2}
+                                    onClick={() =>
+                                      updateProject((prev) => {
+                                        const from = prev.superstructure.initialState;
+                                        const to =
+                                          prev.superstructure.states.find((s) => s !== from) ?? from;
+                                        const nextTr: SuperTransition = {
+                                          id: `tr-z-${Date.now().toString(36)}`,
+                                          fromState: from,
+                                          toState: to,
+                                          condition: "inZone",
+                                          zoneId: selectedZone.id,
+                                        };
+                                        return {
+                                          ...prev,
+                                          superstructure: {
+                                            ...prev.superstructure,
+                                            transitions: [
+                                              ...(prev.superstructure.transitions ?? []),
+                                              nextTr,
+                                            ],
+                                          },
+                                        };
+                                      })
+                                    }
+                                  >
+                                    <Plus className="h-2.5 w-2.5 text-cyan-400" />
+                                    Transição
+                                  </Button>
+                                  {motorSubs.length > 0 && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-6 px-2 text-[10px]"
+                                      onClick={() => {
+                                        const sub = motorSubs[0];
+                                        updateZone(selectedZone.id, (z) => ({
+                                          ...z,
+                                          effects: [
+                                            ...(z.effects ?? []),
+                                            {
+                                              id: `zfx-${Date.now().toString(36)}`,
+                                              kind: "subsystemRequest",
+                                              when: "enteredZone",
+                                              subsystemId: sub.id,
+                                              request: sub.fsm.requests[0] ?? sub.fsm.initialRequest,
+                                            },
+                                          ],
+                                        }));
+                                      }}
+                                    >
+                                      <Plus className="h-2.5 w-2.5 text-emerald-400" />
+                                      Subsistema
+                                    </Button>
+                                  )}
+                                  {ledSubs.length > 0 && (
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-6 px-2 text-[10px]"
+                                      onClick={() =>
+                                        updateZone(selectedZone.id, (z) => ({
+                                          ...z,
+                                          effects: [
+                                            ...(z.effects ?? []),
+                                            {
+                                              id: `zfx-${Date.now().toString(36)}`,
+                                              kind: "leds",
+                                              when: "inZone",
+                                              ledSubsystemId: ledSubs[0].id,
+                                              pattern: "blink",
+                                              colorHex: "#38bdf8",
+                                              periodSec: 0.4,
+                                              priority: 20,
+                                            },
+                                          ],
+                                        }))
+                                      }
+                                    >
+                                      <Plus className="h-2.5 w-2.5 text-amber-300" />
+                                      LEDs
+                                    </Button>
+                                  )}
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-[10px]"
+                                    onClick={() =>
+                                      updateZone(selectedZone.id, (z) => ({
+                                        ...z,
+                                        effects: [
+                                          ...(z.effects ?? []),
+                                          {
+                                            id: `zfx-${Date.now().toString(36)}`,
+                                            kind: "rumble",
+                                            when: "enteredZone",
+                                            controller: "pilot",
+                                            pattern: "lightConfirm",
+                                            intensity: 0.7,
+                                            seconds: 0.3,
+                                            priority: 20,
+                                          },
+                                        ],
+                                      }))
+                                    }
+                                  >
+                                    <Plus className="h-2.5 w-2.5 text-purple-300" />
+                                    Vibrar
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-[10px]"
+                                    onClick={() =>
+                                      updateZone(selectedZone.id, (z) => ({
+                                        ...z,
+                                        effects: [
+                                          ...(z.effects ?? []),
+                                          {
+                                            id: `zfx-${Date.now().toString(36)}`,
+                                            kind: "log",
+                                            when: "enteredZone",
+                                            key: selectedZone.name,
+                                            level: "info",
+                                            message: `Entrou em ${selectedZone.name}`,
+                                            alertOnDriverStation: false,
+                                          },
+                                        ],
+                                      }))
+                                    }
+                                  >
+                                    <Plus className="h-2.5 w-2.5 text-slate-300" />
+                                    Log
+                                  </Button>
+                                </div>
+
+                                {totalCount === 0 ? (
+                                  <p className="text-[11px] text-amber-200/90">
+                                    Nenhuma ação configurada ainda. Escolha acima o que o robô deve fazer nessa área.
+                                  </p>
+                                ) : (
+                                  <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
+                                    {pilotActions.map((pb) => {
+                                      const sensorCond = pb.andConditions?.find((c) => c.kind === "sensor");
+                                      const sensorKey = sensorCond
+                                        ? `${sensorCond.sensorOwnerId}:${sensorCond.sensorId}`
+                                        : "";
+                                      return (
+                                        <div
+                                          key={pb.id}
+                                          className="rounded border border-sky-500/40 bg-[#0b111c] p-2 space-y-1.5 text-[11px]"
+                                        >
+                                          <div className="flex items-center justify-between gap-1.5">
+                                            <span className="font-mono text-[10px] font-semibold text-sky-300">
+                                              Pedido ao Robô (Piloto)
+                                            </span>
+                                            <Button
+                                              size="icon"
+                                              variant="ghost"
+                                              className="h-5 w-5"
+                                              onClick={() =>
+                                                updateProject((prev) => ({
+                                                  ...prev,
+                                                  controls: {
+                                                    ...prev.controls,
+                                                    pilotPriority: prev.controls.pilotPriority.filter(
+                                                      (x) => x.id !== pb.id,
+                                                    ),
+                                                  },
+                                                }))
+                                              }
+                                            >
+                                              <Trash2 className="h-3 w-3 text-rose-400" />
+                                            </Button>
+                                          </div>
+                                          <div className="grid grid-cols-2 gap-1.5">
+                                            <select
+                                              value={pb.zoneTrigger ?? "inZone"}
+                                              onChange={(e) =>
+                                                updatePilotBinding(pb.id, {
+                                                  zoneTrigger: e.target.value as
+                                                    | "inZone"
+                                                    | "enteredZone"
+                                                    | "leftZone",
+                                                })
+                                              }
+                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-[11px] text-white"
+                                            >
+                                              <option value="enteredZone">Ao entrar</option>
+                                              <option value="inZone">Enquanto dentro</option>
+                                              <option value="leftZone">Ao sair</option>
+                                            </select>
+                                            <select
+                                              value={pb.request}
+                                              onChange={(e) =>
+                                                updatePilotBinding(pb.id, { request: e.target.value })
+                                              }
+                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 font-mono text-[11px] text-emerald-200"
+                                            >
+                                              {project.superstructure.requests.map((r) => (
+                                                <option key={r} value={r}>
+                                                  {r}
+                                                </option>
+                                              ))}
+                                            </select>
+                                          </div>
+                                          <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                                            <select
+                                              value={pb.modeFilter ?? "any"}
+                                              onChange={(e) =>
+                                                updatePilotBinding(pb.id, {
+                                                  modeFilter: e.target.value as "any" | "teleop" | "auto",
+                                                })
+                                              }
+                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-slate-300"
+                                            >
+                                              <option value="any">Modo: Qualquer</option>
+                                              <option value="teleop">Só no Teleop</option>
+                                              <option value="auto">Só no Autônomo</option>
+                                            </select>
+                                            <select
+                                              value={pb.allianceFilter ?? "any"}
+                                              onChange={(e) =>
+                                                updatePilotBinding(pb.id, {
+                                                  allianceFilter: e.target.value as
+                                                    | "any"
+                                                    | "Blue"
+                                                    | "Red",
+                                                })
+                                              }
+                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-slate-300"
+                                            >
+                                              <option value="any">Aliança: Ambas</option>
+                                              <option value="Blue">Só Azul</option>
+                                              <option value="Red">Só Vermelha</option>
+                                            </select>
+                                          </div>
+                                          {sensorOptions.length > 0 && (
+                                            <div className="flex items-center gap-1.5 text-[10px]">
+                                              <select
+                                                value={sensorKey}
+                                                onChange={(e) => {
+                                                  const picked = sensorOptions.find(
+                                                    (o) => o.key === e.target.value,
+                                                  );
+                                                  const rest = (pb.andConditions ?? []).filter(
+                                                    (c) => c.kind !== "sensor",
+                                                  );
+                                                  updatePilotBinding(pb.id, {
+                                                    andConditions: picked
+                                                      ? [
+                                                          ...rest,
+                                                          {
+                                                            id: `sc-${Date.now().toString(36)}`,
+                                                            kind: "sensor",
+                                                            sensorOwnerId: picked.ownerId,
+                                                            sensorId: picked.sensorId,
+                                                            negated: sensorCond?.negated ?? false,
+                                                          },
+                                                        ]
+                                                      : rest.length > 0
+                                                        ? rest
+                                                        : undefined,
+                                                  });
+                                                }}
+                                                className="flex-1 h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-slate-300"
+                                              >
+                                                <option value="">Sem condição de sensor</option>
+                                                {sensorOptions.map((o) => (
+                                                  <option key={o.key} value={o.key}>
+                                                    E sensor {o.label}
+                                                  </option>
+                                                ))}
+                                              </select>
+                                              {sensorCond && (
+                                                <label className="flex items-center gap-1 text-slate-300 shrink-0 cursor-pointer">
+                                                  <input
+                                                    type="checkbox"
+                                                    checked={Boolean(sensorCond.negated)}
+                                                    onChange={(e) =>
+                                                      updatePilotBinding(pb.id, {
+                                                        andConditions: (pb.andConditions ?? []).map(
+                                                          (c) =>
+                                                            c.id === sensorCond.id
+                                                              ? { ...c, negated: e.target.checked }
+                                                              : c,
+                                                        ),
+                                                      })
+                                                    }
+                                                  />
+                                                  Sem peça
+                                                </label>
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+
+                                    {superActions.map((tr) => (
+                                      <div
+                                        key={tr.id}
+                                        className="rounded border border-cyan-500/40 bg-[#0b111c] p-2 space-y-1.5 text-[11px]"
+                                      >
+                                        <div className="flex items-center justify-between gap-1.5">
+                                          <span className="font-mono text-[10px] font-semibold text-cyan-300">
+                                            Transição SuperStructure
+                                          </span>
+                                          <Button
+                                            size="icon"
+                                            variant="ghost"
+                                            className="h-5 w-5"
+                                            onClick={() =>
+                                              updateProject((prev) => ({
+                                                ...prev,
+                                                superstructure: {
+                                                  ...prev.superstructure,
+                                                  transitions: (
+                                                    prev.superstructure.transitions ?? []
+                                                  ).filter((x) => x.id !== tr.id),
+                                                },
+                                              }))
+                                            }
+                                          >
+                                            <Trash2 className="h-3 w-3 text-rose-400" />
+                                          </Button>
+                                        </div>
+                                        <div className="grid grid-cols-3 gap-1">
+                                          <select
+                                            value={tr.condition}
+                                            onChange={(e) =>
+                                              updateProject((prev) => ({
+                                                ...prev,
+                                                superstructure: {
+                                                  ...prev.superstructure,
+                                                  transitions: (
+                                                    prev.superstructure.transitions ?? []
+                                                  ).map((x) =>
+                                                    x.id === tr.id
+                                                      ? {
+                                                          ...x,
+                                                          condition: e.target.value as
+                                                            | "inZone"
+                                                            | "outOfZone",
+                                                        }
+                                                      : x,
+                                                  ),
+                                                },
+                                              }))
+                                            }
+                                            className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-white"
+                                          >
+                                            <option value="inZone">Dentro</option>
+                                            <option value="outOfZone">Fora</option>
+                                          </select>
+                                          <select
+                                            value={tr.fromState}
+                                            onChange={(e) =>
+                                              updateProject((prev) => ({
+                                                ...prev,
+                                                superstructure: {
+                                                  ...prev.superstructure,
+                                                  transitions: (
+                                                    prev.superstructure.transitions ?? []
+                                                  ).map((x) =>
+                                                    x.id === tr.id
+                                                      ? { ...x, fromState: e.target.value }
+                                                      : x,
+                                                  ),
+                                                },
+                                              }))
+                                            }
+                                            className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 font-mono text-[10px] text-slate-200"
+                                          >
+                                            {project.superstructure.states.map((s) => (
+                                              <option key={s} value={s}>
+                                                {s}
+                                              </option>
+                                            ))}
+                                          </select>
+                                          <select
+                                            value={tr.toState}
+                                            onChange={(e) =>
+                                              updateProject((prev) => ({
+                                                ...prev,
+                                                superstructure: {
+                                                  ...prev.superstructure,
+                                                  transitions: (
+                                                    prev.superstructure.transitions ?? []
+                                                  ).map((x) =>
+                                                    x.id === tr.id
+                                                      ? { ...x, toState: e.target.value }
+                                                      : x,
+                                                  ),
+                                                },
+                                              }))
+                                            }
+                                            className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 font-mono text-[10px] text-cyan-200"
+                                          >
+                                            {project.superstructure.states.map((s) => (
+                                              <option key={s} value={s}>
+                                                → {s}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </div>
+                                      </div>
+                                    ))}
+
+                                    {directEffects.map((eff) => {
+                                      const effSensorKey = eff.sensorCondition
+                                        ? `${eff.sensorCondition.sensorOwnerId}:${eff.sensorCondition.sensorId}`
+                                        : "";
+                                      return (
+                                        <div
+                                          key={eff.id}
+                                          className="rounded border border-emerald-500/35 bg-[#0b111c] p-2 space-y-1.5 text-[11px]"
+                                        >
+                                          <div className="flex items-center justify-between gap-1.5">
+                                            <span className="font-mono text-[10px] font-semibold text-emerald-300">
+                                              {eff.kind === "subsystemRequest"
+                                                ? "Subsistema Direto"
+                                                : eff.kind === "leds"
+                                                  ? "LEDs"
+                                                  : eff.kind === "rumble"
+                                                    ? "Vibração Controle"
+                                                    : "Log / Alerta"}
+                                            </span>
+                                            <Button
+                                              size="icon"
+                                              variant="ghost"
+                                              className="h-5 w-5"
+                                              onClick={() => removeDirectEffect(eff.id)}
+                                            >
+                                              <Trash2 className="h-3 w-3 text-rose-400" />
+                                            </Button>
+                                          </div>
+
+                                          <div className="grid grid-cols-3 gap-1 text-[10px]">
+                                            <select
+                                              value={eff.when}
+                                              onChange={(e) =>
+                                                updateDirectEffect(eff.id, (prev) => ({
+                                                  ...prev,
+                                                  when: e.target.value as
+                                                    | "enteredZone"
+                                                    | "inZone"
+                                                    | "leftZone",
+                                                }))
+                                              }
+                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-white"
+                                            >
+                                              <option value="enteredZone">Ao entrar</option>
+                                              <option value="inZone">Enquanto dentro</option>
+                                              <option value="leftZone">Ao sair</option>
+                                            </select>
+                                            <select
+                                              value={eff.modeFilter ?? "any"}
+                                              onChange={(e) =>
+                                                updateDirectEffect(eff.id, (prev) => ({
+                                                  ...prev,
+                                                  modeFilter: e.target.value as
+                                                    | "any"
+                                                    | "teleop"
+                                                    | "auto",
+                                                }))
+                                              }
+                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-slate-300"
+                                            >
+                                              <option value="any">Modo: Tudo</option>
+                                              <option value="teleop">Teleop</option>
+                                              <option value="auto">Auto</option>
+                                            </select>
+                                            <select
+                                              value={eff.allianceFilter ?? "any"}
+                                              onChange={(e) =>
+                                                updateDirectEffect(eff.id, (prev) => ({
+                                                  ...prev,
+                                                  allianceFilter: e.target.value as
+                                                    | "any"
+                                                    | "Blue"
+                                                    | "Red",
+                                                }))
+                                              }
+                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-slate-300"
+                                            >
+                                              <option value="any">Aliança: Ambas</option>
+                                              <option value="Blue">Azul</option>
+                                              <option value="Red">Vermelha</option>
+                                            </select>
+                                          </div>
+
+                                          {eff.kind === "subsystemRequest" && (
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                              <select
+                                                value={eff.subsystemId}
+                                                onChange={(e) => {
+                                                  const targetSub = motorSubs.find(
+                                                    (s) => s.id === e.target.value,
+                                                  );
+                                                  updateDirectEffect(eff.id, (prev) =>
+                                                    prev.kind === "subsystemRequest"
+                                                      ? {
+                                                          ...prev,
+                                                          subsystemId: e.target.value,
+                                                          request:
+                                                            targetSub?.fsm.requests[0] ??
+                                                            prev.request,
+                                                        }
+                                                      : prev,
+                                                  );
+                                                }}
+                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-[11px] text-white"
+                                              >
+                                                {motorSubs.map((s) => (
+                                                  <option key={s.id} value={s.id}>
+                                                    {s.name}
+                                                  </option>
+                                                ))}
+                                              </select>
+                                              <select
+                                                value={eff.request}
+                                                onChange={(e) =>
+                                                  updateDirectEffect(eff.id, (prev) =>
+                                                    prev.kind === "subsystemRequest"
+                                                      ? { ...prev, request: e.target.value }
+                                                      : prev,
+                                                  )
+                                                }
+                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 font-mono text-[11px] text-emerald-200"
+                                              >
+                                                {(
+                                                  motorSubs.find((s) => s.id === eff.subsystemId)
+                                                    ?.fsm.requests ?? [eff.request]
+                                                ).map((r) => (
+                                                  <option key={r} value={r}>
+                                                    {r}
+                                                  </option>
+                                                ))}
+                                              </select>
+                                            </div>
+                                          )}
+
+                                          {eff.kind === "leds" && (
+                                            <div className="flex items-center gap-1.5">
+                                              <select
+                                                value={eff.ledSubsystemId}
+                                                onChange={(e) =>
+                                                  updateDirectEffect(eff.id, (prev) =>
+                                                    prev.kind === "leds"
+                                                      ? { ...prev, ledSubsystemId: e.target.value }
+                                                      : prev,
+                                                  )
+                                                }
+                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-white flex-1"
+                                              >
+                                                {ledSubs.map((l) => (
+                                                  <option key={l.id} value={l.id}>
+                                                    {l.name}
+                                                  </option>
+                                                ))}
+                                              </select>
+                                              <select
+                                                value={eff.pattern}
+                                                onChange={(e) =>
+                                                  updateDirectEffect(eff.id, (prev) =>
+                                                    prev.kind === "leds"
+                                                      ? {
+                                                          ...prev,
+                                                          pattern: e.target.value as LedPattern,
+                                                        }
+                                                      : prev,
+                                                  )
+                                                }
+                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-slate-200"
+                                              >
+                                                <option value="solid">Sólido</option>
+                                                <option value="blink">Piscar</option>
+                                                <option value="breathe">Respirar</option>
+                                                <option value="rainbow">Arco-íris</option>
+                                                <option value="alliance">Aliança</option>
+                                              </select>
+                                              <input
+                                                type="color"
+                                                value={eff.colorHex}
+                                                onChange={(e) =>
+                                                  updateDirectEffect(eff.id, (prev) =>
+                                                    prev.kind === "leds"
+                                                      ? { ...prev, colorHex: e.target.value }
+                                                      : prev,
+                                                  )
+                                                }
+                                                className="h-6 w-8 rounded border border-[#22304a] bg-[#0b0f17] cursor-pointer"
+                                              />
+                                            </div>
+                                          )}
+
+                                          {eff.kind === "rumble" && (
+                                            <div className="grid grid-cols-2 gap-1.5">
+                                              <select
+                                                value={eff.controller}
+                                                onChange={(e) =>
+                                                  updateDirectEffect(eff.id, (prev) =>
+                                                    prev.kind === "rumble"
+                                                      ? {
+                                                          ...prev,
+                                                          controller: e.target.value as
+                                                            | "pilot"
+                                                            | "copilot"
+                                                            | "both",
+                                                        }
+                                                      : prev,
+                                                  )
+                                                }
+                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-white"
+                                              >
+                                                <option value="pilot">Piloto</option>
+                                                <option value="copilot">Operador</option>
+                                                <option value="both">Ambos</option>
+                                              </select>
+                                              <select
+                                                value={eff.pattern}
+                                                onChange={(e) =>
+                                                  updateDirectEffect(eff.id, (prev) =>
+                                                    prev.kind === "rumble"
+                                                      ? {
+                                                          ...prev,
+                                                          pattern: e.target.value as RumblePattern,
+                                                        }
+                                                      : prev,
+                                                  )
+                                                }
+                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-purple-200"
+                                              >
+                                                <option value="lightConfirm">Confirmação leve</option>
+                                                <option value="pulses">Pulsos</option>
+                                                <option value="continuous">Contínuo</option>
+                                                <option value="heavyWarning">Aviso forte</option>
+                                              </select>
+                                            </div>
+                                          )}
+
+                                          {eff.kind === "log" && (
+                                            <div className="space-y-1">
+                                              <Input
+                                                className="h-6 px-1.5 text-[10px]"
+                                                value={eff.message}
+                                                placeholder="Mensagem no log..."
+                                                onChange={(e) =>
+                                                  updateDirectEffect(eff.id, (prev) =>
+                                                    prev.kind === "log"
+                                                      ? { ...prev, message: e.target.value || "Zona" }
+                                                      : prev,
+                                                  )
+                                                }
+                                              />
+                                              <label className="flex items-center gap-1.5 text-[10px] text-slate-300 cursor-pointer">
+                                                <input
+                                                  type="checkbox"
+                                                  checked={eff.alertOnDriverStation}
+                                                  onChange={(e) =>
+                                                    updateDirectEffect(eff.id, (prev) =>
+                                                      prev.kind === "log"
+                                                        ? {
+                                                            ...prev,
+                                                            alertOnDriverStation: e.target.checked,
+                                                          }
+                                                        : prev,
+                                                    )
+                                                  }
+                                                />
+                                                Alertar no Driver Station
+                                              </label>
+                                            </div>
+                                          )}
+
+                                          {sensorOptions.length > 0 && (
+                                            <div className="flex items-center gap-1.5 text-[10px]">
+                                              <select
+                                                value={effSensorKey}
+                                                onChange={(e) => {
+                                                  const picked = sensorOptions.find(
+                                                    (o) => o.key === e.target.value,
+                                                  );
+                                                  updateDirectEffect(eff.id, (prev) => ({
+                                                    ...prev,
+                                                    sensorCondition: picked
+                                                      ? {
+                                                          sensorOwnerId: picked.ownerId,
+                                                          sensorId: picked.sensorId,
+                                                          negated:
+                                                            prev.sensorCondition?.negated ?? false,
+                                                        }
+                                                      : undefined,
+                                                  }));
+                                                }}
+                                                className="flex-1 h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-slate-300"
+                                              >
+                                                <option value="">Sem sensor E</option>
+                                                {sensorOptions.map((o) => (
+                                                  <option key={o.key} value={o.key}>
+                                                    E {o.label}
+                                                  </option>
+                                                ))}
+                                              </select>
+                                              {eff.sensorCondition && (
+                                                <label className="flex items-center gap-1 text-slate-300 shrink-0 cursor-pointer">
+                                                  <input
+                                                    type="checkbox"
+                                                    checked={Boolean(eff.sensorCondition.negated)}
+                                                    onChange={(e) =>
+                                                      updateDirectEffect(eff.id, (prev) =>
+                                                        prev.sensorCondition
+                                                          ? {
+                                                              ...prev,
+                                                              sensorCondition: {
+                                                                ...prev.sensorCondition,
+                                                                negated: e.target.checked,
+                                                              },
+                                                            }
+                                                          : prev,
+                                                      )
+                                                    }
+                                                  />
+                                                  Sem peça
+                                                </label>
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
 
                           {selectedZone.type === "forbidden" && (
                             <Field

@@ -14,7 +14,9 @@ import {
   Flag,
   FolderSearch,
   Grid3X3,
+  Layers,
   Link2,
+  Magnet,
   Pause,
   Play,
   Plus,
@@ -35,7 +37,18 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { useProject } from "@/context/project-context";
-import { clamp, getRebuilt2026Landmarks, round2 } from "@/lib/arena/rebuilt-2026";
+import {
+  detectTrajectoryCollisions,
+  getFieldSnapEdges,
+  snapWaypointToFieldEdges,
+  type BumperMagnetSnapResult,
+} from "@/lib/arena/magnet";
+import {
+  clamp,
+  getActiveZoneShape,
+  getRebuilt2026Landmarks,
+  round2,
+} from "@/lib/arena/rebuilt-2026";
 import {
   appendWaypoint,
   buildRobotSimConfig,
@@ -49,6 +62,7 @@ import {
   removeWaypoint,
   reversePathDoc,
   samplePathAtRelativePos,
+  samplePathSuperRequestAtTime,
   sampleTrajectoryAtTime,
   simulateAutoRoutine,
   velocityToHeatColor,
@@ -68,6 +82,7 @@ import {
 } from "@/lib/local-folder";
 import {
   createDefaultAutonomousConfig,
+  isMotorSubsystem,
   type AutoNamedCommand,
   type AutonomousConfig,
   type AutoRoutine,
@@ -100,7 +115,8 @@ type DragHandle =
   | { kind: "pointTowardsStart"; id: string }
   | { kind: "pointTowardsEnd"; id: string }
   | { kind: "eventMarker"; id: string }
-  | { kind: "eventMarkerEnd"; id: string };
+  | { kind: "eventMarkerEnd"; id: string }
+  | { kind: "routineAimTarget" };
 
 function collectCommandsFromSteps(steps: AutoStep[] | undefined): string[] {
   if (!steps) return [];
@@ -179,10 +195,14 @@ export function AutonomousTab({
   const [showModules, setShowModules] = useState(true);
   const [showRadius, setShowRadius] = useState(false);
   const [showNavgridOverlay, setShowNavgridOverlay] = useState(false);
+  const [showZonesOverlay, setShowZonesOverlay] = useState(true);
   const [paintNavgridMode, setPaintNavgridMode] = useState<"block" | "clear">("block");
   const [paintingNavgrid, setPaintingNavgrid] = useState<"block" | "clear" | null>(null);
   const [snapEnabled, setSnapEnabled] = useState(true);
+  const [magnetSnapEnabled, setMagnetSnapEnabled] = useState(true);
+  const [activeMagnetSnap, setActiveMagnetSnap] = useState<BumperMagnetSnapResult | null>(null);
   const [addPointMode, setAddPointMode] = useState(false);
+  const [pickRoutineAimMode, setPickRoutineAimMode] = useState(false);
 
   // Path tree accordion state
   const [openWpTree, setOpenWpTree] = useState(true);
@@ -219,9 +239,33 @@ export function AutonomousTab({
     [isTutorialDemo, project],
   );
   const paths = useMemo(() => auto.paths ?? [], [auto.paths]);
+  const userZones = useMemo(() => project.zones ?? [], [project.zones]);
   const dtEnabled = Boolean(project.drivetrain?.enabled);
+  const isHolonomicDt = project.drivetrain?.type !== "differential";
   const superRequests = project.superstructure.requests;
   const landmarks = useMemo(() => getRebuilt2026Landmarks(fieldL, fieldW), [fieldL, fieldW]);
+  const fieldSnapEdges = useMemo(
+    () => getFieldSnapEdges(fieldL, fieldW, userZones),
+    [fieldL, fieldW, userZones],
+  );
+
+  const requestColorMap = useMemo(() => {
+    const palette = ["#34d399", "#38bdf8", "#c084fc", "#f472b6", "#fb923c", "#facc15"];
+    const motorSubs = project.subsystems.filter(isMotorSubsystem);
+    const bindingByReq = new Map(
+      project.superstructure.bindings.map((b) => [b.request, b.entryState]),
+    );
+    const out = new Map<string, string>();
+    for (const req of project.superstructure.requests) {
+      const entryState = bindingByReq.get(req);
+      const actions = entryState ? (project.superstructure.stateActions[entryState] ?? {}) : {};
+      const activeIdx = motorSubs.findIndex(
+        (sub) => actions[sub.id] && actions[sub.id] !== sub.fsm.initialRequest,
+      );
+      out.set(req, activeIdx >= 0 ? palette[activeIdx % palette.length] : "#facc15");
+    }
+    return out;
+  }, [project.subsystems, project.superstructure]);
 
   const activePath =
     paths.find((p) => p.id === selectedPathId) ?? paths[0] ?? null;
@@ -329,6 +373,27 @@ export function AutonomousTab({
   );
 
   const currentRobotState = view === "paths" ? sampledPathState : sampledAuto.state;
+  const activeSuperRequest = useMemo(() => {
+    if (view === "routines") return sampledAuto.activeRequest;
+    return samplePathSuperRequestAtTime(activePath, pathTrajectory, project, clampedSimTime);
+  }, [view, sampledAuto.activeRequest, activePath, pathTrajectory, project, clampedSimTime]);
+
+  const trajectoryCollisions = useMemo(() => {
+    if (view === "paths") {
+      return detectTrajectoryCollisions(
+        pathTrajectory?.states ?? [],
+        userZones,
+        fieldL,
+        fieldW,
+      );
+    }
+    if (view === "routines") {
+      const allStates = autoSimulation.segments.flatMap((s) => s.trajectory?.states ?? []);
+      return detectTrajectoryCollisions(allStates, userZones, fieldL, fieldW);
+    }
+    return [];
+  }, [view, pathTrajectory, autoSimulation.segments, userZones, fieldL, fieldW]);
+
   const activeMarkerCommand = useMemo(() => {
     if (view === "routines") return sampledAuto.activeCommand;
     if (!pathTrajectory || !sampledPathState) return null;
@@ -1004,6 +1069,30 @@ export function AutonomousTab({
       paintNavgridAtClient(e.clientX, e.clientY, effectiveMode);
       return;
     }
+    if (view === "routines" && pickRoutineAimMode && activeRoutine && isHolonomicDt) {
+      const p = toFieldPoint(e.clientX, e.clientY, true);
+      if (p) {
+        patchAuto((prev) => ({
+          ...prev,
+          routines: prev.routines.map((r) =>
+            r.id === activeRoutine.id
+              ? {
+                  ...r,
+                  aimTarget: {
+                    ...r.aimTarget,
+                    enabled: true,
+                    x: p.x,
+                    y: p.y,
+                    label: "Ponto no Campo",
+                  },
+                }
+              : r,
+          ),
+        }));
+      }
+      setPickRoutineAimMode(false);
+      return;
+    }
     if (view !== "paths" || !activePath) return;
     if (addPointMode || e.shiftKey) {
       const p = toFieldPoint(e.clientX, e.clientY, true);
@@ -1022,7 +1111,21 @@ export function AutonomousTab({
       paintNavgridAtClient(e.clientX, e.clientY, paintingNavgrid);
       return;
     }
-    if (!drag || view !== "paths" || !activePath) return;
+    if (!drag) return;
+    if (drag.kind === "routineAimTarget" && view === "routines" && activeRoutine && isHolonomicDt) {
+      const p = toFieldPoint(e.clientX, e.clientY, true);
+      if (!p) return;
+      patchAuto((prev) => ({
+        ...prev,
+        routines: prev.routines.map((r) =>
+          r.id === activeRoutine.id && r.aimTarget
+            ? { ...r, aimTarget: { ...r.aimTarget, x: p.x, y: p.y } }
+            : r,
+        ),
+      }));
+      return;
+    }
+    if (view !== "paths" || !activePath) return;
     const p = toFieldPoint(
       e.clientX,
       e.clientY,
@@ -1034,9 +1137,56 @@ export function AutonomousTab({
       snapEnabled ? Math.round(rawDeg / 5) * 5 : Math.round(rawDeg);
 
     if (drag.kind === "anchor") {
+      const isStartWp = drag.index === 0;
+      const isEndWp = drag.index === activePath.waypoints.length - 1;
+      const currentHeadingRad = activeSimConfig.holonomic
+        ? isStartWp
+          ? degToRad(activePath.idealStartingState?.rotation ?? 0)
+          : isEndWp
+            ? degToRad(activePath.goalEndState?.rotation ?? 0)
+            : samplePathAtRelativePos(activePath.waypoints, drag.index).headingRad
+        : samplePathAtRelativePos(activePath.waypoints, drag.index).headingRad;
+
+      const useMagnet = magnetSnapEnabled && !e.altKey;
+      const magnetRes = useMagnet
+        ? snapWaypointToFieldEdges({
+            anchor: p,
+            rotationRad: currentHeadingRad,
+            halfL: activeSimConfig.robotLength / 2,
+            halfW: activeSimConfig.robotWidth / 2,
+            edges: fieldSnapEdges,
+          })
+        : { snapped: false, anchor: p, rotationRad: currentHeadingRad, angleSnapped: false };
+
+      setActiveMagnetSnap(magnetRes.snapped ? magnetRes : null);
+      const nextPt = magnetRes.snapped ? magnetRes.anchor : p;
+      const nextRotDeg = Math.round(radToDeg(magnetRes.rotationRad));
+
       updateActivePath((prev) => ({
         ...prev,
-        waypoints: moveWaypointAnchor(prev.waypoints, drag.index, p, fieldL, fieldW),
+        waypoints: moveWaypointAnchor(prev.waypoints, drag.index, nextPt, fieldL, fieldW),
+        ...(magnetRes.snapped &&
+        magnetRes.angleSnapped &&
+        activeSimConfig.holonomic &&
+        isStartWp
+          ? {
+              idealStartingState: {
+                velocity: prev.idealStartingState?.velocity ?? 0,
+                rotation: nextRotDeg,
+              },
+            }
+          : {}),
+        ...(magnetRes.snapped &&
+        magnetRes.angleSnapped &&
+        activeSimConfig.holonomic &&
+        isEndWp
+          ? {
+              goalEndState: {
+                velocity: prev.goalEndState?.velocity ?? 0,
+                rotation: nextRotDeg,
+              },
+            }
+          : {}),
       }));
     } else if (drag.kind === "prevControl" || drag.kind === "nextControl") {
       const side = drag.kind === "prevControl" ? "prev" : "next";
@@ -1157,6 +1307,7 @@ export function AutonomousTab({
 
   const handleSvgMouseUp = () => {
     if (drag) setDrag(null);
+    if (activeMagnetSnap) setActiveMagnetSnap(null);
     if (paintingNavgrid) setPaintingNavgrid(null);
   };
 
@@ -1189,18 +1340,24 @@ export function AutonomousTab({
         currentRobotState.waypointRelativePos <= hi + 0.02
       );
     });
-    const activeAimPt = activeAimZone ? dispPt(activeAimZone.fieldPosition) : null;
+    const routineAimPt =
+      view === "routines" && sampledAuto.aimTargetPoint
+        ? dispPt(sampledAuto.aimTargetPoint)
+        : null;
+    const activeAimPt = routineAimPt ?? (activeAimZone ? dispPt(activeAimZone.fieldPosition) : null);
+    const frontX = posePt.x + halfL * Math.cos(poseThetaRad);
+    const frontY = posePt.y + halfL * Math.sin(poseThetaRad);
 
     return (
       <g className="pointer-events-none">
         {activeAimPt && (
           <line
-            x1={posePt.x}
-            y1={fieldW - posePt.y}
+            x1={routineAimPt ? frontX : posePt.x}
+            y1={fieldW - (routineAimPt ? frontY : posePt.y)}
             x2={activeAimPt.x}
             y2={fieldW - activeAimPt.y}
             stroke="#22d3ee"
-            strokeOpacity={0.75}
+            strokeOpacity={0.8}
             strokeWidth={0.045}
             strokeDasharray="0.16 0.09"
           />
@@ -1650,20 +1807,49 @@ export function AutonomousTab({
                     >
                       NavGrid
                     </button>
+                    {userZones.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowZonesOverlay((v) => !v)}
+                        className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
+                          showZonesOverlay
+                            ? "bg-sky-600/25 text-sky-200 border-sky-500/50"
+                            : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                        }`}
+                      >
+                        <Layers className="h-3 w-3" />
+                        Zonas
+                      </button>
+                    )}
                   </>
                 )}
                 {view === "paths" && (
-                  <button
-                    type="button"
-                    onClick={() => setSnapEnabled((v) => !v)}
-                    className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
-                      snapEnabled
-                        ? "bg-[#142c4f]/80 text-[#93c5fd] border-[#3b6bb5]/60"
-                        : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
-                    }`}
-                  >
-                    {snapEnabled ? "Snap 5cm" : "Livre"}
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setSnapEnabled((v) => !v)}
+                      className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
+                        snapEnabled
+                          ? "bg-[#142c4f]/80 text-[#93c5fd] border-[#3b6bb5]/60"
+                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                      }`}
+                    >
+                      {snapEnabled ? "Snap 5cm" : "Livre"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMagnetSnapEnabled((v) => !v)}
+                      title="Encosta a borda do robô a 2 cm de paredes, elementos ou zonas de ímã (segure Alt para soltar)"
+                      className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
+                        magnetSnapEnabled
+                          ? "bg-yellow-500/20 text-yellow-200 border-yellow-400/60"
+                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                      }`}
+                    >
+                      <Magnet className="h-3 w-3" />
+                      Ímã
+                    </button>
+                  </>
                 )}
                 <div className="flex items-center rounded-md border border-[#22304a] bg-[#0b0f17] p-0.5 text-[11px] ml-1">
                   <button
@@ -1690,14 +1876,30 @@ export function AutonomousTab({
 
             {/* Interactive SVG Field Stage */}
             <div className="relative bg-[#070b12] px-3 py-2.5">
-              {view === "routines" && autoSimulation.breaks.length > 0 && (
-                <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 rounded-lg border border-amber-500/60 bg-amber-950/90 px-3 py-1.5 text-[11px] text-amber-100 shadow-lg backdrop-blur-sm">
-                  <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                  <span>
-                    Salto de {autoSimulation.breaks[0].gapMeters.toFixed(2)} m entre{" "}
-                    <strong className="font-mono">{autoSimulation.breaks[0].fromPathName}</strong> e{" "}
-                    <strong className="font-mono">{autoSimulation.breaks[0].toPathName}</strong>
-                  </span>
+              {(trajectoryCollisions.length > 0 ||
+                (view === "routines" && autoSimulation.breaks.length > 0)) && (
+                <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-10 flex flex-wrap items-center justify-center gap-2">
+                  {view === "routines" && autoSimulation.breaks.length > 0 && (
+                    <div className="flex items-center gap-2 rounded-lg border border-amber-500/60 bg-amber-950/90 px-3 py-1.5 text-[11px] text-amber-100 shadow-lg backdrop-blur-sm">
+                      <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <span>
+                        Salto de {autoSimulation.breaks[0].gapMeters.toFixed(2)} m entre{" "}
+                        <strong className="font-mono">{autoSimulation.breaks[0].fromPathName}</strong> e{" "}
+                        <strong className="font-mono">{autoSimulation.breaks[0].toPathName}</strong>
+                      </span>
+                    </div>
+                  )}
+                  {trajectoryCollisions.length > 0 && (
+                    <div className="flex items-center gap-2 rounded-lg border border-rose-500/60 bg-rose-950/90 px-3 py-1.5 text-[11px] text-rose-100 shadow-lg backdrop-blur-sm">
+                      <AlertTriangle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+                      <span>
+                        Rota cruza:{" "}
+                        <strong className="font-mono">
+                          {trajectoryCollisions.map((c) => c.label).join(", ")}
+                        </strong>
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1709,10 +1911,82 @@ export function AutonomousTab({
                 onMouseUp={handleSvgMouseUp}
                 onMouseLeave={handleSvgMouseUp}
                 className={`w-full h-auto block select-none ${
-                  view === "navgrid" || addPointMode ? "cursor-crosshair" : "cursor-default"
+                  view === "navgrid" || addPointMode || pickRoutineAimMode
+                    ? "cursor-crosshair"
+                    : "cursor-default"
                 }`}
               >
                 <RebuiltFieldBackdrop fieldL={fieldL} fieldW={fieldW} showRebuilt showGrid idPrefix="pp" />
+
+                {/* ---------- ARENA ZONES OVERLAY (SHARED LAYER) ---------- */}
+                {showZonesOverlay && userZones.length > 0 && (
+                  <g className="pointer-events-none">
+                    {userZones.map((z) => {
+                      const shape = getActiveZoneShape(z, simAlliance, fieldL, fieldW);
+                      const color =
+                        z.colorHex ??
+                        (z.type === "forbidden"
+                          ? "#f43f5e"
+                          : z.type === "magnet"
+                            ? "#c084fc"
+                            : z.type === "speedLimit"
+                              ? "#facc15"
+                              : z.type === "suction"
+                                ? "#34d399"
+                                : z.type === "repulsion"
+                                  ? "#fb923c"
+                                  : "#38bdf8");
+                      if (shape.kind === "rectangle") {
+                        const minX = Math.min(shape.x1, shape.x2);
+                        const maxY = Math.max(shape.y1, shape.y2);
+                        return (
+                          <rect
+                            key={`ppz-${z.id}`}
+                            x={minX}
+                            y={fieldW - maxY}
+                            width={Math.abs(shape.x2 - shape.x1)}
+                            height={Math.abs(shape.y2 - shape.y1)}
+                            rx={0.06}
+                            fill={color}
+                            fillOpacity={0.14}
+                            stroke={color}
+                            strokeOpacity={0.65}
+                            strokeWidth={0.035}
+                            strokeDasharray="0.16 0.1"
+                          />
+                        );
+                      }
+                      if (shape.kind === "circle") {
+                        return (
+                          <circle
+                            key={`ppz-${z.id}`}
+                            cx={shape.cx}
+                            cy={fieldW - shape.cy}
+                            r={shape.radius}
+                            fill={color}
+                            fillOpacity={0.14}
+                            stroke={color}
+                            strokeOpacity={0.65}
+                            strokeWidth={0.035}
+                            strokeDasharray="0.16 0.1"
+                          />
+                        );
+                      }
+                      return (
+                        <polygon
+                          key={`ppz-${z.id}`}
+                          points={shape.vertices.map((v) => `${v.x},${fieldW - v.y}`).join(" ")}
+                          fill={color}
+                          fillOpacity={0.14}
+                          stroke={color}
+                          strokeOpacity={0.65}
+                          strokeWidth={0.035}
+                          strokeDasharray="0.16 0.1"
+                        />
+                      );
+                    })}
+                  </g>
+                )}
 
                 {/* ---------- PATHPLANNER AD* NAVGRID LAYER (0.2m CELLS) ---------- */}
                 {(view === "navgrid" || showNavgridOverlay) && (
@@ -2187,10 +2461,13 @@ export function AutonomousTab({
                         : "";
                       const isSel = em.id === selectedMarkerId;
                       const linkedReq = em.request ?? mappedByName.get(em.commandName)?.request;
-                      const pillLabel = `⚡ ${em.commandName}${
-                        linkedReq && linkedReq !== em.commandName ? ` · ${linkedReq}` : ""
+                      const reqColor = linkedReq
+                        ? (requestColorMap.get(linkedReq) ?? "#34d399")
+                        : "#eab308";
+                      const pillLabel = `⚡ ${linkedReq ?? em.commandName}${
+                        linkedReq && em.commandName !== linkedReq ? ` (${em.commandName})` : ""
                       }`;
-                      const pillW = clamp(pillLabel.length * 0.095 + 0.34, 1.3, 3.4);
+                      const pillW = clamp(pillLabel.length * 0.095 + 0.34, 1.3, 3.6);
                       const labelRowOffset = (emIdx % 2) * 0.36;
                       return (
                         <g key={em.id}>
@@ -2198,8 +2475,8 @@ export function AutonomousTab({
                             <polyline
                               points={zoneSpanPts}
                               fill="none"
-                              stroke="#facc15"
-                              strokeOpacity={isSel ? 0.78 : 0.45}
+                              stroke={reqColor}
+                              strokeOpacity={isSel ? 0.85 : 0.5}
                               strokeWidth={0.11}
                               strokeLinecap="round"
                               className="pointer-events-none"
@@ -2216,7 +2493,7 @@ export function AutonomousTab({
                           >
                             <polygon
                               points={`${dPos.x},${fieldW - dPos.y - 0.19} ${dPos.x + 0.19},${fieldW - dPos.y} ${dPos.x},${fieldW - dPos.y + 0.19} ${dPos.x - 0.19},${fieldW - dPos.y}`}
-                              fill={isSel ? "#f59e0b" : "#facc15"}
+                              fill={isSel ? "#f59e0b" : reqColor}
                               stroke="#0b0f17"
                               strokeWidth={0.045}
                             />
@@ -2228,15 +2505,15 @@ export function AutonomousTab({
                               rx={0.06}
                               fill="#0c1526"
                               fillOpacity={0.92}
-                              stroke={isSel ? "#f59e0b" : linkedReq ? "#34d399" : "#eab308"}
-                              strokeWidth={0.028}
+                              stroke={isSel ? "#f59e0b" : reqColor}
+                              strokeWidth={0.03}
                             />
                             <text
                               x={clamp(dPos.x, pillW / 2 + 0.05, fieldL - pillW / 2 - 0.05)}
                               y={Math.max(0.2, fieldW - dPos.y - 0.41 - labelRowOffset)}
                               textAnchor="middle"
                               dominantBaseline="central"
-                              fill={linkedReq ? "#fde68a" : "#fef08a"}
+                              fill="#f8fafc"
                               fontSize={0.15}
                               fontFamily="monospace"
                               fontWeight={700}
@@ -2471,8 +2748,126 @@ export function AutonomousTab({
                         />
                       );
                     })}
+
+                    {/* Routine Whole-Auto Aim Target Crosshair */}
+                    {isHolonomicDt &&
+                      activeRoutine?.aimTarget?.enabled &&
+                      (() => {
+                        const tPt = dispPt({
+                          x: activeRoutine.aimTarget.x,
+                          y: activeRoutine.aimTarget.y,
+                        });
+                        return (
+                          <g
+                            className="cursor-move"
+                            onMouseDown={(e) => {
+                              e.stopPropagation();
+                              setDrag({ kind: "routineAimTarget" });
+                            }}
+                          >
+                            <circle
+                              cx={tPt.x}
+                              cy={fieldW - tPt.y}
+                              r={0.32}
+                              fill="#083344"
+                              fillOpacity={0.8}
+                              stroke="#22d3ee"
+                              strokeWidth={0.05}
+                            />
+                            <line
+                              x1={tPt.x - 0.4}
+                              y1={fieldW - tPt.y}
+                              x2={tPt.x + 0.4}
+                              y2={fieldW - tPt.y}
+                              stroke="#67e8f9"
+                              strokeWidth={0.035}
+                            />
+                            <line
+                              x1={tPt.x}
+                              y1={fieldW - tPt.y - 0.4}
+                              x2={tPt.x}
+                              y2={fieldW - tPt.y + 0.4}
+                              stroke="#67e8f9"
+                              strokeWidth={0.035}
+                            />
+                            <text
+                              x={tPt.x}
+                              y={Math.max(0.25, fieldW - tPt.y - 0.48)}
+                              textAnchor="middle"
+                              fill="#a5f3fc"
+                              fontSize={0.17}
+                              fontFamily="monospace"
+                              fontWeight={700}
+                            >
+                              🎯 {activeRoutine.aimTarget.label ?? "Alvo Auto"}
+                            </text>
+                          </g>
+                        );
+                      })()}
                   </g>
                 )}
+
+                {/* Bumper Magnet Snap Highlight (Yellow Side + Target Edge) */}
+                {view === "paths" &&
+                  activeMagnetSnap?.snapped &&
+                  activeMagnetSnap.bumperSegment &&
+                  activeMagnetSnap.edgeSegment &&
+                  (() => {
+                    const b1 = dispPt(activeMagnetSnap.bumperSegment[0]);
+                    const b2 = dispPt(activeMagnetSnap.bumperSegment[1]);
+                    const e1 = dispPt(activeMagnetSnap.edgeSegment[0]);
+                    const e2 = dispPt(activeMagnetSnap.edgeSegment[1]);
+                    const mx = (b1.x + b2.x) / 2;
+                    const my = fieldW - (b1.y + b2.y) / 2;
+                    return (
+                      <g className="pointer-events-none">
+                        <line
+                          x1={e1.x}
+                          y1={fieldW - e1.y}
+                          x2={e2.x}
+                          y2={fieldW - e2.y}
+                          stroke="#facc15"
+                          strokeWidth={0.08}
+                          strokeLinecap="round"
+                          strokeOpacity={0.95}
+                        />
+                        <line
+                          x1={b1.x}
+                          y1={fieldW - b1.y}
+                          x2={b2.x}
+                          y2={fieldW - b2.y}
+                          stroke="#fde047"
+                          strokeWidth={0.11}
+                          strokeLinecap="round"
+                        />
+                        <circle cx={b1.x} cy={fieldW - b1.y} r={0.08} fill="#facc15" />
+                        <circle cx={b2.x} cy={fieldW - b2.y} r={0.08} fill="#facc15" />
+                        <rect
+                          x={clamp(mx - 0.9, 0.05, fieldL - 1.85)}
+                          y={Math.max(0.05, my - 0.5)}
+                          width={1.8}
+                          height={0.3}
+                          rx={0.06}
+                          fill="#422006"
+                          fillOpacity={0.92}
+                          stroke="#facc15"
+                          strokeWidth={0.025}
+                        />
+                        <text
+                          x={clamp(mx, 0.95, fieldL - 0.95)}
+                          y={Math.max(0.2, my - 0.35)}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fill="#fef08a"
+                          fontSize={0.145}
+                          fontFamily="monospace"
+                          fontWeight={700}
+                        >
+                          Ímã 2cm · {activeMagnetSnap.targetLabel ?? "Borda"}
+                        </text>
+                      </g>
+                    );
+                  })()}
 
                 {/* Animated FRC Robot Silhouette */}
                 {view !== "navgrid" && renderAnimatedRobot()}
@@ -2610,7 +3005,7 @@ export function AutonomousTab({
                   {currentRobotState
                     ? `Pose (${currentRobotState.x.toFixed(2)}m, ${currentRobotState.y.toFixed(2)}m, ${Math.round(
                         radToDeg(currentRobotState.rotationRad),
-                      )}°) · ${currentRobotState.velMps.toFixed(2)} m/s${
+                      )}°) · ${currentRobotState.velMps.toFixed(2)} m/s · Estado: ${activeSuperRequest}${
                         pathTrajectory && view === "paths"
                           ? ` · ${pathTrajectory.totalDistanceM.toFixed(2)} m`
                           : ""
@@ -3277,29 +3672,27 @@ export function AutonomousTab({
                         className="h-6 px-2 text-[10px]"
                         onClick={() => {
                           const defaultReq = superRequests[0];
-                          const firstMapped = auto.namedCommands[0];
-                          const defaultCmd = firstMapped?.name ?? defaultReq ?? "IntakeOn";
-                          const resolvedReq = firstMapped?.request ?? defaultReq;
+                          const defaultCmd = defaultReq ?? "IntakeOn";
                           const id = `em-${Date.now().toString(36)}`;
                           const newMarker: PathEventMarker = {
                             id,
                             name: defaultCmd,
                             commandName: defaultCmd,
                             waypointRelativePos: round2((activePath.waypoints.length - 1) * 0.5),
-                            ...(resolvedReq
-                              ? { request: resolvedReq, waitForGoal: false, timeoutSec: 2.5 }
+                            ...(defaultReq
+                              ? { request: defaultReq, waitForGoal: false, timeoutSec: 2.5 }
                               : {}),
                           };
                           updateActivePathAndCommands((p, cmds) => {
                             const hasCmd = cmds.some((c) => c.name.trim() === defaultCmd);
                             const nextCmds =
-                              !hasCmd && resolvedReq
+                              !hasCmd && defaultReq
                                 ? [
                                     ...cmds,
                                     {
                                       id: `nc-${Date.now().toString(36)}`,
                                       name: defaultCmd,
-                                      request: resolvedReq,
+                                      request: defaultReq,
                                       waitForGoal: false,
                                       timeoutSec: 2.5,
                                     },
@@ -3321,8 +3714,7 @@ export function AutonomousTab({
                   >
                     {activePath.eventMarkers.length === 0 ? (
                       <p className="text-[11px] text-slate-400">
-                        Dispare <span className="font-mono">RobotRequest</span> da SuperStructure ou{" "}
-                        <span className="font-mono">NamedCommand</span> em pontos ou trechos da curva.
+                        Dispare <span className="font-mono">RobotRequest</span> da SuperStructure em pontos ou trechos da curva.
                       </p>
                     ) : (
                       <div className="space-y-2">
@@ -3331,6 +3723,10 @@ export function AutonomousTab({
                           const hasZoneEnd = typeof em.endWaypointRelativePos === "number";
                           const linkedCmd = mappedByName.get(em.commandName.trim());
                           const effectiveReq = em.request ?? linkedCmd?.request ?? "";
+                          const timing = pathTrajectory?.markerEvents.find((ev) => ev.id === em.id);
+                          const reqColor = effectiveReq
+                            ? (requestColorMap.get(effectiveReq) ?? "#facc15")
+                            : "#eab308";
 
                           const syncMarkerAndCommand = (
                             markerPatch: Partial<PathEventMarker>,
@@ -3400,13 +3796,25 @@ export function AutonomousTab({
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="font-mono text-[11px] font-semibold text-yellow-200 flex items-center gap-1">
-                                  <Zap className="h-3 w-3 text-yellow-400" />
-                                  {hasZoneEnd
-                                    ? `Trecho ${em.waypointRelativePos.toFixed(2)} → ${em.endWaypointRelativePos!.toFixed(2)}`
-                                    : `Pos ${em.waypointRelativePos.toFixed(2)}`}
+                                <span className="font-mono text-[11px] font-semibold text-yellow-200 flex items-center gap-1.5 min-w-0">
+                                  <span
+                                    className="h-2.5 w-2.5 rounded-full shrink-0"
+                                    style={{ backgroundColor: reqColor }}
+                                  />
+                                  <span className="truncate">
+                                    {hasZoneEnd
+                                      ? `Trecho ${em.waypointRelativePos.toFixed(2)} → ${em.endWaypointRelativePos!.toFixed(2)}`
+                                      : `Pos ${em.waypointRelativePos.toFixed(2)}`}
+                                    {timing
+                                      ? ` · ${timing.timeSec.toFixed(2)}s${
+                                          timing.endTimeSec !== undefined
+                                            ? `→${timing.endTimeSec.toFixed(2)}s`
+                                            : ""
+                                        }`
+                                      : ""}
+                                  </span>
                                 </span>
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-2 shrink-0">
                                   <label
                                     className="flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer"
                                     onClick={(e) => e.stopPropagation()}
@@ -3414,21 +3822,30 @@ export function AutonomousTab({
                                     <input
                                       type="checkbox"
                                       checked={hasZoneEnd}
-                                      onChange={(e) =>
-                                        updateActivePath((p) => ({
-                                          ...p,
-                                          eventMarkers: p.eventMarkers.map((x) =>
-                                            x.id === em.id
-                                              ? {
-                                                  ...x,
-                                                  endWaypointRelativePos: e.target.checked
-                                                    ? round2(Math.min(maxSpline, em.waypointRelativePos + 0.35))
-                                                    : null,
-                                                }
-                                              : x,
-                                          ),
-                                        }))
-                                      }
+                                      onChange={(e) => {
+                                        const isZoned = e.target.checked;
+                                        const autoBase = effectiveReq || em.commandName.trim();
+                                        const nextCmd =
+                                          effectiveReq &&
+                                          (em.commandName === effectiveReq ||
+                                            em.commandName === `${effectiveReq}_ZONE`)
+                                            ? isZoned
+                                              ? `${effectiveReq}_ZONE`
+                                              : effectiveReq
+                                            : autoBase;
+                                        syncMarkerAndCommand(
+                                          {
+                                            endWaypointRelativePos: isZoned
+                                              ? round2(Math.min(maxSpline, em.waypointRelativePos + 0.35))
+                                              : null,
+                                            commandName: nextCmd,
+                                            name: nextCmd,
+                                            ...(isZoned ? { waitForGoal: false } : {}),
+                                          },
+                                          effectiveReq,
+                                          isZoned ? { waitForGoal: false } : undefined,
+                                        );
+                                      }}
                                     />
                                     Trecho
                                   </label>
@@ -3503,7 +3920,7 @@ export function AutonomousTab({
                               <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
                                 <div className="flex items-center gap-1.5">
                                   <span className="text-[10px] font-mono text-emerald-300 shrink-0">
-                                    Request
+                                    Pedir ação
                                   </span>
                                   <select
                                     value={effectiveReq}
@@ -3518,11 +3935,19 @@ export function AutonomousTab({
                                         }));
                                         return;
                                       }
+                                      const prevAutoName = effectiveReq
+                                        ? hasZoneEnd
+                                          ? `${effectiveReq}_ZONE`
+                                          : effectiveReq
+                                        : "";
                                       const shouldRename =
                                         !em.commandName.trim() ||
+                                        em.commandName === prevAutoName ||
                                         em.commandName === effectiveReq ||
-                                        superRequests.includes(em.commandName);
-                                      const nextName = shouldRename ? req : em.commandName;
+                                        superRequests.includes(em.commandName) ||
+                                        em.commandName.endsWith("_ZONE");
+                                      const derivedName = hasZoneEnd ? `${req}_ZONE` : req;
+                                      const nextName = shouldRename ? derivedName : em.commandName;
                                       syncMarkerAndCommand(
                                         {
                                           request: req,
@@ -3537,68 +3962,32 @@ export function AutonomousTab({
                                     <option value="">(Manual / NamedCommand)</option>
                                     {superRequests.map((req) => (
                                       <option key={req} value={req}>
-                                        RobotRequest.{req}
+                                        {req}
                                       </option>
                                     ))}
                                   </select>
                                 </div>
 
-                                <div className="flex items-center gap-1.5">
-                                  <Input
-                                    className="h-6 px-2 text-[11px] font-mono flex-1"
-                                    value={em.commandName}
-                                    placeholder="NamedCommand"
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      syncMarkerAndCommand({ commandName: val, name: val });
-                                    }}
-                                  />
-                                  {auto.namedCommands.length > 0 && (
-                                    <select
-                                      value={em.commandName}
-                                      onChange={(e) => {
-                                        const val = e.target.value;
-                                        const match = auto.namedCommands.find((c) => c.name === val);
-                                        updateActivePath((p) => ({
-                                          ...p,
-                                          eventMarkers: p.eventMarkers.map((x) =>
-                                            x.id === em.id
-                                              ? {
-                                                  ...x,
-                                                  commandName: val,
-                                                  name: val,
-                                                  ...(match
-                                                    ? {
-                                                        request: match.request,
-                                                        waitForGoal: match.waitForGoal,
-                                                        timeoutSec: match.timeoutSec,
-                                                      }
-                                                    : {}),
-                                                }
-                                              : x,
-                                          ),
-                                        }));
-                                      }}
-                                      className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-[10px] font-mono text-slate-200 max-w-[120px]"
-                                    >
-                                      {!auto.namedCommands.some((c) => c.name === em.commandName) && (
-                                        <option value={em.commandName}>{em.commandName}</option>
-                                      )}
-                                      {auto.namedCommands.map((c) => (
-                                        <option key={c.id} value={c.name}>
-                                          {c.name}
-                                        </option>
-                                      ))}
-                                    </select>
-                                  )}
-                                </div>
-
                                 {effectiveReq && (
                                   <div className="flex items-center justify-between gap-2 text-[10px] text-slate-300 pt-0.5">
-                                    <label className="flex items-center gap-1.5 cursor-pointer">
+                                    <label
+                                      className={`flex items-center gap-1.5 ${
+                                        hasZoneEnd ? "opacity-50 cursor-not-allowed" : "cursor-pointer"
+                                      }`}
+                                      title={
+                                        hasZoneEnd
+                                          ? "Em marcadores de trecho o PathPlanner cancela o comando ao sair da faixa"
+                                          : "Esperar subsistemas chegarem ao alvo antes de seguir"
+                                      }
+                                    >
                                       <input
                                         type="checkbox"
-                                        checked={em.waitForGoal ?? linkedCmd?.waitForGoal ?? false}
+                                        disabled={hasZoneEnd}
+                                        checked={
+                                          hasZoneEnd
+                                            ? false
+                                            : (em.waitForGoal ?? linkedCmd?.waitForGoal ?? false)
+                                        }
                                         onChange={(e) =>
                                           syncMarkerAndCommand(
                                             { waitForGoal: e.target.checked },
@@ -3607,29 +3996,88 @@ export function AutonomousTab({
                                           )
                                         }
                                       />
-                                      Esperar atGoal
+                                      {hasZoneEnd ? "Retorna ao sair do trecho" : "Esperar atGoal"}
                                     </label>
-                                    <div className="flex items-center gap-1 font-mono">
-                                      <span className="text-slate-400">Max (s)</span>
-                                      <Input
-                                        type="number"
-                                        step="0.5"
-                                        min={0.2}
-                                        max={15}
-                                        className="h-5 w-14 px-1 text-[10px] font-mono"
-                                        value={em.timeoutSec ?? linkedCmd?.timeoutSec ?? 2.5}
-                                        onChange={(e) => {
-                                          const t = clamp(Number(e.target.value) || 0.2, 0.2, 15);
-                                          syncMarkerAndCommand(
-                                            { timeoutSec: t },
-                                            effectiveReq,
-                                            { timeoutSec: t },
-                                          );
-                                        }}
-                                      />
-                                    </div>
+                                    {!hasZoneEnd && (
+                                      <div className="flex items-center gap-1 font-mono">
+                                        <span className="text-slate-400">Max (s)</span>
+                                        <Input
+                                          type="number"
+                                          step="0.5"
+                                          min={0.2}
+                                          max={15}
+                                          className="h-5 w-14 px-1 text-[10px] font-mono"
+                                          value={em.timeoutSec ?? linkedCmd?.timeoutSec ?? 2.5}
+                                          onChange={(e) => {
+                                            const t = clamp(Number(e.target.value) || 0.2, 0.2, 15);
+                                            syncMarkerAndCommand(
+                                              { timeoutSec: t },
+                                              effectiveReq,
+                                              { timeoutSec: t },
+                                            );
+                                          }}
+                                        />
+                                      </div>
+                                    )}
                                   </div>
                                 )}
+
+                                <details open={!effectiveReq} className="pt-0.5">
+                                  <summary className="text-[10px] font-mono text-slate-400 cursor-pointer hover:text-slate-200">
+                                    Avançado · Comando: {em.commandName || "(vazio)"}
+                                  </summary>
+                                  <div className="flex items-center gap-1.5 mt-1.5">
+                                    <Input
+                                      className="h-6 px-2 text-[11px] font-mono flex-1"
+                                      value={em.commandName}
+                                      placeholder="NamedCommand"
+                                      onChange={(e) => {
+                                        const val = e.target.value;
+                                        syncMarkerAndCommand({ commandName: val, name: val });
+                                      }}
+                                    />
+                                    {auto.namedCommands.length > 0 && (
+                                      <select
+                                        value={em.commandName}
+                                        onChange={(e) => {
+                                          const val = e.target.value;
+                                          const match = auto.namedCommands.find((c) => c.name === val);
+                                          updateActivePath((p) => ({
+                                            ...p,
+                                            eventMarkers: p.eventMarkers.map((x) =>
+                                              x.id === em.id
+                                                ? {
+                                                    ...x,
+                                                    commandName: val,
+                                                    name: val,
+                                                    ...(match
+                                                      ? {
+                                                          request: match.request,
+                                                          waitForGoal: hasZoneEnd
+                                                            ? false
+                                                            : match.waitForGoal,
+                                                          timeoutSec: match.timeoutSec,
+                                                        }
+                                                      : {}),
+                                                  }
+                                                : x,
+                                            ),
+                                          }));
+                                        }}
+                                        className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-[10px] font-mono text-slate-200 max-w-[120px]"
+                                      >
+                                        {!auto.namedCommands.some((c) => c.name === em.commandName) && (
+                                          <option value={em.commandName}>{em.commandName}</option>
+                                        )}
+                                        {auto.namedCommands.map((c) => (
+                                          <option key={c.id} value={c.name}>
+                                            {c.name}
+                                          </option>
+                                        ))}
+                                      </select>
+                                    )}
+                                  </div>
+                                </details>
                               </div>
                             </div>
                           );
@@ -4152,6 +4600,199 @@ export function AutonomousTab({
                         </div>
                       )}
                     </TreeSection>
+
+                    {isHolonomicDt && activeRoutine.source === "pathplanner" && (
+                      <TreeSection
+                        title="Mirar em um ponto (Auto inteiro)"
+                        open={Boolean(activeRoutine.aimTarget?.enabled)}
+                        onToggle={() =>
+                          patchAuto((prev) => ({
+                            ...prev,
+                            routines: prev.routines.map((r) =>
+                              r.id === activeRoutine.id
+                                ? {
+                                    ...r,
+                                    aimTarget: {
+                                      x:
+                                        r.aimTarget?.x ??
+                                        round2((landmarks.blueHub.x1 + landmarks.blueHub.x2) / 2),
+                                      y:
+                                        r.aimTarget?.y ??
+                                        round2((landmarks.blueHub.y1 + landmarks.blueHub.y2) / 2),
+                                      label: r.aimTarget?.label ?? "Hub",
+                                      rotationOffsetDegrees: r.aimTarget?.rotationOffsetDegrees ?? 0,
+                                      stepIds: r.aimTarget?.stepIds,
+                                      enabled: !r.aimTarget?.enabled,
+                                    },
+                                  }
+                                : r,
+                            ),
+                          }))
+                        }
+                      >
+                        {(() => {
+                          const aim = activeRoutine.aimTarget;
+                          const pathSteps = activeSteps.filter((s) => s.kind === "path");
+                          const hubX = round2((landmarks.blueHub.x1 + landmarks.blueHub.x2) / 2);
+                          const hubY = round2((landmarks.blueHub.y1 + landmarks.blueHub.y2) / 2);
+                          const updateAim = (patch: Partial<NonNullable<AutoRoutine["aimTarget"]>>) =>
+                            patchAuto((prev) => ({
+                              ...prev,
+                              routines: prev.routines.map((r) =>
+                                r.id === activeRoutine.id
+                                  ? {
+                                      ...r,
+                                      aimTarget: {
+                                        enabled: r.aimTarget?.enabled ?? false,
+                                        x: r.aimTarget?.x ?? hubX,
+                                        y: r.aimTarget?.y ?? hubY,
+                                        label: r.aimTarget?.label ?? "Hub",
+                                        rotationOffsetDegrees:
+                                          r.aimTarget?.rotationOffsetDegrees ?? 0,
+                                        stepIds: r.aimTarget?.stepIds,
+                                        ...patch,
+                                      },
+                                    }
+                                  : r,
+                              ),
+                            }));
+                          const selectedStepIds = new Set(
+                            aim?.stepIds && aim.stepIds.length > 0
+                              ? aim.stepIds
+                              : pathSteps.map((s) => s.id),
+                          );
+                          return (
+                            <div className="space-y-2.5 text-xs">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <label className="flex items-center gap-2 text-slate-200 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(aim?.enabled)}
+                                    onChange={(e) => updateAim({ enabled: e.target.checked })}
+                                  />
+                                  <span>Manter mira durante o autônomo</span>
+                                </label>
+                                <div className="flex items-center gap-1">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-6 px-2 text-[10px]"
+                                    onClick={() =>
+                                      updateAim({
+                                        enabled: true,
+                                        x: hubX,
+                                        y: hubY,
+                                        label: "Hub",
+                                      })
+                                    }
+                                  >
+                                    <Crosshair className="h-2.5 w-2.5 text-cyan-400" />
+                                    Hub
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant={pickRoutineAimMode ? "primary" : "outline"}
+                                    className="h-6 px-2 text-[10px]"
+                                    onClick={() => setPickRoutineAimMode((v) => !v)}
+                                  >
+                                    {pickRoutineAimMode ? "Clique no campo..." : "Clicar no campo"}
+                                  </Button>
+                                </div>
+                              </div>
+
+                              {aim?.enabled && (
+                                <>
+                                  <div className="grid grid-cols-3 gap-1.5">
+                                    <div className="flex items-center gap-1">
+                                      <span className="font-mono text-[10px] text-slate-400">X</span>
+                                      <Input
+                                        type="number"
+                                        step="0.1"
+                                        className="h-6 px-1.5 text-[11px] font-mono"
+                                        value={aim.x}
+                                        onChange={(e) => {
+                                          const x = Number(e.target.value);
+                                          if (Number.isFinite(x)) {
+                                            updateAim({ x: round2(clamp(x, 0, fieldL)) });
+                                          }
+                                        }}
+                                      />
+                                    </div>
+                                    <div className="flex items-center gap-1">
+                                      <span className="font-mono text-[10px] text-slate-400">Y</span>
+                                      <Input
+                                        type="number"
+                                        step="0.1"
+                                        className="h-6 px-1.5 text-[11px] font-mono"
+                                        value={aim.y}
+                                        onChange={(e) => {
+                                          const y = Number(e.target.value);
+                                          if (Number.isFinite(y)) {
+                                            updateAim({ y: round2(clamp(y, 0, fieldW)) });
+                                          }
+                                        }}
+                                      />
+                                    </div>
+                                    <Button
+                                      size="sm"
+                                      variant="outline"
+                                      className="h-6 px-2 text-[10px]"
+                                      onClick={() =>
+                                        updateAim({
+                                          rotationOffsetDegrees:
+                                            (aim.rotationOffsetDegrees ?? 0) === 180 ? 0 : 180,
+                                        })
+                                      }
+                                    >
+                                      {(aim.rotationOffsetDegrees ?? 0) === 180 ? "Costas" : "Frente"}
+                                    </Button>
+                                  </div>
+
+                                  {pathSteps.length > 0 && (
+                                    <div className="space-y-1 rounded-lg border border-[#22304a] bg-[#0b111c] p-2">
+                                      <span className="block font-mono text-[10px] text-slate-400">
+                                        Passos com mira ativa:
+                                      </span>
+                                      <div className="flex flex-wrap gap-2 pt-0.5">
+                                        {pathSteps.map((ps) => {
+                                          const checked = selectedStepIds.has(ps.id);
+                                          return (
+                                            <label
+                                              key={`aim-st-${ps.id}`}
+                                              className="flex items-center gap-1 text-[10px] font-mono text-slate-200 cursor-pointer"
+                                            >
+                                              <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                onChange={(e) => {
+                                                  const nextSet = new Set(selectedStepIds);
+                                                  if (e.target.checked) nextSet.add(ps.id);
+                                                  else if (nextSet.size > 1) nextSet.delete(ps.id);
+                                                  const nextArr = pathSteps
+                                                    .filter((x) => nextSet.has(x.id))
+                                                    .map((x) => x.id);
+                                                  updateAim({
+                                                    stepIds:
+                                                      nextArr.length === pathSteps.length
+                                                        ? undefined
+                                                        : nextArr,
+                                                  });
+                                                }}
+                                              />
+                                              {ps.kind === "path" ? ps.pathName : ps.id}
+                                            </label>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          );
+                        })()}
+                      </TreeSection>
+                    )}
 
                     <TreeSection
                       title="AutoEngine & Arquivo"

@@ -22,6 +22,14 @@ export interface BridgeHealth {
   builtin?: boolean;
 }
 
+export interface RoboRioProbeEntry {
+  host: string;
+  mode: Exclude<RoboRioMode, "none">;
+  reachable: boolean;
+  resolvedIp: string | null;
+  port: number | null;
+}
+
 export interface RoboRioStatus {
   reachable: boolean;
   address: string | null;
@@ -29,7 +37,27 @@ export interface RoboRioStatus {
   port?: number | null;
   mode: RoboRioMode;
   checked: string[];
+  probeResults?: RoboRioProbeEntry[];
   adapters?: NetworkAdapterInfo[];
+}
+
+export function getRoboRioProbeHint(entry: RoboRioProbeEntry): string {
+  const lower = entry.host.toLowerCase();
+  if (entry.reachable) {
+    return entry.resolvedIp && entry.resolvedIp !== entry.host
+      ? `conectado (${entry.resolvedIp}${entry.port ? `:${entry.port}` : ""})`
+      : `conectado${entry.port ? ` (:${entry.port})` : ""}`;
+  }
+  if (lower === "172.22.11.2" || lower.startsWith("172.22.11.")) {
+    return "use a porta USB Device no roboRIO";
+  }
+  if (lower.endsWith(".local") || lower.endsWith(".lan")) {
+    return "cabo direto usa mDNS; verifique cabo RJ45 e firewall";
+  }
+  if (/^10\./.test(lower)) {
+    return "confira se o PC está em 10.TE.AM.x ou desligue o Wi-Fi";
+  }
+  return "host inacessível nas portas 22/80/5810";
 }
 
 export interface RoboRioCandidate {

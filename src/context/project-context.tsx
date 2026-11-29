@@ -34,6 +34,7 @@ import { parseProjectWithMigration } from "@/lib/schema/migrations";
 import { validateProject, type StudioTab, type ValidationIssue } from "@/lib/validator";
 
 const STORAGE_KEY = "firstStudio_ciprixProject_v1";
+const HOVER_HINTS_KEY = "firstStudio_hoverHints_v1";
 
 export interface FocusFieldRequest {
   path?: string;
@@ -49,6 +50,8 @@ interface ProjectContextValue {
   hasSavedProject: boolean;
   locale: Locale;
   setLocale: (locale: Locale) => void;
+  hoverHintsEnabled: boolean;
+  setHoverHintsEnabled: (enabled: boolean) => void;
   t: (key: TranslationKey) => string;
   activeTab: StudioTab;
   setActiveTab: (tab: StudioTab) => void;
@@ -90,6 +93,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [hasSavedProject, setHasSavedProject] = useState(false);
   const [locale, setLocale] = useState<Locale>("pt");
+  const [hoverHintsEnabled, setHoverHintsEnabledState] = useState<boolean>(true);
   const [activeTab, setActiveTab] = useState<StudioTab>("subsystems");
   const [selectedSubsystemId, setSelectedSubsystemId] = useState<string | null>(
     initialPreset.subsystems[0]?.id ?? null,
@@ -101,6 +105,10 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
+      const hintsRaw = localStorage.getItem(HOVER_HINTS_KEY);
+      if (hintsRaw === "0" || hintsRaw === "false") {
+        setHoverHintsEnabledState(false);
+      }
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = parseProjectWithMigration(JSON.parse(raw));
@@ -115,6 +123,15 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     }
     setHydrated(true);
   }, [set]);
+
+  const setHoverHintsEnabled = useCallback((enabled: boolean) => {
+    setHoverHintsEnabledState(enabled);
+    try {
+      localStorage.setItem(HOVER_HINTS_KEY, enabled ? "1" : "0");
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -289,6 +306,8 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     hasSavedProject,
     locale,
     setLocale,
+    hoverHintsEnabled,
+    setHoverHintsEnabled,
     t,
     activeTab,
     setActiveTab,

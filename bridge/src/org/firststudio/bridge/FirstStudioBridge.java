@@ -295,23 +295,43 @@ public final class FirstStudioBridge {
     Integer foundPort = null;
     String foundMode = "none";
     List<String> checked = new ArrayList<>();
+    StringBuilder probeResultsJson = new StringBuilder("[");
+    boolean firstProbe = true;
 
     for (String[] item : candidates) {
       checked.add(item[0]);
+      boolean itemReachable = false;
+      String itemIp = null;
+      Integer itemPort = null;
+      String itemMode = item[1];
       try {
         InetAddress addr = InetAddress.getByName(item[0]);
+        itemIp = addr.getHostAddress();
         Integer openPort = probeTcpPorts(addr, ROBORIO_PORTS, 550);
         if (openPort != null || addr.isReachable(500)) {
-          foundAddr = item[0];
-          foundIp = addr.getHostAddress();
-          foundPort = openPort;
-          foundMode = classifyHostMode(item[0], foundIp);
-          break;
+          itemReachable = true;
+          itemPort = openPort;
+          itemMode = classifyHostMode(item[0], itemIp);
+          if (foundAddr == null) {
+            foundAddr = item[0];
+            foundIp = itemIp;
+            foundPort = openPort;
+            foundMode = itemMode;
+          }
         }
       } catch (IOException ignored) {
-        // Continue probing next candidate
+        // Continue probing remaining candidates for diagnostics
       }
+      if (!firstProbe) probeResultsJson.append(',');
+      firstProbe = false;
+      probeResultsJson.append("{\"host\":").append(jsonString(item[0]))
+          .append(",\"mode\":").append(jsonString(itemMode))
+          .append(",\"reachable\":").append(itemReachable)
+          .append(",\"resolvedIp\":").append(itemIp != null ? jsonString(itemIp) : "null")
+          .append(",\"port\":").append(itemPort != null ? itemPort : "null")
+          .append('}');
     }
+    probeResultsJson.append(']');
 
     StringBuilder checkedJson = new StringBuilder("[");
     for (int i = 0; i < checked.size(); i++) {
@@ -328,6 +348,7 @@ public final class FirstStudioBridge {
             + "\"port\":" + (foundPort != null ? foundPort : "null") + ","
             + "\"mode\":" + jsonString(foundMode) + ","
             + "\"checked\":" + checkedJson + ","
+            + "\"probeResults\":" + probeResultsJson + ","
             + "\"adapters\":" + listAdaptersJson()
             + "}";
     sendJson(exchange, 200, json);

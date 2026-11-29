@@ -27,7 +27,8 @@ import { useProject } from "@/context/project-context";
 import { parseTunerConstantsJava } from "@/lib/drivetrain/tuner-parser";
 import { createDefaultDrivetrain, DRIVETRAIN_PRESETS } from "@/lib/presets/drivetrain";
 import {
-  isClosedLoopMotorVendor,
+  coerceDrivetrainHardware,
+  DRIVETRAIN_COMPAT,
   isPwmMotorVendor,
   MOTOR_VENDOR_GROUPS,
   MOTOR_VENDOR_META,
@@ -425,23 +426,13 @@ export function DrivetrainPanel() {
                       value={dt.type}
                       onChange={(e) => {
                         const nextType = e.target.value as DrivetrainType;
-                        setDrivetrain((curr) => ({
-                          ...curr,
-                          type: nextType,
-                          motorVendor:
-                            nextType === "ctre_swerve"
-                              ? "talonfx"
-                              : nextType !== "differential" && !isClosedLoopMotorVendor(curr.motorVendor)
-                                ? "sparkmax"
-                                : curr.motorVendor,
-                          gyro:
-                            nextType !== "differential" && curr.gyro.type === "none"
-                              ? {
-                                  ...curr.gyro,
-                                  type: nextType === "ctre_swerve" ? "pigeon2" : "navx",
-                                }
-                              : curr.gyro,
-                        }));
+                        const { adjustments } = coerceDrivetrainHardware(dt, nextType);
+                        setDrivetrain((curr) => coerceDrivetrainHardware(curr, nextType).config);
+                        setTunerStatus(
+                          adjustments.length > 0
+                            ? `Compatibilidade ajustada ao trocar base: ${adjustments.join(" · ")}`
+                            : null,
+                        );
                       }}
                     >
                       <option value="ctre_swerve">CTRE Phoenix Swerve</option>
@@ -490,38 +481,49 @@ export function DrivetrainPanel() {
                         });
                       }}
                     >
-                      <optgroup label="Advanced (MotorIO — CAN c/ Encoder / PID)">
-                        {MOTOR_VENDOR_GROUPS.canClosedLoop.map((id) => {
-                          const disabled = dt.type === "ctre_swerve" && id !== "talonfx";
-                          return (
-                            <option key={id} value={id} disabled={disabled}>
-                              {MOTOR_VENDOR_META[id].label}
-                            </option>
-                          );
-                        })}
-                      </optgroup>
-                      <optgroup label="Basic CAN (BasicMotorIO — Tank)">
-                        {MOTOR_VENDOR_GROUPS.canOpenLoop.map((id) => {
-                          const disabled = dt.type !== "differential";
-                          return (
-                            <option key={id} value={id} disabled={disabled}>
-                              {MOTOR_VENDOR_META[id].label}
-                              {disabled ? " (apenas Tank)" : ""}
-                            </option>
-                          );
-                        })}
-                      </optgroup>
-                      <optgroup label="Basic PWM (BasicMotorIO — roboRIO 0–9 · Tank)">
-                        {MOTOR_VENDOR_GROUPS.pwm.map((id) => {
-                          const disabled = dt.type !== "differential";
-                          return (
-                            <option key={id} value={id} disabled={disabled}>
-                              {MOTOR_VENDOR_META[id].label}
-                              {disabled ? " (apenas Tank)" : ""}
-                            </option>
-                          );
-                        })}
-                      </optgroup>
+                      {(() => {
+                        const allowedMotors = new Set(DRIVETRAIN_COMPAT[dt.type].motors);
+                        const advList = MOTOR_VENDOR_GROUPS.canClosedLoop.filter((id) =>
+                          allowedMotors.has(id),
+                        );
+                        const basicCanList = MOTOR_VENDOR_GROUPS.canOpenLoop.filter((id) =>
+                          allowedMotors.has(id),
+                        );
+                        const pwmList = MOTOR_VENDOR_GROUPS.pwm.filter((id) =>
+                          allowedMotors.has(id),
+                        );
+                        return (
+                          <>
+                            {advList.length > 0 && (
+                              <optgroup label="Advanced (MotorIO — CAN c/ Encoder / PID)">
+                                {advList.map((id) => (
+                                  <option key={id} value={id}>
+                                    {MOTOR_VENDOR_META[id].label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            {basicCanList.length > 0 && (
+                              <optgroup label="Basic CAN (BasicMotorIO — Tank)">
+                                {basicCanList.map((id) => (
+                                  <option key={id} value={id}>
+                                    {MOTOR_VENDOR_META[id].label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                            {pwmList.length > 0 && (
+                              <optgroup label="Basic PWM (BasicMotorIO — roboRIO 0–9 · Tank)">
+                                {pwmList.map((id) => (
+                                  <option key={id} value={id}>
+                                    {MOTOR_VENDOR_META[id].label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            )}
+                          </>
+                        );
+                      })()}
                     </Select>
                   </Field>
 
@@ -565,14 +567,26 @@ export function DrivetrainPanel() {
                         }))
                       }
                     >
-                      {dt.type === "differential" && (
+                      {DRIVETRAIN_COMPAT[dt.type].gyros.includes("none") && (
                         <option value="none">Sem IMU (apenas encoders)</option>
                       )}
-                      <option value="pigeon2">CTRE Pigeon 2 (CAN)</option>
-                      <option value="navx">Studica NavX / NavX2 (MXP)</option>
-                      <option value="adis16470">ADIS16470 (SPI roboRIO)</option>
+                      {DRIVETRAIN_COMPAT[dt.type].gyros.includes("pigeon2") && (
+                        <option value="pigeon2">CTRE Pigeon 2 (CAN)</option>
+                      )}
+                      {DRIVETRAIN_COMPAT[dt.type].gyros.includes("navx") && (
+                        <option value="navx">Studica NavX / NavX2 (MXP)</option>
+                      )}
+                      {DRIVETRAIN_COMPAT[dt.type].gyros.includes("adis16470") && (
+                        <option value="adis16470">ADIS16470 (SPI roboRIO)</option>
+                      )}
                     </Select>
                   </Field>
+
+                  {dt.type === "ctre_swerve" && (
+                    <p className="sm:col-span-2 text-[11px] text-slate-400">
+                      CTRE Phoenix Swerve aceita apenas Talon FX / Talon FXS, CANcoder e giroscópio Pigeon 2.
+                    </p>
+                  )}
 
                   {dt.gyro.type === "pigeon2" && (
                     <div className="grid grid-cols-2 gap-2">

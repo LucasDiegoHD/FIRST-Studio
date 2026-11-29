@@ -7,6 +7,7 @@ import { createDefaultDrivetrain } from "../presets/drivetrain";
 import { createSkeletonPreset } from "../presets/skeleton";
 import {
   CiprixProjectSchema,
+  DRIVETRAIN_COMPAT,
   DrivetrainTypeSchema,
   type DrivetrainType,
 } from "../schema/ciprix-project";
@@ -319,5 +320,41 @@ describe("Phase 4 — Drivetrain, DriveContext, Assistants, TunerConstants, and 
     expect(swerveIssues.some((i) => i.id === "dt-vendor-incompatible" && i.severity === "error")).toBe(
       true,
     );
+  });
+
+  it("enforces DRIVETRAIN_COMPAT across all bases and generates TalonFXS CTRE Swerve constants", () => {
+    expect(DRIVETRAIN_COMPAT.ctre_swerve).toEqual({
+      motors: ["talonfx", "talonfxs"],
+      gyros: ["pigeon2"],
+      needsGyro: true,
+    });
+    expect(DRIVETRAIN_COMPAT.differential.gyros).toContain("none");
+
+    // CTRE Swerve rejects non-Pigeon gyro (e.g. navx)
+    const ctreBadGyro = createSkeletonPreset();
+    ctreBadGyro.drivetrain = {
+      ...createDefaultDrivetrain("ctre_swerve"),
+      gyro: { type: "navx", canId: 1, canBus: "canivore" },
+    };
+    const gyroIssues = validateProject(ctreBadGyro, "pt");
+    expect(gyroIssues.some((i) => i.id === "dt-gyro-incompatible" && i.severity === "error")).toBe(
+      true,
+    );
+
+    // CTRE Swerve supports Talon FXS and emits TalonFXS / TalonFXSConfiguration / Minion_JST
+    const ctreFxs = createSkeletonPreset();
+    ctreFxs.drivetrain = {
+      ...createDefaultDrivetrain("ctre_swerve"),
+      motorVendor: "talonfxs",
+    };
+    expect(validateProject(ctreFxs, "pt")).toEqual([]);
+    const fxsFiles = generateProjectFiles(ctreFxs);
+    const tunerJava = fxsFiles.find((f) => f.path.endsWith("/drive/TunerConstants.java"))?.content ?? "";
+    const cmdSwerveJava =
+      fxsFiles.find((f) => f.path.endsWith("/drive/CommandSwerveDrivetrain.java"))?.content ?? "";
+    expect(tunerJava).toContain("TalonFXSConfiguration");
+    expect(tunerJava).toContain("MotorArrangementValue.Minion_JST");
+    expect(cmdSwerveJava).toContain("SwerveDrivetrain<TalonFXS, TalonFXS, CANcoder>");
+    expect(cmdSwerveJava).toContain("super(TalonFXS::new, TalonFXS::new, CANcoder::new");
   });
 });

@@ -516,6 +516,16 @@ function generateCtreSwerve(
   private static final Distance k${name}XPos = Meters.of(${xSign}${formatDouble(dt.wheelBaseMeters / 2)});
   private static final Distance k${name}YPos = Meters.of(${ySign}${formatDouble(dt.trackWidthMeters / 2)});`;
 
+  const isFxs = dt.motorVendor === "talonfxs";
+  const motorClass = isFxs ? "TalonFXS" : "TalonFX";
+  const motorCfgClass = isFxs ? "TalonFXSConfiguration" : "TalonFXConfiguration";
+  const fxsImports = isFxs
+    ? `import com.ctre.phoenix6.configs.CommutationConfigs;\nimport com.ctre.phoenix6.configs.TalonFXSConfiguration;\nimport com.ctre.phoenix6.signals.MotorArrangementValue;\n`
+    : "";
+  const fxsCfgChain = isFxs
+    ? `\n          .withDriveMotorInitialConfigs(\n              new TalonFXSConfiguration()\n                  .withCommutation(\n                      new CommutationConfigs().withMotorArrangement(MotorArrangementValue.Minion_JST)))\n          .withSteerMotorInitialConfigs(\n              new TalonFXSConfiguration()\n                  .withCommutation(\n                      new CommutationConfigs().withMotorArrangement(MotorArrangementValue.Minion_JST)))`
+    : "";
+
   const tunerConstants = dt.tunerConstantsRaw?.trim()
     ? dt.tunerConstantsRaw.replace(/^\s*package\s+[^;]+;/m, `package ${fullPkg};`)
     : `package ${fullPkg};
@@ -524,8 +534,7 @@ import static edu.wpi.first.units.Units.*;
 
 import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.configs.CANcoderConfiguration;
-import com.ctre.phoenix6.configs.TalonFXConfiguration;
-import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
+${isFxs ? fxsImports : "import com.ctre.phoenix6.configs.TalonFXConfiguration;\n"}import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstantsFactory;
 import edu.wpi.first.units.measure.*;
@@ -545,31 +554,31 @@ public final class TunerConstants {
   public static final SwerveDrivetrainConstants DrivetrainConstants =
       new SwerveDrivetrainConstants().withCANBusName(kCANBus.getName()).withPigeon2Id(kPigeonId);
 
-  private static final SwerveModuleConstantsFactory<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> ConstantCreator =
-      new SwerveModuleConstantsFactory<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration>()
+  private static final SwerveModuleConstantsFactory<${motorCfgClass}, ${motorCfgClass}, CANcoderConfiguration> ConstantCreator =
+      new SwerveModuleConstantsFactory<${motorCfgClass}, ${motorCfgClass}, CANcoderConfiguration>()
           .withDriveMotorGearRatio(kDriveGearRatio)
           .withSteerMotorGearRatio(kSteerGearRatio)
           .withWheelRadius(kWheelRadius)
-          .withSpeedAt12Volts(kSpeedAt12Volts);
+          .withSpeedAt12Volts(kSpeedAt12Volts)${fxsCfgChain};
 
 ${modBlock("FrontLeft", dt.modules.fl, "", "")}
 ${modBlock("FrontRight", dt.modules.fr, "", "-")}
 ${modBlock("BackLeft", dt.modules.bl, "-", "")}
 ${modBlock("BackRight", dt.modules.br, "-", "-")}
 
-  public static final SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> FrontLeft =
+  public static final SwerveModuleConstants<${motorCfgClass}, ${motorCfgClass}, CANcoderConfiguration> FrontLeft =
       ConstantCreator.createModuleConstants(
           kFrontLeftSteerMotorId, kFrontLeftDriveMotorId, kFrontLeftEncoderId, kFrontLeftEncoderOffset,
           kFrontLeftXPos, kFrontLeftYPos, ${dt.modules.fl.driveInverted}, kFrontLeftSteerMotorInverted, kFrontLeftEncoderInverted);
-  public static final SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> FrontRight =
+  public static final SwerveModuleConstants<${motorCfgClass}, ${motorCfgClass}, CANcoderConfiguration> FrontRight =
       ConstantCreator.createModuleConstants(
           kFrontRightSteerMotorId, kFrontRightDriveMotorId, kFrontRightEncoderId, kFrontRightEncoderOffset,
           kFrontRightXPos, kFrontRightYPos, ${dt.modules.fr.driveInverted}, kFrontRightSteerMotorInverted, kFrontRightEncoderInverted);
-  public static final SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> BackLeft =
+  public static final SwerveModuleConstants<${motorCfgClass}, ${motorCfgClass}, CANcoderConfiguration> BackLeft =
       ConstantCreator.createModuleConstants(
           kBackLeftSteerMotorId, kBackLeftDriveMotorId, kBackLeftEncoderId, kBackLeftEncoderOffset,
           kBackLeftXPos, kBackLeftYPos, ${dt.modules.bl.driveInverted}, kBackLeftSteerMotorInverted, kBackLeftEncoderInverted);
-  public static final SwerveModuleConstants<TalonFXConfiguration, TalonFXConfiguration, CANcoderConfiguration> BackRight =
+  public static final SwerveModuleConstants<${motorCfgClass}, ${motorCfgClass}, CANcoderConfiguration> BackRight =
       ConstantCreator.createModuleConstants(
           kBackRightSteerMotorId, kBackRightDriveMotorId, kBackRightEncoderId, kBackRightEncoderOffset,
           kBackRightXPos, kBackRightYPos, ${dt.modules.br.driveInverted}, kBackRightSteerMotorInverted, kBackRightEncoderInverted);
@@ -583,17 +592,17 @@ ${modBlock("BackRight", dt.modules.br, "-", "-")}
   const commandSwerve = `package ${fullPkg};
 
 import com.ctre.phoenix6.hardware.CANcoder;
-import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.hardware.${motorClass};
 import com.ctre.phoenix6.swerve.SwerveDrivetrain;
 import com.ctre.phoenix6.swerve.SwerveDrivetrainConstants;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 
 /** Phoenix 6 SwerveDrivetrain hardware wrapper. */
-public class CommandSwerveDrivetrain extends SwerveDrivetrain<TalonFX, TalonFX, CANcoder> {
+public class CommandSwerveDrivetrain extends SwerveDrivetrain<${motorClass}, ${motorClass}, CANcoder> {
   public CommandSwerveDrivetrain(
       SwerveDrivetrainConstants drivetrainConstants,
       SwerveModuleConstants<?, ?, ?>... modules) {
-    super(TalonFX::new, TalonFX::new, CANcoder::new, drivetrainConstants, modules);
+    super(${motorClass}::new, ${motorClass}::new, CANcoder::new, drivetrainConstants, modules);
   }
 }
 `;

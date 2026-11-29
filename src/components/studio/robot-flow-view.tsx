@@ -1594,19 +1594,6 @@ export function RobotFlowView({
                             </Select>
                           </Field>
 
-                          <div className="flex items-center justify-between rounded-lg border border-[#22304a] bg-[#0b0f17] px-3 py-1.5 text-[11px]">
-                            <span className="text-slate-400">Interface Ciprix</span>
-                            <span
-                              className={`font-mono font-medium ${
-                                isClosedLoopMotor ? "text-[#93c5fd]" : "text-amber-300"
-                              }`}
-                            >
-                              {isClosedLoopMotor
-                                ? "MotorIO · MotorConfig"
-                                : "BasicMotorIO · BasicMotorConfig"}
-                            </span>
-                          </div>
-
                           {/* Current Limit */}
                           <div className="space-y-2.5 pt-1">
                             <Field

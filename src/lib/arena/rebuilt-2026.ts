@@ -301,6 +301,17 @@ export const REBUILT_ZONE_PRESETS: RebuiltPresetDef[] = [
         },
         mirror: "both",
         colorHex: "#38bdf8",
+        effects: [
+          {
+            id: "fx-depot-log",
+            kind: "log",
+            when: "enteredZone",
+            key: "Zones/DepotCollect",
+            level: "info",
+            message: "Entrou em DEPOT_COLLECT",
+            alertOnDriverStation: false,
+          },
+        ],
       };
     },
   },
@@ -320,6 +331,17 @@ export const REBUILT_ZONE_PRESETS: RebuiltPresetDef[] = [
         shape: { kind: "rectangle", x1: n.x1, y1: n.y1, x2: n.x2, y2: n.y2 },
         mirror: "none",
         colorHex: "#38bdf8",
+        effects: [
+          {
+            id: "fx-neutral-log",
+            kind: "log",
+            when: "enteredZone",
+            key: "Zones/NeutralCollect",
+            level: "info",
+            message: "Entrou em NEUTRAL_COLLECT",
+            alertOnDriverStation: false,
+          },
+        ],
       };
     },
   },

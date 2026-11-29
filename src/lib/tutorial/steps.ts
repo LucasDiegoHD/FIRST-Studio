@@ -31,6 +31,7 @@ export interface TutorialStepCopy {
   whatToFill: string;
   whyItMatters: string;
   whereOnRobot: string;
+  technicalNote?: string;
 }
 
 export interface TutorialStep {
@@ -70,6 +71,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "O número da equipe configura a conexão com o roboRIO pelo cabo ou rádio e identifica o projeto na Driver Station.",
         whereOnRobot:
           "É o número oficial da sua equipe na FIRST (o mesmo configurado no roboRIO e na Driver Station).",
+        technicalNote:
+          "Grava teamNumber em .wpilib/wpilib_preferences.json, define os pacotes Java base e constantes em Constants.java / CiprixSettings.",
       },
       en: {
         title: "Team Info",
@@ -79,6 +82,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Your team number sets up Ethernet/USB connection to the roboRIO and identifies your robot on the Driver Station.",
         whereOnRobot:
           "Your official FIRST team number (the same one flashed onto your roboRIO and Driver Station).",
+        technicalNote:
+          "Writes teamNumber to .wpilib/wpilib_preferences.json, base Java packages, and Constants.java / CiprixSettings defaults.",
       },
     },
   },
@@ -95,6 +100,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Faz o robô andar pelo controle Xbox na quadra e prepara as rotas do modo autônomo.",
         whereOnRobot:
           "Veja quantos motores tocam as rodas, os IDs configurados no Phoenix Tuner X / REV Hardware Client e o modelo do giroscópio (Pigeon 2 ou NavX, se houver).",
+        technicalNote:
+          "Gera Drive.java implementando DriveContext, DriveAccelerationLimits, GyroIOHardware/Sim e TunerConstants ou DriveIO conforme a base.",
       },
       en: {
         title: "Robot Wheels (Optional)",
@@ -104,6 +111,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Lets your pilot steer the robot with an Xbox controller and unlocks autonomous driving paths.",
         whereOnRobot:
           "Check your wheel motors, CAN IDs in Phoenix Tuner X / REV Hardware Client, and gyro model (Pigeon 2 or NavX, if installed).",
+        technicalNote:
+          "Generates Drive.java implementing DriveContext, DriveAccelerationLimits, GyroIOHardware/Sim, and TunerConstants or DriveIO.",
       },
     },
   },
@@ -122,6 +131,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Garante que o código fale com o motor certo, sem repetir números de porta/ID e sem queimar o motor por excesso de força.",
         whereOnRobot:
           "Confira o modelo da placa do motor, o número gravado no Phoenix Tuner X / REV Hardware Client (ou porta PWM no roboRIO) e o disjuntor usado no PDB/PDH (normalmente 40A).",
+        technicalNote:
+          "Emite *Constants.java, *IO.java, *IOHardware.java (MotorIO avançado ou BasicMotorIO) e *IOSim.java com SimMechanism.",
       },
       en: {
         title: "Add a Mechanism",
@@ -131,6 +142,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Makes sure the code drives the exact physical motor without port/ID clashes or motor burnout.",
         whereOnRobot:
           "Read the motor controller model, its CAN ID in Phoenix Tuner X / REV Hardware Client (or PWM port on the roboRIO), and the breaker rating on your PDB/PDH (usually 40A).",
+        technicalNote:
+          "Emits *Constants.java, *IO.java, *IOHardware.java (advanced MotorIO or BasicMotorIO), and *IOSim.java with SimMechanism.",
       },
     },
   },
@@ -148,6 +161,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Permite parar o coletor sozinho quando a peça encostar no sensor e evitar atirar no vazio.",
         whereOnRobot:
           "Veja em qual número de porta DIO (0 a 9) do roboRIO o cabo está plugado ou o ID CAN do sensor de distância.",
+        technicalNote:
+          "Gera leituras @AutoLog no *IOInputs, DigitalInput / CANrange / LaserCan em Hardware, LoggedDashboardBoolean no Sim e getters booleanos.",
       },
       en: {
         title: "Game Piece Sensors (Optional)",
@@ -157,6 +172,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Lets your intake stop automatically once it grabs a piece and avoids shooting when empty.",
         whereOnRobot:
           "Check which DIO port (0–9) on the roboRIO the sensor cable plugs into, or its CAN ID in the tuner app.",
+        technicalNote:
+          "Generates @AutoLog fields in *IOInputs, DigitalInput / CANrange / LaserCan in Hardware, LoggedDashboardBoolean in Sim, and boolean getters.",
       },
     },
   },
@@ -174,6 +191,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Cada modo guarda uma velocidade ou posição segura, evitando que dois comandos tentem girar o mesmo motor ao mesmo tempo.",
         whereOnRobot:
           "Valores testados na bancada (comece baixo, entre 20% e 50% para rolos, ou meça os ângulos reais de repouso e pontuação).",
+        technicalNote:
+          "Cada estado vira um bloco fsm.state(...) na StateSubsystem do Ciprix com onEnter/onUpdate/onExit e transições.",
       },
       en: {
         title: "Mechanism Modes",
@@ -183,6 +202,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Keeps every speed or angle in one safe place so different buttons never fight over the same motor.",
         whereOnRobot:
           "Values tested safely on the bench (start low, around 20%–50% for rollers, or measure real resting/scoring angles).",
+        technicalNote:
+          "Each state compiles into an fsm.state(...) block inside Ciprix StateSubsystem with onEnter/onUpdate/onExit and transitions.",
       },
     },
   },
@@ -200,6 +221,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Dá nomes claros às ações do mecanismo para que os botões do controle e o modo automático possam acioná-las facilmente.",
         whereOnRobot:
           "São as ações práticas que o piloto ou copiloto precisam fazer durante a partida (parar, puxar peça, lançar, desengasgar).",
+        technicalNote:
+          "Gera o enum *Request usado pela SuperStructure e comandos automáticos via @AutoCommandFactory.",
       },
       en: {
         title: "Mechanism Orders",
@@ -209,6 +232,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Gives clear action names so controller buttons and autonomous routines can trigger the mechanism reliably.",
         whereOnRobot:
           "Think of the real actions your drivers need during a match (stop, collect, shoot, unjam).",
+        technicalNote:
+          "Generates the *Request enum consumed by SuperStructure and command factories via @AutoCommandFactory.",
       },
     },
   },
@@ -226,6 +251,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "É essa ligação que faz o motor realmente mudar de velocidade ou posição quando alguém aperta o botão.",
         whereOnRobot:
           "Siga a sequência física da jogada: por exemplo, a ordem de atirar primeiro acelera o lançador até atingir a velocidade ideal.",
+        technicalNote:
+          "Emite bindRequest(Request, entryState, goalState, ...) validado por fsm.validateComplete().",
       },
       en: {
         title: "Connect Orders to Modes",
@@ -235,6 +262,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Without this link, pressing the button or asking for an order will not move the motor.",
         whereOnRobot:
           "Follow how the mechanism works physically (e.g. a SHOOT order spins up until up to speed, then holds Ready).",
+        technicalNote:
+          "Emits bindRequest(Request, entryState, goalState, ...) verified by fsm.validateComplete().",
       },
     },
   },
@@ -252,6 +281,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Permite acionar vários mecanismos juntos com um único botão e evita batidas internas (ex.: só empurrar a peça depois que o lançador embalar).",
         whereOnRobot:
           "Pense em cada movimento completo da equipe durante o jogo e se alguma peça pode bater em outra.",
+        technicalNote:
+          "Gera SuperStructure.java (SuperStructureBase<RobotRequest, RobotState>) com transições allSubsystemsAtGoal() / sensores.",
       },
       en: {
         title: "Whole-Robot Actions",
@@ -261,6 +292,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Lets one button coordinate multiple mechanisms together and stops internal crashes (like feeding only after a shooter reaches speed).",
         whereOnRobot:
           "Match your team's full scoring plays and physical clearance between moving parts.",
+        technicalNote:
+          "Generates SuperStructure.java (SuperStructureBase<RobotRequest, RobotState>) with allSubsystemsAtGoal() / sensor interlocks.",
       },
     },
   },
@@ -277,6 +310,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Organiza a prioridade dos botões: se dois forem apertados juntos, vence o que estiver mais acima na lista, sem travar comandos.",
         whereOnRobot:
           "Na Driver Station (aba USB Devices): deixe o controle do Piloto na Porta 0 e o do Operador na Porta 1, conforme a preferência deles nos treinos.",
+        technicalNote:
+          "Gera SuperStructureCommands.manageRequests(...) e bindings de RobotRequest / overrides em RobotContainer.java + Pit Card PNG.",
       },
       en: {
         title: "Xbox Controller Buttons",
@@ -286,6 +321,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Keeps button priority clear: if two buttons are held at once, the higher row wins cleanly with no command conflicts.",
         whereOnRobot:
           "In FRC Driver Station (USB Devices tab): plug Pilot into Port 0 and Operator into Port 1, matching what feels best to your drivers.",
+        technicalNote:
+          "Generates SuperStructureCommands.manageRequests(...) and RobotRequest / override triggers in RobotContainer.java + Pit Card PNG.",
       },
     },
   },
@@ -302,6 +339,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Ajuda o piloto a não tombar em obstáculos e automatiza ações quando o robô entra na zona certa.",
         whereOnRobot:
           "Funciona quando o robô tem tração ativa com giroscópio/câmera para saber onde está na quadra.",
+        technicalNote:
+          "Gera FieldZones.java com Zone2d, AllianceFlipUtil, modificadores ZoneSuctionModifier/Repulsion e hooks de Drive.",
       },
       en: {
         title: "Field Areas (Optional)",
@@ -311,6 +350,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Helps keep the robot stable over obstacles and automates actions by field location.",
         whereOnRobot:
           "Used when Drivetrain odometry or vision cameras track where the robot is on the field.",
+        technicalNote:
+          "Generates FieldZones.java with Zone2d, AllianceFlipUtil, ZoneSuctionModifier/Repulsion modifiers, and Drive hooks.",
       },
     },
   },
@@ -327,6 +368,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Cria os arquivos de rota do PathPlanner e deixa a rotina pronta para aparecer na tela da Driver Station.",
         whereOnRobot:
           "Escolha na Driver Station qual posição inicial do robô combina com a estratégia da sua aliança na partida.",
+        technicalNote:
+          "Gera AutonomousSetup.java com NamedCommands, AutoEngine, AutoBuilder e arquivos .path/.auto/settings.json/navgrid.json.",
       },
       en: {
         title: "Autonomous Mode (Optional)",
@@ -336,6 +379,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Exports PathPlanner route files and creates a chooser you can select on the Dashboard.",
         whereOnRobot:
           "Pick the starting position that matches your alliance strategy before each match.",
+        technicalNote:
+          "Generates AutonomousSetup.java with NamedCommands, AutoEngine, AutoBuilder, and .path/.auto/settings.json/navgrid.json files.",
       },
     },
   },
@@ -352,6 +397,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Verifica antes de enviar se há qualquer erro de porta ou configuração, evitando que o código falhe na pista.",
         whereOnRobot:
           "Ligue o notebook no robô por cabo de rede (Ethernet: 10.TE.AM.2 ou roborio-EQUIPE-frc.local) ou cabo USB da impressora (172.22.11.2) com o robô ligado.",
+        technicalNote:
+          "Preserva blocos // FIRST-STUDIO:BEGIN custom no sync local e dispara ./gradlew build/deploy via Bridge TCP.",
       },
       en: {
         title: "Download or Send to Robot",
@@ -361,6 +408,8 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
           "Catches port and configuration mistakes before you send code to the robot.",
         whereOnRobot:
           "Plug your laptop into the roboRIO via Ethernet cable/radio (10.TE.AM.2 or roborio-TEAM-frc.local) or USB cable (172.22.11.2).",
+        technicalNote:
+          "Preserves // FIRST-STUDIO:BEGIN custom blocks during folder sync and runs ./gradlew build/deploy via TCP Bridge.",
       },
     },
   },

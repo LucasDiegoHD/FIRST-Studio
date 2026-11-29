@@ -77,6 +77,7 @@ describe("Phase 1 usability and foundation", () => {
     const componentsDir = path.resolve(process.cwd(), "src/components");
     const files = collectTsxFiles(componentsDir);
     const fieldPathRegex = /<Field\b[^>]*\bpath=(?:"([^"]+)"|\{`([^`]+)`\})/g;
+    const withHintRegex = /<WithHint\b[^>]*\bhintKey="([^"]+)"/g;
 
     const discovered = new Set<string>();
     for (const file of files) {
@@ -94,6 +95,10 @@ describe("Phase 1 usability and foundation", () => {
         } else {
           discovered.add(template.replace(/\$\{[^}]+\}/g, "sample"));
         }
+      }
+      let hintMatch: RegExpExecArray | null;
+      while ((hintMatch = withHintRegex.exec(content)) !== null) {
+        if (hintMatch[1]) discovered.add(hintMatch[1]);
       }
     }
 

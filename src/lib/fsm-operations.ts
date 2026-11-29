@@ -169,6 +169,29 @@ export function findOppositeSubsystemRequest(
     return sub.fsm.initialRequest;
   }
 
+  const semanticOpposites: [string[], string[]][] = [
+    [["INTAKE", "IN", "COLLECT"], ["EJECT", "OUTTAKE", "REVERSE", "SPIT"]],
+    [["UP", "HIGH", "RAISE", "TOP"], ["DOWN", "LOW", "LOWER", "BOTTOM", "HOME"]],
+    [["OPEN", "EXPAND"], ["CLOSE", "CLAMP"]],
+    [["EXTEND", "DEPLOY"], ["RETRACT", "CLIMB", "STOW"]],
+    [["SCORE", "SHOOT"], ["STOW", "HOME", "IDLE"]],
+  ];
+  const upper = request.toUpperCase();
+  for (const [aGroup, bGroup] of semanticOpposites) {
+    const targetGroup = aGroup.includes(upper)
+      ? bGroup
+      : bGroup.includes(upper)
+        ? aGroup
+        : null;
+    if (!targetGroup) continue;
+    for (const candidate of targetGroup) {
+      const match = sub.fsm.requests.find(
+        (r) => r !== request && r.toUpperCase() === candidate,
+      );
+      if (match) return match;
+    }
+  }
+
   return undefined;
 }
 

@@ -68,6 +68,7 @@ export interface AutoTimelineSegment {
   trajectory?: SimulatedTrajectory;
   pathDoc?: PathPlannerPathDoc;
   commandName?: string;
+  aimingActive?: boolean;
 }
 
 export interface AutoSimulationResult {
@@ -79,6 +80,8 @@ export interface AutoSimulationResult {
     state: TrajectoryState;
     activeSegmentIndex: number;
     activeCommand: string | null;
+    activeRequest: string;
+    aimTargetPoint: PathPoint2d | null;
   };
 }
 
@@ -855,6 +858,106 @@ export function velocityToHeatColor(normalizedVel: number): string {
   return `rgb(${r}, ${g}, ${b})`;
 }
 
+function buildRequestLookup(project: CiprixProject): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const nc of project.autonomous?.namedCommands ?? []) {
+    const key = nc.name.trim();
+    if (key && nc.request) map.set(key, nc.request);
+  }
+  for (const p of project.autonomous?.paths ?? []) {
+    for (const em of p.eventMarkers) {
+      const key = em.commandName.trim();
+      if (key && em.request && !map.has(key)) {
+        map.set(key, em.request);
+      }
+    }
+  }
+  return map;
+}
+
+/** Computes the active SuperStructure RobotRequest at `timeSec` inside a single simulated path. */
+export function samplePathSuperRequestAtTime(
+  pathDoc: PathPlannerPathDoc | null | undefined,
+  traj: SimulatedTrajectory | null | undefined,
+  project: CiprixProject,
+  timeSec: number,
+): string {
+  const initialReq = project.superstructure.initialRequest;
+  if (!pathDoc || !traj || traj.markerEvents.length === 0) return initialReq;
+  const reqByCmd = buildRequestLookup(project);
+  let activeReq = initialReq;
+  const sorted = [...traj.markerEvents].sort((a, b) => a.timeSec - b.timeSec);
+  for (const ev of sorted) {
+    const evReq = ev.request ?? reqByCmd.get(ev.commandName.trim());
+    if (!evReq) continue;
+    if (ev.endTimeSec !== undefined) {
+      if (timeSec >= ev.timeSec && timeSec <= ev.endTimeSec) {
+        activeReq = evReq;
+      }
+    } else if (timeSec >= ev.timeSec) {
+      activeReq = evReq;
+    }
+  }
+  return activeReq;
+}
+
+function applyAimOverrideToTrajectory(
+  traj: SimulatedTrajectory,
+  target: PathPoint2d,
+  offsetRad: number,
+  cfg: RobotSimConfig,
+): SimulatedTrajectory {
+  if (!cfg.holonomic || traj.states.length === 0) return traj;
+  const halfL = cfg.wheelBase / 2;
+  const halfW = cfg.trackWidth / 2;
+  const moduleOffsets: PathPoint2d[] = [
+    { x: halfL, y: halfW },
+    { x: halfL, y: -halfW },
+    { x: -halfL, y: halfW },
+    { x: -halfL, y: -halfW },
+  ];
+  const n = traj.states.length;
+  const newRots = traj.states.map((st) => {
+    const dx = target.x - st.x;
+    const dy = target.y - st.y;
+    if (Math.hypot(dx, dy) < 1e-3) return st.rotationRad;
+    return normalizeAngleRad(Math.atan2(dy, dx) + offsetRad);
+  });
+
+  const states = traj.states.map((st, i) => {
+    const rot = newRots[i];
+    const dt =
+      i < n - 1
+        ? Math.max(1e-3, traj.states[i + 1].timeSec - st.timeSec)
+        : i > 0
+          ? Math.max(1e-3, st.timeSec - traj.states[i - 1].timeSec)
+          : 0.02;
+    const dRot =
+      i < n - 1
+        ? normalizeAngleRad(newRots[i + 1] - rot)
+        : i > 0
+          ? normalizeAngleRad(rot - newRots[i - 1])
+          : 0;
+    const omega = clamp(dRot / dt, -cfg.maxAngVel, cfg.maxAngVel);
+    const vxField = st.velMps * Math.cos(st.headingRad);
+    const vyField = st.velMps * Math.sin(st.headingRad);
+    const moduleAnglesRad = moduleOffsets.map((m) => {
+      const rx = m.x * Math.cos(rot) - m.y * Math.sin(rot);
+      const ry = m.x * Math.sin(rot) + m.y * Math.cos(rot);
+      const mvx = vxField - omega * ry;
+      const mvy = vyField + omega * rx;
+      return Math.hypot(mvx, mvy) > 0.05 ? Math.atan2(mvy, mvx) : rot;
+    });
+    return {
+      ...st,
+      rotationRad: rot,
+      moduleAnglesRad,
+    };
+  });
+
+  return { ...traj, states };
+}
+
 /** Simulates a full multi-path autonomous routine matching PathPlanner AutoSimulator + break warnings. */
 export function simulateAutoRoutine(
   routine: AutoRoutine | null,
@@ -863,6 +966,8 @@ export function simulateAutoRoutine(
   fieldL: number,
   fieldW: number,
 ): AutoSimulationResult {
+  const initialRequest = project.superstructure.initialRequest;
+  const reqByCmd = buildRequestLookup(project);
   const defaultPose: TrajectoryState = {
     timeSec: 0,
     x: round2(Math.min(2.0, fieldL * 0.14)),
@@ -881,7 +986,13 @@ export function simulateAutoRoutine(
       segments: [],
       breaks: [],
       events: [],
-      sampleAt: () => ({ state: defaultPose, activeSegmentIndex: -1, activeCommand: null }),
+      sampleAt: () => ({
+        state: defaultPose,
+        activeSegmentIndex: -1,
+        activeCommand: null,
+        activeRequest: initialRequest,
+        aimTargetPoint: null,
+      }),
     };
   }
 
@@ -889,6 +1000,18 @@ export function simulateAutoRoutine(
   const segments: AutoTimelineSegment[] = [];
   const breaks: AutoPathBreak[] = [];
   const events: TrajectoryMarkerEvent[] = [];
+
+  const isHolonomic = project.drivetrain?.type !== "differential";
+  const aimTargetCfg =
+    isHolonomic && routine.aimTarget?.enabled ? routine.aimTarget : undefined;
+  const aimPoint: PathPoint2d | null = aimTargetCfg
+    ? { x: aimTargetCfg.x, y: aimTargetCfg.y }
+    : null;
+  const aimOffsetRad = degToRad(aimTargetCfg?.rotationOffsetDegrees ?? 0);
+  const aimStepFilter =
+    aimTargetCfg?.stepIds && aimTargetCfg.stepIds.length > 0
+      ? new Set(aimTargetCfg.stepIds)
+      : null;
 
   let elapsed = 0;
   let lastEndpoint: PathPoint2d | null = null;
@@ -924,7 +1047,14 @@ export function simulateAutoRoutine(
       };
 
       const cfg = buildRobotSimConfig(project, doc);
-      const traj = generatePathTrajectory(doc, cfg);
+      let traj = generatePathTrajectory(doc, cfg);
+      const aimingActive = Boolean(
+        aimPoint && (!aimStepFilter || aimStepFilter.has(step.id)),
+      );
+      if (aimPoint && aimingActive) {
+        traj = applyAimOverrideToTrajectory(traj, aimPoint, aimOffsetRad, cfg);
+      }
+
       const duration = Math.max(0.25, traj.totalTimeSec || step.durationSec);
       const firstPt = doc.waypoints[0].anchor;
       const endPt = doc.waypoints[doc.waypoints.length - 1].anchor;
@@ -959,6 +1089,7 @@ export function simulateAutoRoutine(
         endTimeSec: elapsed + duration,
         trajectory: traj,
         pathDoc: doc,
+        aimingActive,
       });
 
       elapsed += duration;
@@ -976,6 +1107,7 @@ export function simulateAutoRoutine(
         id: step.id,
         name: step.commandName,
         commandName: step.commandName,
+        request: reqByCmd.get(step.commandName.trim()),
         timeSec: round2(elapsed),
         x: currentHoldState.x,
         y: currentHoldState.y,
@@ -988,13 +1120,43 @@ export function simulateAutoRoutine(
       startTimeSec: elapsed,
       endTimeSec: elapsed + duration,
       commandName: step.kind === "named" ? step.commandName : undefined,
+      aimingActive: Boolean(aimPoint && (!aimStepFilter || aimStepFilter.has(step.id))),
     });
     elapsed += duration;
   });
 
+  const resolveRequestAtTime = (t: number): string => {
+    let currentReq = initialRequest;
+    for (const seg of segments) {
+      if (t < seg.startTimeSec) break;
+      if (seg.kind === "named" && seg.commandName) {
+        const mapped = reqByCmd.get(seg.commandName.trim());
+        if (mapped) currentReq = mapped;
+      } else if (seg.kind === "path" && seg.trajectory) {
+        const localT = t - seg.startTimeSec;
+        const sortedEvs = [...seg.trajectory.markerEvents].sort(
+          (a, b) => a.timeSec - b.timeSec,
+        );
+        for (const ev of sortedEvs) {
+          const evReq = ev.request ?? reqByCmd.get(ev.commandName.trim());
+          if (!evReq) continue;
+          if (ev.endTimeSec !== undefined) {
+            if (localT >= ev.timeSec && localT <= ev.endTimeSec) {
+              currentReq = evReq;
+            }
+          } else if (localT >= ev.timeSec) {
+            currentReq = evReq;
+          }
+        }
+      }
+    }
+    return currentReq;
+  };
+
   const sampleAt = (timeSec: number) => {
     const t = clamp(timeSec, 0, Math.max(0, elapsed));
     let held: TrajectoryState = { ...defaultPose };
+    const activeRequest = resolveRequestAtTime(t);
 
     for (let i = 0; i < segments.length; i += 1) {
       const seg = segments[i];
@@ -1016,12 +1178,16 @@ export function simulateAutoRoutine(
             state: { ...st, timeSec: t },
             activeSegmentIndex: i,
             activeCommand: cmdLabel,
+            activeRequest,
+            aimTargetPoint: seg.aimingActive ? aimPoint : null,
           };
         }
         return {
           state: { ...held, timeSec: t, velMps: 0 },
           activeSegmentIndex: i,
           activeCommand: seg.commandName ?? null,
+          activeRequest,
+          aimTargetPoint: seg.aimingActive ? aimPoint : null,
         };
       }
       if (seg.kind === "path" && seg.trajectory && seg.trajectory.states.length > 0) {
@@ -1030,7 +1196,13 @@ export function simulateAutoRoutine(
       }
     }
 
-    return { state: held, activeSegmentIndex: -1, activeCommand: null };
+    return {
+      state: held,
+      activeSegmentIndex: -1,
+      activeCommand: null,
+      activeRequest,
+      aimTargetPoint: null,
+    };
   };
 
   return {

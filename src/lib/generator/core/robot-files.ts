@@ -5,8 +5,6 @@ import {
   type LedPattern,
   type PilotCondition,
   type RumblePattern,
-  type StateAction,
-  type SuperStateEffect,
 } from "../../schema/ciprix-project";
 import { projectUsesLedArbiter, projectUsesRumbleArbiter } from "../index";
 import {
@@ -52,7 +50,13 @@ function ledPatternToJavaEnum(pattern: LedPattern): string {
 
 function renderRumbleSupplierExpr(
   targetVar: string,
-  action: Extract<StateAction, { kind: "rumble" }> | Extract<SuperStateEffect, { kind: "rumble" }>,
+  action: {
+    pattern: RumblePattern;
+    intensity: number;
+    lightIntensity?: number;
+    seconds: number;
+    pulseCount?: number;
+  },
 ): string {
   const pattern: RumblePattern = action.pattern;
   switch (pattern) {
@@ -511,6 +515,8 @@ ${allAtGoalMethod}
   const autoRequestMethod = autoWired
     ? `
 
+  private static RobotRequest lastAutoRequest = RobotRequest.${project.superstructure.initialRequest};
+
   /** Sends an autonomous request to the SuperStructure, optionally waiting until mechanisms reach their goals. */
   public static Command autoRequest(
       SuperStructure superStructure,
@@ -518,7 +524,11 @@ ${allAtGoalMethod}
       boolean waitForGoal,
       double timeoutSec) {
     Command apply =
-        Commands.runOnce(() -> superStructure.setRequest(request))
+        Commands.runOnce(
+                () -> {
+                  lastAutoRequest = request;
+                  superStructure.setRequest(request);
+                })
             .withName("AutoRequest_" + request.name());
     if (!waitForGoal) {
       return apply;
@@ -528,6 +538,21 @@ ${allAtGoalMethod}
             Commands.waitUntil(superStructure::allSubsystemsAtGoal)
                 .withTimeout(${formatDouble(1)}))
         .withName("AutoRequest_" + request.name());
+  }
+
+  /** Applies a RobotRequest across a zoned Event Marker range and restores the previous request on exit. */
+  public static Command autoZoneRequest(SuperStructure superStructure, RobotRequest request) {
+    final RobotRequest[] previous = new RobotRequest[] {lastAutoRequest};
+    return Commands.startEnd(
+            () -> {
+              previous[0] = lastAutoRequest;
+              superStructure.setRequest(request);
+            },
+            () -> {
+              lastAutoRequest = previous[0];
+              superStructure.setRequest(previous[0]);
+            })
+        .withName("AutoZoneRequest_" + request.name());
   }`
     : "";
 
@@ -555,7 +580,9 @@ ${autoManageBranch}${requestSelectionBody}
   // RobotContainer.java (wires LEDs & Rumble triggers via inState — zero coupling inside subsystems!)
   const usesLeds = projectUsesLedArbiter(project);
   const usesRumble = projectUsesRumbleArbiter(project);
-  const usesTriggers = edgeEntries.length > 0;
+  const hasZoneEffects =
+    zonesWired && zones.some((z) => (z.effects?.length ?? 0) > 0);
+  const usesTriggers = edgeEntries.length > 0 || hasZoneEffects;
   const subInvert = project.controls.subsystemInvert;
   const hasSubInvert = Boolean(
     subInvert?.button &&
@@ -582,6 +609,9 @@ ${autoManageBranch}${requestSelectionBody}
 
   if (usesTriggers || hasSubInvert) {
     containerImportSet.add("import edu.wpi.first.wpilibj2.command.button.Trigger;");
+  }
+  if (hasSubInvert) {
+    containerImportSet.add("import org.littletonrobotics.junction.Logger;");
   }
 
   for (const info of subInfos) {
@@ -729,9 +759,124 @@ ${autoManageBranch}${requestSelectionBody}
     containerImportSet.add("import org.ciprix.vision.VisionIOLimelight;");
   }
 
+  const hasAimTarget = Boolean(
+    autoWired &&
+      dt?.type !== "differential" &&
+      project.autonomous?.routines.some(
+        (r) => r.source === "pathplanner" && r.aimTarget?.enabled,
+      ),
+  );
+
+  const zoneAlertFields: string[] = [];
+  const zoneEffectLines: string[] = [];
+  const appendFilterClauses = (
+    clauses: string[],
+    modeFilter?: "any" | "teleop" | "auto",
+    allianceFilter?: "any" | "Blue" | "Red",
+  ) => {
+    if (modeFilter === "teleop") {
+      containerImportSet.add("import edu.wpi.first.wpilibj.DriverStation;");
+      clauses.push("DriverStation.isTeleop()");
+    } else if (modeFilter === "auto") {
+      containerImportSet.add("import edu.wpi.first.wpilibj.DriverStation;");
+      clauses.push("DriverStation.isAutonomous()");
+    }
+    if (allianceFilter === "Blue" || allianceFilter === "Red") {
+      containerImportSet.add("import edu.wpi.first.wpilibj.DriverStation;");
+      clauses.push(
+        `DriverStation.getAlliance().map(a -> a == DriverStation.Alliance.${allianceFilter}).orElse(false)`,
+      );
+    }
+  };
+
+  if (zonesWired) {
+    for (const z of zones) {
+      const zEnum = zoneEnumById.get(z.id);
+      if (!zEnum) continue;
+      for (const eff of z.effects ?? []) {
+        containerImportSet.add(`import ${pkg}.field.FieldZones.ZoneId;`);
+        const clauses = [`fieldZones.inZone(ZoneId.${zEnum}, drive.getPose())`];
+        appendFilterClauses(clauses, eff.modeFilter, eff.allianceFilter);
+        if (eff.sensorCondition) {
+          const ownerInfo = subInfoById.get(eff.sensorCondition.sensorOwnerId);
+          const sensor = ownerInfo?.sub.sensors?.find((s) => s.id === eff.sensorCondition!.sensorId);
+          if (ownerInfo && sensor) {
+            const call = `${ownerInfo.varName}.${getSensorGetterName(sensor)}()`;
+            clauses.push(eff.sensorCondition.negated ? `!${call}` : call);
+          } else {
+            clauses.push("false");
+          }
+        }
+        const condExpr = clauses.join(" && ");
+        const edgeMethod = eff.when === "leftZone" ? "onFalse" : "onTrue";
+
+        if (eff.kind === "subsystemRequest") {
+          const info = subInfoById.get(eff.subsystemId);
+          if (!info || !info.sub.fsm.requests.includes(eff.request)) continue;
+          if (eff.when === "inZone") {
+            const cmdMethod = requestToCommandMethod(eff.request);
+            zoneEffectLines.push(
+              `    new Trigger(() -> ${condExpr})\n        .whileTrue(${info.className}Commands.${cmdMethod}(${info.varName}));`,
+            );
+          } else {
+            containerImportSet.add(
+              `import ${pkg}.subsystems.${info.subPkg}.${info.className}Constants.${info.requestEnum};`,
+            );
+            zoneEffectLines.push(
+              `    new Trigger(() -> ${condExpr})\n        .${edgeMethod}(Commands.runOnce(() -> ${info.varName}.setRequest(${info.requestEnum}.${eff.request})));`,
+            );
+          }
+        } else if (eff.kind === "leds") {
+          const secColor = eff.secondaryColorHex ? hexToJavaColor(eff.secondaryColorHex) : "null";
+          const specExpr = `new LedSpec(${ledPatternToJavaEnum(eff.pattern)}, ${hexToJavaColor(eff.colorHex)}, ${secColor}, ${formatDouble(eff.periodSec)})`;
+          const ownerKey = `zone:${z.id}:${eff.id}`;
+          if (eff.when === "inZone") {
+            zoneEffectLines.push(
+              `    new Trigger(() -> ${condExpr})\n        .whileTrue(\n            LedArbiter.holdEffect(\n                ledArbiter, "${eff.ledSubsystemId}", "${ownerKey}", ${eff.priority}, ${specExpr}));`,
+            );
+          } else {
+            zoneEffectLines.push(
+              `    new Trigger(() -> ${condExpr})\n        .${edgeMethod}(\n            LedArbiter.holdEffect(\n                    ledArbiter, "${eff.ledSubsystemId}", "${ownerKey}", ${eff.priority}, ${specExpr})\n                .withTimeout(${formatDouble(Math.max(0.25, eff.periodSec))}));`,
+            );
+          }
+        } else if (eff.kind === "rumble") {
+          const pilotExpr = renderRumbleSupplierExpr("rumbleArbiter.pilot()", eff);
+          const copilotExpr = renderRumbleSupplierExpr("rumbleArbiter.copilot()", eff);
+          zoneEffectLines.push(
+            `    new Trigger(() -> ${condExpr})\n        .${edgeMethod}(\n            rumbleArbiter.trigger(\n                ${controllerToJavaEnum(eff.controller)},\n                ${eff.priority},\n                ${pilotExpr},\n                ${copilotExpr}));`,
+          );
+        } else if (eff.kind === "log") {
+          containerImportSet.add("import org.littletonrobotics.junction.Logger;");
+          const logStmt = `Logger.recordOutput("Zones/${escapeJavaString(eff.key)}", "${escapeJavaString(eff.message)}")`;
+          if (eff.alertOnDriverStation) {
+            containerImportSet.add("import org.ciprix.util.PersistentAlert;");
+            const alertFieldName = `${toCamelCase(`zone_${zEnum}_${zoneAlertFields.length}`)}Alert`;
+            zoneAlertFields.push(
+              `  private final PersistentAlert ${alertFieldName} =\n      new PersistentAlert("Zones", "${escapeJavaString(eff.message)}", PersistentAlert.Level.${eff.level.toUpperCase()});`,
+            );
+            if (eff.when === "inZone") {
+              zoneEffectLines.push(
+                `    new Trigger(() -> ${condExpr})\n        .onTrue(Commands.runOnce(() -> { ${logStmt}; ${alertFieldName}.set(true); }))\n        .onFalse(Commands.runOnce(() -> ${alertFieldName}.set(false)));`,
+              );
+            } else {
+              zoneEffectLines.push(
+                `    new Trigger(() -> ${condExpr})\n        .${edgeMethod}(Commands.runOnce(() -> { ${logStmt}; ${alertFieldName}.set(true); }));`,
+              );
+            }
+          } else {
+            zoneEffectLines.push(
+              `    new Trigger(() -> ${condExpr})\n        .${edgeMethod}(Commands.runOnce(() -> ${logStmt}));`,
+            );
+          }
+        }
+      }
+    }
+  }
+
   const containerFields = [
     ...(hasDrivetrain ? ["  private final Drive drive;"] : []),
     ...(hasZones ? ["  private final FieldZones fieldZones = new FieldZones();"] : []),
+    ...zoneAlertFields,
     ...(hasVision ? ["  private final AprilTagVision vision;"] : []),
     ...(usesLeds ? ["  private final LedArbiter ledArbiter = new LedArbiter();"] : []),
     ...(usesRumble ? ["  private final RumbleArbiter rumbleArbiter;"] : []),
@@ -800,6 +945,8 @@ ${autoManageBranch}${requestSelectionBody}
     "superStructure",
     ...pilotParams.map((p) => {
       const andExprs = (p.andConditions ?? []).map(renderExtraCondition);
+      const filterExprs: string[] = [];
+      appendFilterClauses(filterExprs, p.modeFilter, p.allianceFilter);
       let primaryBool = "false";
       let isSimpleButton = false;
 
@@ -816,14 +963,14 @@ ${autoManageBranch}${requestSelectionBody}
           primaryBool = `fieldZones.inZone(ZoneId.${zEnum}, drive.getPose())`;
         }
       } else {
-        isSimpleButton = andExprs.length === 0;
+        isSimpleButton = andExprs.length === 0 && filterExprs.length === 0;
         primaryBool = `pilot.${xboxButtonToJavaMethod(p.button ?? "a", p.triggerThreshold)}.getAsBoolean()`;
       }
 
       if (isSimpleButton) {
         return `pilot.${xboxButtonToJavaMethod(p.button ?? "a", p.triggerThreshold)}`;
       }
-      const combined = [primaryBool, ...andExprs].join(" && ");
+      const combined = [primaryBool, ...filterExprs, ...andExprs].join(" && ");
       return `() -> ${combined}`;
     }),
   ];
@@ -849,14 +996,17 @@ ${autoManageBranch}${requestSelectionBody}
       if (!getterCall) return null;
 
       const andExprs = (entry.andConditions ?? []).map(renderExtraCondition);
+      const filterExprs: string[] = [];
+      appendFilterClauses(filterExprs, entry.modeFilter, entry.allianceFilter);
       const actionCmd =
         andExprs.length > 0
           ? `Commands.runOnce(() -> { if (${andExprs.join(" && ")}) { superStructure.setRequest(RobotRequest.${entry.request}); } })`
           : `Commands.runOnce(() -> superStructure.setRequest(RobotRequest.${entry.request}))`;
-      const triggerCondition =
-        autoWired && !keepAutoRules
+      const baseCond =
+        autoWired && !keepAutoRules && !entry.modeFilter?.trim()
           ? `!DriverStation.isAutonomous() && (${getterCall})`
           : getterCall;
+      const triggerCondition = [baseCond, ...filterExprs].join(" && ");
       return `    new Trigger(() -> ${triggerCondition}).${method}(${actionCmd});`;
     })
     .filter(Boolean)
@@ -878,6 +1028,9 @@ ${autoManageBranch}${requestSelectionBody}
     const ctrlVar = subInvert.controller === "pilot" ? "pilot" : "copilot";
     copilotBindingLines.push(
       `    Trigger subsystemInvert = ${ctrlVar}.${xboxButtonToJavaMethod(subInvert.button, subInvert.triggerThreshold)};`,
+      `    subsystemInvert`,
+      `        .onTrue(Commands.runOnce(() -> Logger.recordOutput("Controls/InvertActive", true)).ignoringDisable(true))`,
+      `        .onFalse(Commands.runOnce(() -> Logger.recordOutput("Controls/InvertActive", false)).ignoringDisable(true));`,
     );
   }
   for (const ov of project.controls.copilotOverrides) {
@@ -969,8 +1122,9 @@ ${autoManageBranch}${requestSelectionBody}
       ? "\n    // DriveContext stub enabled: integrate Phoenix Tuner X or YAGSL drivetrain here."
       : "";
 
+  const allEffectLines = [...effectTriggerLines, ...zoneEffectLines];
   const effectBlock =
-    effectTriggerLines.length > 0 ? "\n" + effectTriggerLines.join("\n") : "";
+    allEffectLines.length > 0 ? "\n" + allEffectLines.join("\n") : "";
 
   const edgeBlock = edgeTriggerLines ? "\n" + edgeTriggerLines : "";
 
@@ -986,7 +1140,7 @@ ${containerFields}
   private final CommandXboxController copilot = new CommandXboxController(1);
 
   public RobotContainer() {
-${containerInits ? containerInits + "\n" : ""}    superStructure = new SuperStructure(${superArgs});${autoWired ? "\n    autonomousSetup = new AutonomousSetup(superStructure);" : ""}
+${containerInits ? containerInits + "\n" : ""}    superStructure = new SuperStructure(${superArgs});${autoWired ? (hasAimTarget ? "\n    autonomousSetup = new AutonomousSetup(superStructure, drive::getPose);" : "\n    autonomousSetup = new AutonomousSetup(superStructure);") : ""}
 
     configureBindings();
   }

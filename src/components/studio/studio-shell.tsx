@@ -554,6 +554,33 @@ export function StudioShell({
 
       {/* Sidebar Nav Menu */}
       <nav className="flex-1 overflow-y-auto p-3 space-y-1.5">
+        <Tooltip.Root open={collapsed ? undefined : false}>
+          <Tooltip.Trigger asChild>
+            <Link
+              href="/"
+              onClick={() => {
+                if (isMobile) setMobileMenuOpen(false);
+              }}
+              className={cn(
+                "flex w-full items-center rounded-lg border border-transparent text-[13px] font-medium text-slate-300 hover:bg-[#19253d] hover:text-white transition-all",
+                collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2.5",
+              )}
+            >
+              <Home className="h-4 w-4 shrink-0" />
+              {!collapsed && <span>Página Inicial</span>}
+            </Link>
+          </Tooltip.Trigger>
+          <Tooltip.Portal>
+            <Tooltip.Content
+              side="right"
+              sideOffset={8}
+              className="z-50 rounded-md border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1.5 text-xs text-white shadow-xl"
+            >
+              Página Inicial
+            </Tooltip.Content>
+          </Tooltip.Portal>
+        </Tooltip.Root>
+        <div className="my-1.5 h-px bg-[#22304a]" />
         {navItems.map((item) => {
           const active = activeRoute === "studio" && currentStep === item.id;
           const btn = (
@@ -635,30 +662,6 @@ export function StudioShell({
               className="z-50 rounded-md border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1.5 text-xs text-white shadow-xl"
             >
               Configurações do Projeto
-            </Tooltip.Content>
-          </Tooltip.Portal>
-        </Tooltip.Root>
-
-        <Tooltip.Root open={collapsed ? undefined : false}>
-          <Tooltip.Trigger asChild>
-            <Link
-              href="/"
-              className={cn(
-                "flex w-full items-center rounded-lg border border-transparent text-[13px] font-medium text-slate-300 hover:bg-[#19253d] hover:text-white transition-all",
-                collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2.5",
-              )}
-            >
-              <Home className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Página Inicial</span>}
-            </Link>
-          </Tooltip.Trigger>
-          <Tooltip.Portal>
-            <Tooltip.Content
-              side="right"
-              sideOffset={8}
-              className="z-50 rounded-md border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1.5 text-xs text-white shadow-xl"
-            >
-              Página Inicial
             </Tooltip.Content>
           </Tooltip.Portal>
         </Tooltip.Root>
@@ -867,6 +870,16 @@ export function StudioShell({
                 >
                   <DropdownMenu.Item
                     onSelect={() => {
+                      resetToBlank();
+                      showToast(t("header.preset_blank"), "ok", true);
+                    }}
+                    className="flex items-center justify-between px-3 py-2 text-slate-200 outline-none hover:bg-[#19253d] cursor-pointer"
+                  >
+                    <span>{t("header.preset_blank")}</span>
+                    <span className="font-mono text-[10px] text-slate-400">Vazio</span>
+                  </DropdownMenu.Item>
+                  <DropdownMenu.Item
+                    onSelect={() => {
                       resetToSkeleton();
                       showToast(t("header.preset_skeleton"), "ok", true);
                     }}
@@ -884,16 +897,6 @@ export function StudioShell({
                   >
                     <span>Competition</span>
                     <span className="font-mono text-[10px] text-emerald-400">Shooter · Hood</span>
-                  </DropdownMenu.Item>
-                  <DropdownMenu.Item
-                    onSelect={() => {
-                      resetToBlank();
-                      showToast(t("header.preset_blank"), "ok", true);
-                    }}
-                    className="flex items-center justify-between px-3 py-2 text-slate-200 outline-none hover:bg-[#19253d] cursor-pointer"
-                  >
-                    <span>{t("header.preset_blank")}</span>
-                    <span className="font-mono text-[10px] text-slate-400">Vazio</span>
                   </DropdownMenu.Item>
                 </DropdownMenu.Content>
               </DropdownMenu.Portal>

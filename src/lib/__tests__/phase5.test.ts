@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getFieldSnapEdges, snapWaypointToFieldEdges } from "../arena/magnet";
 import {
   evaluateRobotInZones,
   getRebuilt2026Landmarks,
@@ -8,7 +9,7 @@ import {
 import { generateProjectFiles } from "../generator";
 import { generateSuperStructureMermaid } from "../generator/mermaid";
 import { createDefaultDrivetrain } from "../presets/drivetrain";
-import { createSkeletonPreset } from "../presets/skeleton";
+import { addSubsystemWithDefaults, createSkeletonPreset } from "../presets/skeleton";
 import { CiprixProjectSchema, FieldZoneSchema, type FieldZone } from "../schema/ciprix-project";
 import { validateProject } from "../validator";
 
@@ -298,5 +299,155 @@ describe("Phase 5 — Arena Zones, Modifiers, and Combined Automations", () => {
     );
     expect(forbiddenEval.forbiddenAlerts.length).toBeGreaterThan(0);
     expect(Math.hypot(forbiddenEval.forceVec.x, forbiddenEval.forceVec.y)).toBeGreaterThan(0);
+  });
+
+  it("snaps robot bumper borders to field walls and rotated magnet edges within 0.15m and leaves 2cm clearance", () => {
+    const halfL = 0.36;
+    const halfW = 0.36;
+    const thetaRot = Math.PI / 6; // 30°
+    const ux = Math.cos(thetaRot);
+    const uy = Math.sin(thetaRot);
+    const vx = -Math.sin(thetaRot);
+    const vy = Math.cos(thetaRot);
+    const rotZone: FieldZone = {
+      id: "z-rot-mag",
+      name: "ROT_MAGNET",
+      type: "magnet",
+      mirror: "none",
+      shape: {
+        kind: "polygon",
+        vertices: [
+          { x: 5.0, y: 3.0 },
+          { x: 5.0 + 2.0 * ux, y: 3.0 + 2.0 * uy },
+          { x: 5.0 + 2.0 * ux + 1.0 * vx, y: 3.0 + 2.0 * uy + 1.0 * vy },
+          { x: 5.0 + 1.0 * vx, y: 3.0 + 1.0 * vy },
+        ],
+      },
+    };
+    const edges = getFieldSnapEdges(16.541, 8.069, [rotZone]);
+
+    // 1. Front bumper facing left wall (x = 0) at angle ~175° (within 10° of 180°) and gap 0.09 m
+    const wallSnap = snapWaypointToFieldEdges({
+      anchor: { x: halfL + 0.09, y: 2.5 },
+      rotationRad: (175 * Math.PI) / 180,
+      halfL,
+      halfW,
+      edges,
+    });
+    expect(wallSnap.snapped).toBe(true);
+    expect(wallSnap.side).toBe("front");
+    expect(wallSnap.angleSnapped).toBe(true);
+    expect(wallSnap.anchor.x).toBeCloseTo(halfL + 0.02, 2);
+    expect(Math.abs(Math.abs(wallSnap.rotationRad) - Math.PI)).toBeLessThan(1e-3);
+
+    // 2. Left bumper near bottom rotated edge (outward normal n = (sin 30°, -cos 30°)) at 35° (within 10° of 30°)
+    const edgeMidX = 5.0 + 1.0 * ux;
+    const edgeMidY = 3.0 + 1.0 * uy;
+    const edgeNormalX = Math.sin(thetaRot);
+    const edgeNormalY = -Math.cos(thetaRot);
+    const rotSnap = snapWaypointToFieldEdges({
+      anchor: {
+        x: edgeMidX + (halfW + 0.08) * edgeNormalX,
+        y: edgeMidY + (halfW + 0.08) * edgeNormalY,
+      },
+      rotationRad: (35 * Math.PI) / 180,
+      halfL,
+      halfW,
+      edges,
+    });
+    expect(rotSnap.snapped).toBe(true);
+    expect(rotSnap.side).toBe("left");
+    expect(rotSnap.angleSnapped).toBe(true);
+    expect(rotSnap.rotationRad).toBeCloseTo(thetaRot, 2);
+    const perpDist =
+      (rotSnap.anchor.x - 5.0) * edgeNormalX + (rotSnap.anchor.y - 3.0) * edgeNormalY;
+    expect(perpDist).toBeCloseTo(halfW + 0.02, 2);
+
+    // 3. Far away in open field: no snap
+    const noSnap = snapWaypointToFieldEdges({
+      anchor: { x: 8.2, y: 4.5 },
+      rotationRad: 0.25,
+      halfL,
+      halfW,
+      edges,
+    });
+    expect(noSnap.snapped).toBe(false);
+    expect(noSnap.anchor).toEqual({ x: 8.2, y: 4.5 });
+  });
+
+  it("warns on empty trigger zones and generates RobotContainer Triggers for zone effects with mode and alliance filters", () => {
+    let project = createSkeletonPreset();
+    project.subsystems[0].motor!.canId = 25;
+    project = addSubsystemWithDefaults(project, "leds").project;
+    const ledSub = project.subsystems.find((s) => s.type === "leds")!;
+    ledSub.isDefaultTemplate = false;
+    if (ledSub.leds) ledSub.leds.ledCount = 30;
+    project.drivetrain = createDefaultDrivetrain("ctre_swerve");
+    project.zones = [
+      {
+        id: "z-empty-trig",
+        name: "EMPTY_TRIG",
+        type: "trigger",
+        shape: { kind: "rectangle", x1: 1.0, y1: 1.0, x2: 2.5, y2: 2.5 },
+        mirror: "both",
+      },
+    ];
+
+    const emptyWarnIssues = validateProject(project, "pt");
+    expect(emptyWarnIssues.some((i) => i.id === "zone-trigger-empty-z-empty-trig")).toBe(true);
+
+    project.zones[0].effects = [
+      {
+        id: "eff-sub",
+        kind: "subsystemRequest",
+        when: "enteredZone",
+        modeFilter: "teleop",
+        allianceFilter: "Blue",
+        subsystemId: project.subsystems[0].id,
+        request: "INTAKE",
+      },
+      {
+        id: "eff-led",
+        kind: "leds",
+        when: "inZone",
+        ledSubsystemId: ledSub.id,
+        pattern: "blink",
+        colorHex: "#38bdf8",
+        periodSec: 0.4,
+        priority: 30,
+      },
+      {
+        id: "eff-rumble",
+        kind: "rumble",
+        when: "leftZone",
+        controller: "pilot",
+        pattern: "lightConfirm",
+        intensity: 0.6,
+        seconds: 0.25,
+        priority: 20,
+      },
+      {
+        id: "eff-log",
+        kind: "log",
+        when: "enteredZone",
+        key: "TrigLog",
+        level: "info",
+        message: "Zone fired",
+        alertOnDriverStation: true,
+      },
+    ];
+
+    expect(validateProject(project, "pt")).toEqual([]);
+
+    const files = generateProjectFiles(project);
+    const rc = files.find((f) => f.path.endsWith("/RobotContainer.java"))?.content ?? "";
+    expect(rc).toContain("private final LedArbiter ledArbiter = new LedArbiter();");
+    expect(rc).toContain("private final RumbleArbiter rumbleArbiter;");
+    expect(rc).toContain("DriverStation.isTeleop()");
+    expect(rc).toContain("DriverStation.Alliance.Blue");
+    expect(rc).toContain("roller.setRequest(RollerRequest.INTAKE)");
+    expect(rc).toContain('LedArbiter.holdEffect(\n                ledArbiter, "');
+    expect(rc).toContain("rumbleArbiter.trigger(");
+    expect(rc).toContain('Logger.recordOutput("Zones/TrigLog", "Zone fired")');
   });
 });
