@@ -4,6 +4,7 @@ import {
   createDefaultPathDoc,
   generatePathTrajectory,
   reversePathDoc,
+  simulateAutoRoutine,
   syncLinkedWaypoints,
 } from "../autonomous/pathplanner-engine";
 import {
@@ -122,5 +123,23 @@ describe("PathPlanner Visualizer polish: constraintZones, linkedName, Choreo pre
     expect(ds[99].t).toBeCloseTo(9.99, 5);
 
     expect(parseChoreoTrajSamples("not json")).toEqual([]);
+  });
+
+  it("plays a Choreo routine from its preview samples in the auto simulation", () => {
+    const project = createSkeletonPreset();
+    const previewSamples = Array.from({ length: 50 }, (_, i) => ({ t: i * 0.05, x: 2 + i * 0.1, y: 3, heading: 0 }));
+    const sim = simulateAutoRoutine(
+      { id: "c1", name: "Sprint", fileName: "Sprint", source: "choreo", previewSamples },
+      [],
+      project,
+      FIELD_L,
+      FIELD_W,
+    );
+    expect(sim.totalTimeSec).toBeCloseTo(2.45, 5);
+    expect(sim.segments).toHaveLength(1);
+    const mid = sim.sampleAt(1.0).state;
+    expect(mid.x).toBeCloseTo(4, 1);
+    expect(mid.velMps).toBeCloseTo(2, 1);
+    expect(simulateAutoRoutine({ id: "c2", name: "X", fileName: "X", source: "choreo" }, [], project, FIELD_L, FIELD_W).totalTimeSec).toBe(0);
   });
 });

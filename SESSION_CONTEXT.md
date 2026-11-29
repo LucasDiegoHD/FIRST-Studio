@@ -15,8 +15,8 @@
 - **Verificações mais recentes (2026-11-29):**
   - `.\node_modules\.bin\tsc.cmd --noEmit`: passou (`0` erros).
   - `.\node_modules\.bin\eslint.cmd src scripts`: passou (`0` erros, `0` avisos).
-  - `.\node_modules\.bin\vitest.cmd run`: `10` arquivos / `78` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`, `pathplanner-polish`).
-  - Zoom/pan, zonas de limite, pontos ligados e prévia Choreo **não** foram testados visualmente no navegador (só tsc/eslint/vitest).
+  - `.\node_modules\.bin\vitest.cmd run`: `10` arquivos / `79` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`, `pathplanner-polish`).
+  - Zoom/pan, zonas de limite, pontos ligados e prévia/simulação Choreo testados no Chrome (Playwright). Lado Vermelho, scan de pasta e trackpad não foram testados.
 - **Pendências de verificação em máquina com hardware/JDK/app:**
   - `./gradlew build` do Java gerado e compilação do `bridge/dist/first-studio-bridge.jar` não rodaram localmente (falta JDK 17+ / WPILib 2026 no `PATH`).
   - Deploy real no **roboRIO** via Bridge (`Ethernet`, `USB`, `Wi-Fi`) ainda não testado com hardware real.
@@ -120,7 +120,8 @@ Feitos nesta ordem, todos em `src/components/studio/autonomous-tab.tsx` + camada
 1. **Zoom/pan no SVG:** roda do mouse dá zoom no ponto do cursor (listener nativo `passive: false`, de `1×` até `8×`); botão do meio ou direito arrasta o campo; botão `N× · Ver tudo` na toolbar volta ao campo inteiro. Estado `zoomBox` (`null` = campo inteiro) e o `viewBox` é calculado dele. `toFieldPoint` continua certo porque usa `getScreenCTM()`.
 2. **`linkedName` entre waypoints:** `syncLinkedWaypoints()` em `pathplanner-engine.ts` roda dentro de `updateActivePath`, então qualquer edição (arrastar, X/Y digitado, ímã) move os waypoints com o mesmo nome em todos os outros trajetos, levando as alças junto. Campo "Ponto ligado" (com `datalist` dos nomes existentes) no waypoint selecionado. Entrar num nome que já existe encaixa este ponto na posição do link, para os outros não pularem. Anel tracejado verde-água no canvas.
 3. **`constraintZones`:** `PathConstraintZoneSchema` no schema, parser e gerador `.path` `"2025.0"` (`nominalVoltage: 12`, `unlimited: false`), espelhado em `reversePathDoc`. O motor limita velocidade e aceleração por amostra dentro de `[min, max]` (a última zona vence). Seção "Zonas de Limite" com nome, faixa De/Até, Vel e Accel; faixa laranja no canvas. Limites angulares da zona são exportados, mas **não** simulados (comentário `shortcut:` no motor).
-4. **Prévia Choreo `.traj`:** `parseChoreoTrajSamples()` lê `trajectory.samples` (Choreo 2025+) ou `samples`/`timestamp` (formato antigo) e reduz para até `240` pontos. Salvo em `AutoRoutine.previewSamples` na importação manual e no scan da pasta (`fs-access.ts`). Linha magenta com início/fim e duração no modo Rotinas quando a rotina Choreo está selecionada. Reimportar um `.traj` existente atualiza a prévia.
+4. **Prévia Choreo `.traj`:** `parseChoreoTrajSamples()` lê `trajectory.samples` (Choreo 2025+) ou `samples`/`timestamp` (formato antigo) e reduz para até `240` pontos. Salvo em `AutoRoutine.previewSamples` na importação manual e no scan da pasta (`fs-access.ts`). Linha magenta com início/fim e duração no modo Rotinas quando a rotina Choreo está selecionada. Reimportar um `.traj` existente atualiza a prévia. `choreoSamplesToTrajectory()` transforma as amostras num segmento do `simulateAutoRoutine`, então a barra de tempo mostra a duração real, o **Simular** anima o robô e a detecção de colisão vale para Choreo também. O rótulo `Choreo · N s` tem contorno escuro para ler por cima do campo.
+- **Teste no navegador (2026-11-29):** `playwright-core` em `D:\.tmp\pw` (fora do projeto, usa o Chrome instalado via `channel: "chrome"`) contra o `next dev` na porta 3000. Os 4 polimentos foram verificados sem erros de JS.
 - **Testes:** `src/lib/__tests__/pathplanner-polish.test.ts` (limite de velocidade + ida e volta `.path` + inversão, sync de links, parser Choreo novo e antigo + downsample).
 
 ---

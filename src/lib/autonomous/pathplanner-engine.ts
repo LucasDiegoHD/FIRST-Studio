@@ -1014,6 +1014,48 @@ function applyAimOverrideToTrajectory(
 }
 
 /** Simulates a full multi-path autonomous routine matching PathPlanner AutoSimulator + break warnings. */
+/**
+ * Turns Choreo `.traj` preview samples into a playable trajectory (time, pose, speed).
+ * shortcut: swerve module angles follow the travel direction, upgrade if module preview matters for Choreo.
+ */
+export function choreoSamplesToTrajectory(
+  samples: AutoRoutine["previewSamples"],
+  holonomic: boolean,
+): SimulatedTrajectory | null {
+  if (!samples || samples.length < 2) return null;
+  const t0 = samples[0].t;
+  const n = samples.length;
+  let dist = 0;
+  let maxVel = 0;
+  const states: TrajectoryState[] = samples.map((s, i) => {
+    const a = samples[Math.max(0, i - 1)];
+    const b = samples[Math.min(n - 1, i + 1)];
+    const dt = Math.max(1e-3, b.t - a.t);
+    const vel = Math.hypot(b.x - a.x, b.y - a.y) / dt;
+    const travel = Math.hypot(b.x - a.x, b.y - a.y) > 1e-4 ? Math.atan2(b.y - a.y, b.x - a.x) : s.heading;
+    if (i > 0) dist += Math.hypot(s.x - samples[i - 1].x, s.y - samples[i - 1].y);
+    maxVel = Math.max(maxVel, vel);
+    return {
+      timeSec: s.t - t0,
+      x: s.x,
+      y: s.y,
+      rotationRad: s.heading,
+      headingRad: travel,
+      velMps: vel,
+      curvature: 0,
+      waypointRelativePos: i / (n - 1),
+      moduleAnglesRad: holonomic ? [travel, travel, travel, travel] : [],
+    };
+  });
+  return {
+    states,
+    totalTimeSec: states[n - 1].timeSec,
+    totalDistanceM: dist,
+    maxVelMps: Math.max(0.5, maxVel),
+    markerEvents: [],
+  };
+}
+
 export function simulateAutoRoutine(
   routine: AutoRoutine | null,
   paths: PathPlannerPathDoc[],
@@ -1035,7 +1077,12 @@ export function simulateAutoRoutine(
     moduleAnglesRad: project.drivetrain?.type === "differential" ? [] : [0, 0, 0, 0],
   };
 
-  if (!routine || !routine.steps || routine.steps.length === 0) {
+  const choreoTraj =
+    routine?.source === "choreo"
+      ? choreoSamplesToTrajectory(routine.previewSamples, project.drivetrain?.type !== "differential")
+      : null;
+
+  if (!routine || ((!routine.steps || routine.steps.length === 0) && !choreoTraj)) {
     return {
       totalTimeSec: 0,
       segments: [],
@@ -1073,7 +1120,23 @@ export function simulateAutoRoutine(
   let lastPathName = "";
   let currentHoldState: TrajectoryState = { ...defaultPose };
 
-  routine.steps.forEach((step, idx) => {
+  if (choreoTraj) {
+    segments.push({
+      stepId: `choreo-${routine.id}`,
+      kind: "path",
+      label: routine.name,
+      startTimeSec: 0,
+      endTimeSec: choreoTraj.totalTimeSec,
+      trajectory: choreoTraj,
+    });
+    elapsed = choreoTraj.totalTimeSec;
+    const last = choreoTraj.states[choreoTraj.states.length - 1];
+    lastEndpoint = { x: last.x, y: last.y };
+    lastPathName = routine.name;
+    currentHoldState = { ...last, velMps: 0 };
+  }
+
+  (routine.steps ?? []).forEach((step, idx) => {
     if (step.kind === "path") {
       const matched = byName.get(step.pathName.trim().toLowerCase());
       const doc: PathPlannerPathDoc = matched ?? {

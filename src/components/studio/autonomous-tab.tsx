@@ -2870,6 +2870,10 @@ export function AutonomousTab({
                               y={Math.max(0.25, fieldW - first.y - 0.28)}
                               textAnchor="middle"
                               fill="#f5d0fe"
+                              stroke="#0b0f17"
+                              strokeWidth={0.06}
+                              strokeLinejoin="round"
+                              paintOrder="stroke"
                               fontSize={0.16}
                               fontFamily="monospace"
                               fontWeight={700}
