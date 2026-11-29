@@ -16,7 +16,8 @@
   - `.\node_modules\.bin\tsc.cmd --noEmit`: passou (`0` erros).
   - `.\node_modules\.bin\eslint.cmd src scripts`: passou (`0` erros, `0` avisos).
   - `.\node_modules\.bin\vitest.cmd run`: `10` arquivos / `79` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`, `pathplanner-polish`).
-  - Zoom/pan, zonas de limite, pontos ligados e prévia/simulação Choreo testados no Chrome (Playwright). Lado Vermelho, scan de pasta e trackpad não foram testados.
+  - Zoom/pan, zonas de limite, pontos ligados, prévia/simulação Choreo, lado Vermelho e scan de pasta (OPFS no lugar do `showDirectoryPicker`) testados no Chrome (Playwright). Trackpad e o seletor nativo de pasta não foram testados.
+  - Telemetria do visualizador: com **Vermelho** ativo mostra `Pose Vermelho (x, y, θ)` espelhada (`dispPt` + `dispAngleRad`, ângulo em `[-180, 180)`); o projeto continua salvando coordenadas do lado Azul.
 - **Pendências de verificação em máquina com hardware/JDK/app:**
   - `./gradlew build` do Java gerado e compilação do `bridge/dist/first-studio-bridge.jar` não rodaram localmente (falta JDK 17+ / WPILib 2026 no `PATH`).
   - Deploy real no **roboRIO** via Bridge (`Ethernet`, `USB`, `Wi-Fi`) ainda não testado com hardware real.

@@ -3184,9 +3184,12 @@ export function AutonomousTab({
                 </div>
                 <span className="font-mono tabular-nums text-slate-300">
                   {currentRobotState
-                    ? `Pose (${currentRobotState.x.toFixed(2)}m, ${currentRobotState.y.toFixed(2)}m, ${Math.round(
-                        radToDeg(currentRobotState.rotationRad),
-                      )}°) · ${currentRobotState.velMps.toFixed(2)} m/s · Estado: ${activeSuperRequest}${
+                    ? `Pose${simAlliance === "Red" ? " Vermelho" : ""} (${dispPt(currentRobotState).x.toFixed(2)}m, ${dispPt(
+                        currentRobotState,
+                      ).y.toFixed(2)}m, ${
+                        // Wrap to [-180, 180) so the red +180° flip reads like the blue angle.
+                        ((Math.round(radToDeg(dispAngleRad(currentRobotState.rotationRad))) % 360) + 540) % 360 - 180
+                      }°) · ${currentRobotState.velMps.toFixed(2)} m/s · Estado: ${activeSuperRequest}${
                         pathTrajectory && view === "paths"
                           ? ` · ${pathTrajectory.totalDistanceM.toFixed(2)} m`
                           : ""
