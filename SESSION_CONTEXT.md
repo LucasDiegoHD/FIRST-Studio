@@ -15,7 +15,7 @@
 - **Verificações mais recentes (2026-11-29):**
   - `.\node_modules\.bin\tsc.cmd --noEmit`: passou (`0` erros).
   - `.\node_modules\.bin\eslint.cmd src scripts`: passou (`0` erros, `0` avisos).
-  - `.\node_modules\.bin\vitest.cmd run`: `10` arquivos / `79` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`, `pathplanner-polish`).
+  - `.\node_modules\.bin\vitest.cmd run`: `11` arquivos / `82` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`, `pathplanner-polish`, `drivetrain-presets`).
   - Zoom/pan, zonas de limite, pontos ligados, prévia/simulação Choreo, lado Vermelho e scan de pasta (OPFS no lugar do `showDirectoryPicker`) testados no Chrome (Playwright). Trackpad e o seletor nativo de pasta não foram testados.
   - Sidebar (`studio-shell.tsx`): ordem Robô, Estados & FSM, Controles, Autônomos, Arena e, depois de uma linha, **Exportar** em botão branco. Item "Configurações" removido; o cartão do projeto no rodapé abre as configurações e mostra "⚙ Configurações do projeto". Atalhos Alt+1…6 seguem a nova ordem (`keyboard-shortcuts.ts`: 3 Controles, 4 Autônomos, 5 Arena).
   - **i18n da interface:** texto visível usa `tr(pt, en)` do `useProject()` (`project-context.tsx`) ou `t(key)` do dicionário `i18n.ts`. Nunca escreva texto fixo em uma língua só. Em arquivos onde `tr` já é variável de transição (`states-view.tsx`, `superstructure-tab.tsx`) use `const { tr: tx } = useProject()`. Funções fora de componentes recebem `tr` por parâmetro e hooks devem listar `tr` nas deps. Mecanismos mostram só o nome do idioma ativo (ex.: "Braço" / "Arm"); nomes usuais (Intake, Indexer, Shooter, Hood, Climber) ficam em inglês nos dois idiomas. Dados salvos no projeto (nomes padrão de zonas, rotinas, estados) não são traduzidos.
