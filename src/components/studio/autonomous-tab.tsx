@@ -1797,7 +1797,7 @@ export function AutonomousTab({
 
                   <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={createNewPath}>
                     <Plus className="h-3 w-3" />
-                    Novo .path
+                    Novo Trajeto
                   </Button>
 
                   {activePath && (
@@ -3304,7 +3304,7 @@ export function AutonomousTab({
                     <div className="flex flex-wrap justify-center gap-2">
                       <Button size="sm" onClick={createNewPath}>
                         <Plus className="h-3.5 w-3.5" />
-                        Criar Trajeto (.path)
+                        Criar Trajeto
                       </Button>
                       <Button
                         size="sm"
