@@ -485,20 +485,12 @@ export function StudioShell({
       shortcut: "Alt+2",
     },
     {
-      id: "arena",
-      tab: "arena",
-      label: "Arena",
-      icon: <MapIcon className="h-4 w-4 shrink-0" />,
-      badge: String(project.zones?.length ?? 0),
-      shortcut: "Alt+3",
-    },
-    {
       id: "controls",
       tab: "controls",
       label: "Controles",
       icon: <Gamepad2 className="h-4 w-4 shrink-0" />,
       badge: String(totalBindings),
-      shortcut: "Alt+4",
+      shortcut: "Alt+3",
     },
     {
       id: "autonomous",
@@ -508,6 +500,14 @@ export function StudioShell({
       badge: project.autonomous?.enabled
         ? String(project.autonomous.routines.length)
         : "Off",
+      shortcut: "Alt+4",
+    },
+    {
+      id: "arena",
+      tab: "arena",
+      label: "Arena",
+      icon: <MapIcon className="h-4 w-4 shrink-0" />,
+      badge: String(project.zones?.length ?? 0),
       shortcut: "Alt+5",
     },
     {
@@ -583,6 +583,7 @@ export function StudioShell({
         <div className="my-1.5 h-px bg-[#22304a]" />
         {navItems.map((item) => {
           const active = activeRoute === "studio" && currentStep === item.id;
+          const isExport = item.id === "export";
           const btn = (
             <button
               key={item.id}
@@ -594,12 +595,17 @@ export function StudioShell({
               className={cn(
                 "relative flex w-full items-center rounded-lg text-[13px] font-medium transition-all duration-150 active:scale-[0.98] cursor-pointer",
                 collapsed ? "justify-center p-2.5" : "justify-between px-3 py-2.5",
-                active
-                  ? "bg-[#142c4f] border border-[#3b6bb5] text-white shadow-sm"
-                  : "border border-transparent text-slate-300 hover:bg-[#19253d] hover:text-white",
+                isExport
+                  ? cn(
+                      "border border-white bg-white font-semibold text-[#0b0f17] shadow-sm hover:bg-slate-200",
+                      active && "ring-2 ring-[#60a5fa] ring-offset-1 ring-offset-[#0f1624]",
+                    )
+                  : active
+                    ? "bg-[#142c4f] border border-[#3b6bb5] text-white shadow-sm"
+                    : "border border-transparent text-slate-300 hover:bg-[#19253d] hover:text-white",
               )}
             >
-              {active && !collapsed && (
+              {active && !collapsed && !isExport && (
                 <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-[#60a5fa]" />
               )}
               <span className="flex items-center gap-2.5 min-w-0">
@@ -617,9 +623,9 @@ export function StudioShell({
             </button>
           );
 
-          if (!collapsed) return btn;
-
-          return (
+          const node = !collapsed ? (
+            btn
+          ) : (
             <Tooltip.Root key={item.id}>
               <Tooltip.Trigger asChild>{btn}</Tooltip.Trigger>
               <Tooltip.Portal>
@@ -634,37 +640,17 @@ export function StudioShell({
               </Tooltip.Portal>
             </Tooltip.Root>
           );
+
+          if (!isExport) return node;
+          return (
+            <React.Fragment key={item.id}>
+              <div className="my-3 border-t border-[#22304a]" />
+              {node}
+            </React.Fragment>
+          );
         })}
 
         <div className="my-3 border-t border-[#22304a]" />
-
-        <Tooltip.Root open={collapsed ? undefined : false}>
-          <Tooltip.Trigger asChild>
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsOpen(true);
-                if (isMobile) setMobileMenuOpen(false);
-              }}
-              className={cn(
-                "flex w-full items-center rounded-lg border border-transparent text-[13px] font-medium text-slate-300 hover:bg-[#19253d] hover:text-white transition-all cursor-pointer",
-                collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2.5",
-              )}
-            >
-              <Settings2 className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Configurações</span>}
-            </button>
-          </Tooltip.Trigger>
-          <Tooltip.Portal>
-            <Tooltip.Content
-              side="right"
-              sideOffset={8}
-              className="z-50 rounded-md border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1.5 text-xs text-white shadow-xl"
-            >
-              Configurações do Projeto
-            </Tooltip.Content>
-          </Tooltip.Portal>
-        </Tooltip.Root>
 
         <Tooltip.Root open={collapsed ? undefined : false}>
           <Tooltip.Trigger asChild>
@@ -704,16 +690,24 @@ export function StudioShell({
       <div className="shrink-0 border-t border-[#22304a] p-3">
         <button
           type="button"
-          onClick={() => setSettingsOpen(true)}
+          onClick={() => {
+            setSettingsOpen(true);
+            if (isMobile) setMobileMenuOpen(false);
+          }}
+          title="Configurações do projeto"
+          aria-label="Abrir configurações do projeto"
           className={cn(
-            "w-full rounded-lg border border-[#22304a] bg-[#131c2e] hover:border-[#3b6bb5] hover:bg-[#19253d] transition-all cursor-pointer text-left",
-            collapsed ? "flex justify-center p-2" : "p-3 space-y-1",
+            "group w-full rounded-lg border border-[#22304a] bg-[#131c2e] hover:border-[#3b6bb5] hover:bg-[#19253d] transition-all cursor-pointer text-left",
+            collapsed ? "flex flex-col items-center gap-1 p-2" : "p-3 space-y-1",
           )}
         >
           {collapsed ? (
-            <span className="font-mono text-xs font-bold text-[#93c5fd]">
-              #{project.project.teamNumber}
-            </span>
+            <>
+              <Settings2 className="h-3.5 w-3.5 text-slate-400 group-hover:text-white" />
+              <span className="font-mono text-xs font-bold text-[#93c5fd]">
+                #{project.project.teamNumber}
+              </span>
+            </>
           ) : (
             <>
               <div className="flex items-center justify-between gap-2">
@@ -729,6 +723,10 @@ export function StudioShell({
                 <span className={errorCount > 0 ? "text-rose-400" : "text-emerald-400"}>
                   {errorCount} {t("status.errors")}
                 </span>
+              </p>
+              <p className="flex items-center gap-1.5 pt-1 text-[11px] font-medium text-[#93c5fd] group-hover:text-white">
+                <Settings2 className="h-3 w-3 shrink-0" />
+                Configurações do projeto
               </p>
             </>
           )}

@@ -68,9 +68,9 @@ export function resolveShortcutAction(
   if (input.altKey && !mod) {
     if (key === "1") return "tab:subsystems";
     if (key === "2") return "tab:fsm";
-    if (key === "3") return "tab:arena";
-    if (key === "4") return "tab:controls";
-    if (key === "5") return "tab:autonomous";
+    if (key === "3") return "tab:controls";
+    if (key === "4") return "tab:autonomous";
+    if (key === "5") return "tab:arena";
     if (key === "6") return "tab:code";
   }
 
