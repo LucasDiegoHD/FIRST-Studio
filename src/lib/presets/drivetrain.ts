@@ -109,10 +109,15 @@ export interface DrivetrainQuickPreset {
   apply: (curr: DrivetrainConfig) => DrivetrainConfig;
 }
 
-export const DRIVETRAIN_PRESETS: DrivetrainQuickPreset[] = [
-  {
-    id: "mk4i_l2",
-    label: "SDS MK4i L2 (Kraken/Falcon)",
+function mk4iPreset(
+  id: string,
+  gearing: string,
+  driveGearRatio: number,
+  maxSpeedMps: number,
+): DrivetrainQuickPreset {
+  return {
+    id,
+    label: `SDS MK4i ${gearing} (Kraken/Falcon)`,
     apply: (curr) => {
       const nextType =
         curr.type === "differential" || curr.type === "mecanum" ? "ctre_swerve" : curr.type;
@@ -125,12 +130,19 @@ export const DRIVETRAIN_PRESETS: DrivetrainQuickPreset[] = [
             ? { ...curr.gyro, type: nextType === "ctre_swerve" ? "pigeon2" : "navx" }
             : curr.gyro,
         wheelDiameterMeters: 0.1016,
-        driveGearRatio: 6.75,
+        driveGearRatio,
         steerGearRatio: 21.4285,
-        maxSpeedMps: 4.6,
+        maxSpeedMps,
       };
     },
-  },
+  };
+}
+
+export const DRIVETRAIN_PRESETS: DrivetrainQuickPreset[] = [
+  // SDS MK4i: steer 150/7 for every gearing; max speed ≈ Kraken X60 free speed, slightly derated.
+  mk4iPreset("mk4i_l1", "L1", 8.14, 3.9),
+  mk4iPreset("mk4i_l2", "L2", 6.75, 4.6),
+  mk4iPreset("mk4i_l3", "L3", 6.12, 5.1),
   {
     id: "maxswerve",
     label: "REV MAXSwerve (NEO)",

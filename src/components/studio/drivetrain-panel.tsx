@@ -222,10 +222,7 @@ export function DrivetrainPanel() {
               <Sparkles className="h-3.5 w-3.5" />
               {tr("Tank / Diferencial (Rodas Esq. / Dir.)", "Tank / Differential (Left / Right Wheels)")}
             </Button>
-            <Button variant="outline" size="sm" onClick={() => handleEnableWithPreset("mk4i_l2")}>
-              Swerve MK4i
-            </Button>
-            {DRIVETRAIN_PRESETS.filter((p) => p.id !== "mk4i_l2").map((preset) => (
+            {DRIVETRAIN_PRESETS.map((preset) => (
               <Button
                 key={preset.id}
                 variant="outline"
@@ -348,9 +345,9 @@ export function DrivetrainPanel() {
               <em>TunerConstants</em>{" "}{tr("acima para preencher módulos, offsets e Pigeon ID.", "above to fill in modules, offsets and Pigeon ID.")}
             </p>}
             <p>
-              <strong className="text-slate-200">{tr("Reduções:", "Gear ratios:")}</strong>{" "}{tr("SDS MK4i L2 usa", "SDS MK4i L2 uses")}{" "}
-              <span className="font-mono">6.75:1</span> / <span className="font-mono">21.43:1</span>{" "}
-              {tr("(roda", "(wheel")}{" "}<span className="font-mono">0.1016 m</span>{tr("). REV MAXSwerve 3&quot; usa", "). REV MAXSwerve 3\" uses")}{" "}
+              <strong className="text-slate-200">{tr("Reduções:", "Gear ratios:")}</strong>{" "}{tr("SDS MK4i (tração L1 / L2 / L3 / direção) usa", "SDS MK4i (drive L1 / L2 / L3 / steer) uses")}{" "}
+              <span className="font-mono">8.14 / 6.75 / 6.12 / 21.43:1</span>{" "}
+              {tr("(roda", "(wheel")}{" "}<span className="font-mono">0.1016 m</span>{tr("). REV MAXSwerve 3\" usa", "). REV MAXSwerve 3\" uses")}{" "}
               <span className="font-mono">4.71:1</span> (<span className="font-mono">0.0762 m</span>).
             </p>
             <p>
