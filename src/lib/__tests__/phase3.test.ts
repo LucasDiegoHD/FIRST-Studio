@@ -1,12 +1,18 @@
 import fs from "node:fs";
+import net from "node:net";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  buildRoboRioCandidates,
+  classifyRoboRioMode,
   parseGradleErrorLine,
   pairWithBridge,
+  probeRoboRio,
+  sanitizeRoboRioHost,
   streamGradleJob,
   type BridgeLogEvent,
 } from "../bridge/client";
+import { probeTcpHost } from "../bridge/local-server";
 import {
   buildNextManifest,
   extractCustomBlocks,
@@ -161,7 +167,7 @@ public class Roller {
     ]);
   });
 
-  it("enforces loopback binding, PNA header, pairing, and path traversal safety in FirstStudioBridge.java", () => {
+  it("enforces loopback binding, PNA header, pairing, TCP Ethernet probing, and path traversal safety in FirstStudioBridge.java", () => {
     const bridgeJava = fs.readFileSync(
       path.resolve(process.cwd(), "bridge/src/org/firststudio/bridge/FirstStudioBridge.java"),
       "utf8",
@@ -172,6 +178,63 @@ public class Roller {
     expect(bridgeJava).toContain('server.createContext("/roborio"');
     expect(bridgeJava).toContain('server.createContext("/sync"');
     expect(bridgeJava).toContain('server.createContext("/run"');
-    expect(bridgeJava).toContain('!dest.startsWith(targetDir)');
+    expect(bridgeJava).toContain("!dest.startsWith(targetDir)");
+    expect(bridgeJava).toContain("new InetSocketAddress(addr, port)");
+    expect(bridgeJava).toContain("{22, 80, 5810}");
+    expect(bridgeJava).toContain("169.254.");
+  });
+
+  it("builds valid roboRIO Ethernet/mDNS/USB candidates, classifies link-local Ethernet, and probes real TCP sockets", async () => {
+    expect(sanitizeRoboRioHost(" http://10.94.60.2:80/dashboard ")).toBe("10.94.60.2");
+    expect(sanitizeRoboRioHost("bad host;rm -rf")).toBeNull();
+
+    expect(buildRoboRioCandidates(9460).map((c) => c.host)).toEqual([
+      "10.94.60.2",
+      "roborio-9460-frc.local",
+      "roborio-9460-frc.lan",
+      "roborio-9460-frc.frc-field.local",
+      "172.22.11.2",
+    ]);
+    expect(buildRoboRioCandidates(7).map((c) => c.host)[0]).toBe("10.0.7.2");
+    expect(buildRoboRioCandidates(254).map((c) => c.host)[0]).toBe("10.2.54.2");
+    expect(buildRoboRioCandidates(10234).map((c) => c.host)[0]).toBe("10.102.34.2");
+    expect(buildRoboRioCandidates(30000).map((c) => c.host)).not.toContain("10.300.0.2");
+    expect(buildRoboRioCandidates(0).map((c) => c.host)).toEqual(["172.22.11.2"]);
+    expect(buildRoboRioCandidates(9460, "169.254.120.8").map((c) => c.host)[0]).toBe(
+      "169.254.120.8",
+    );
+
+    expect(classifyRoboRioMode("roborio-9460-frc.local", "169.254.120.8")).toBe("ethernet");
+    expect(classifyRoboRioMode("172.22.11.2", "172.22.11.2")).toBe("usb");
+    expect(classifyRoboRioMode("roborio-9460-frc.local", null)).toBe("mdns");
+
+    let requestedUrl = "";
+    await probeRoboRio(
+      9460,
+      "tok",
+      "/api/bridge",
+      async (input) => {
+        requestedUrl = String(input);
+        return new Response(
+          JSON.stringify({ reachable: false, address: null, mode: "none", checked: [] }),
+          { status: 200 },
+        );
+      },
+      "169.254.44.2",
+    );
+    expect(requestedUrl).toBe("/api/bridge/roborio?team=9460&host=169.254.44.2");
+
+    const server = net.createServer((socket) => socket.end());
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    const addr = server.address();
+    const openPort = typeof addr === "object" && addr ? addr.port : 0;
+    try {
+      const hit = await probeTcpHost("127.0.0.1", [openPort], 500);
+      expect(hit).toEqual({ resolvedIp: "127.0.0.1", port: openPort });
+      const miss = await probeTcpHost("127.0.0.1", [openPort + 1], 250);
+      expect(miss).toBeNull();
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
   });
 });

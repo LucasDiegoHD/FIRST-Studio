@@ -73,7 +73,6 @@ import {
   type SubsystemType,
 } from "@/lib/schema/ciprix-project";
 import { cn } from "@/lib/utils";
-import { createDefaultDrivetrain } from "@/lib/presets/drivetrain";
 import { CodeViewer } from "./code-viewer";
 import { DrivetrainPanel } from "./drivetrain-panel";
 
@@ -420,7 +419,6 @@ export function RobotFlowView({
     addSubsystem,
     duplicateSubsystem,
     updateSubsystem,
-    updateProject,
     removeSubsystem,
     reorderSubsystems,
     t,
@@ -679,13 +677,6 @@ export function RobotFlowView({
   }, [generatedFiles, selected, isDrivetrainSelected]);
 
   const openDrivetrain = () => {
-    if (!project.drivetrain) {
-      updateProject((prev) => ({
-        ...prev,
-        drivetrain: createDefaultDrivetrain("ctre_swerve"),
-        features: { ...prev.features, driveContextStub: false },
-      }));
-    }
     setSelectedSubsystemId("drivetrain");
   };
 
@@ -755,29 +746,29 @@ export function RobotFlowView({
     items: { kind: SubsystemType; title: string; desc: string }[];
   }[] = [
     {
-      groupTitle: "Velocidade & Fluxo",
+      groupTitle: "Coleta & Disparo",
       items: [
-        { kind: "roller", title: "Roller / Intake", desc: "PercentOutput · Un-Jam & STOP/EJECT" },
-        { kind: "indexer", title: "Indexer / Feeder", desc: "StallReversal · WAIT_SHOOTER → FEEDING" },
-        { kind: "shooter", title: "Shooter / Flywheel", desc: "RPM PID/SVAG · SPOOLING → AT_SPEED" },
+        { kind: "roller", title: "Coletor (Roller / Intake)", desc: "Rolo para puxar ou soltar peças" },
+        { kind: "indexer", title: "Condutor (Indexer)", desc: "Leva a peça do coletor até o lançador" },
+        { kind: "shooter", title: "Lançador (Shooter)", desc: "Roda rápida para arremessar peças" },
       ],
     },
     {
-      groupTitle: "Posição & Precisão",
+      groupTitle: "Braços & Elevação",
       items: [
-        { kind: "arm", title: "Arm / Pivot", desc: "SmartPos (°) · armGravity()" },
-        { kind: "elevator", title: "Elevator", desc: "SmartMotion (rot) · Gravity kG" },
-        { kind: "turret", title: "Turret", desc: "PositionWrap 0–360° · AIM/CENTER" },
-        { kind: "wrist", title: "Wrist", desc: "Degrees · armGravity() compacta" },
-        { kind: "hood", title: "Shooter Hood", desc: "SmartPos (°) · CLOSE/FAR/LOW" },
+        { kind: "arm", title: "Braço (Arm)", desc: "Gira até ângulos definidos (ex.: guardar e pontuar)" },
+        { kind: "elevator", title: "Elevador (Elevator)", desc: "Sobe e desce em alturas fixas" },
+        { kind: "turret", title: "Torreta (Turret)", desc: "Base giratória para apontar o lançador" },
+        { kind: "wrist", title: "Pulso (Wrist)", desc: "Articulação na ponta do braço ou coletor" },
+        { kind: "hood", title: "Capô (Hood)", desc: "Ajusta a inclinação do disparo" },
       ],
     },
     {
-      groupTitle: "Força & Sinalização",
+      groupTitle: "Escalada & Luzes",
       items: [
-        { kind: "climber", title: "Climber", desc: "Brake 60A · EXTEND/CLIMB" },
-        { kind: "leds", title: "LEDs", desc: "AddressableLED / CANdle · LedArbiter" },
-        { kind: "generic", title: "Motor Genérico", desc: "StateSubsystem simples" },
+        { kind: "climber", title: "Escalador (Climber)", desc: "Gancho de força para subir no fim da partida" },
+        { kind: "leds", title: "Fita de LEDs", desc: "Luzes coloridas para sinalizar estados ao piloto" },
+        { kind: "generic", title: "Motor Simples", desc: "Qualquer outro motor básico liga/desliga" },
       ],
     },
   ];
@@ -786,7 +777,7 @@ export function RobotFlowView({
     <div className="space-y-6">
       <PageHeader
         title="Editor do Robô"
-        description="Arraste ou clique em mecanismos Ciprix para montar seu robô e inspecione a lógica da SuperStructure."
+        description="Arraste ou clique nos mecanismos à esquerda para montar seu robô."
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -794,7 +785,7 @@ export function RobotFlowView({
         <Card data-tour="subsystem-palette" className="lg:col-span-3 flex flex-col">
           <CardHeader>
             <CardTitle>Componentes</CardTitle>
-            <CardDescription>Arraste para o canvas ou clique para adicionar</CardDescription>
+            <CardDescription>Arraste para o quadro ou clique para adicionar</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="space-y-2.5">
@@ -814,16 +805,20 @@ export function RobotFlowView({
                 <span className="h-8 w-1 shrink-0 rounded-full bg-sky-400" />
                 <Compass className="h-5 w-5 shrink-0 text-sky-400" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-headline text-sm font-semibold text-white">Drivetrain</p>
+                  <p className="font-headline text-sm font-semibold text-white">Tração (Rodas)</p>
                   <p className="mt-0.5 text-[11px] text-slate-400">
                     {project.drivetrain?.enabled
                       ? `${project.drivetrain.type} · ${project.drivetrain.maxSpeedMps} m/s`
-                      : "Swerve / YAGSL / Tank / Mecanum"}
+                      : "Move o robô pela quadra (Tank, Swerve, Mecanum)"}
                   </p>
                 </div>
-                <Badge variant={project.drivetrain?.enabled ? "success" : "outline"} className="text-[10px]">
-                  {project.drivetrain?.enabled ? "Ativo" : "Stub"}
-                </Badge>
+                {project.drivetrain?.enabled ? (
+                  <Badge variant="success" className="text-[10px]">
+                    Ativo
+                  </Badge>
+                ) : (
+                  <Plus className="h-4 w-4 text-slate-500 group-hover:text-white shrink-0" />
+                )}
               </button>
             </div>
 
@@ -962,28 +957,26 @@ export function RobotFlowView({
                       </div>
                     ) : (
                       <div className="grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-4">
-                        {(() => {
+                        {project.drivetrain?.enabled && (() => {
                           const dt = project.drivetrain;
                           const dtErrors = issues.filter(
                             (i) => i.targetId === "drivetrain" && i.severity === "error",
                           ).length;
-                          const dtLabel = dt?.enabled
-                            ? dt.type === "ctre_swerve"
+                          const dtLabel =
+                            dt.type === "ctre_swerve"
                               ? "CTRE Swerve"
                               : dt.type === "yagsl"
                                 ? "YAGSL"
                                 : dt.type === "akit_swerve"
                                   ? "AKit Swerve"
                                   : dt.type === "differential"
-                                    ? "Differential"
-                                    : "Mecanum"
-                            : "Stub";
+                                    ? "Tank"
+                                    : "Mecanum";
                           return (
                             <div
                               onClick={openDrivetrain}
                               className={cn(
-                                "group relative select-none overflow-hidden aspect-square rounded-xl border-2 flex flex-col justify-between text-center transition-all duration-200 cursor-pointer hover:border-[#60a5fa] hover:bg-[#192844]",
-                                dt?.enabled ? "bg-[#142038]" : "bg-[#0f1624] border-dashed opacity-85",
+                                "group relative select-none overflow-hidden aspect-square rounded-xl border-2 bg-[#142038] flex flex-col justify-between text-center transition-all duration-200 cursor-pointer hover:border-[#60a5fa] hover:bg-[#192844]",
                                 isDrivetrainSelected
                                   ? "border-sky-400 bg-[#1b2c4a] shadow-lg animate-select-bounce"
                                   : "border-[#253552]",
@@ -993,7 +986,7 @@ export function RobotFlowView({
                               <div
                                 className={cn(
                                   "h-1.5 w-full shrink-0",
-                                  dtErrors > 0 ? "bg-rose-500" : dt?.enabled ? "bg-sky-400" : "bg-slate-600",
+                                  dtErrors > 0 ? "bg-rose-500" : "bg-sky-400",
                                 )}
                               />
                               <div className="relative flex flex-1 flex-col items-center justify-center px-3 pt-4 pb-2">
@@ -1005,7 +998,7 @@ export function RobotFlowView({
                                 )}
                                 <Compass className="h-8 w-8 text-sky-400 transition-transform duration-200 group-hover:scale-110" />
                                 <p className="mt-2 w-full truncate font-headline text-sm font-bold text-white">
-                                  Drive
+                                  Tração
                                 </p>
                                 <div className="mt-1.5 flex items-center justify-center gap-1 font-mono text-[10px]">
                                   <span className="rounded bg-[#0b0f17] px-1.5 py-0.5 text-[#93c5fd] font-semibold">
@@ -1016,23 +1009,14 @@ export function RobotFlowView({
                               <div className="px-3 pb-2.5 space-y-1">
                                 <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
                                   <span className="truncate">
-                                    {dt?.enabled
-                                      ? dt.gyro.type === "none"
-                                        ? "Sem IMU"
-                                        : dt.gyro.type
-                                      : "DriveContext"}
+                                    {dt.gyro.type === "none" ? "Sem IMU" : dt.gyro.type}
                                   </span>
-                                  <span>
-                                    {dt?.enabled ? `${dt.maxSpeedMps} m/s` : "Opcional"}
-                                  </span>
+                                  <span>{dt.maxSpeedMps} m/s</span>
                                 </div>
                                 <div className="h-1 w-full overflow-hidden rounded-full bg-[#0b0f17]">
                                   <div
-                                    className={cn(
-                                      "h-full transition-all",
-                                      dt?.enabled ? "bg-sky-400" : "bg-slate-600",
-                                    )}
-                                    style={{ width: dt?.enabled ? "100%" : "25%" }}
+                                    className="h-full bg-sky-400 transition-all"
+                                    style={{ width: "100%" }}
                                   />
                                 </div>
                               </div>

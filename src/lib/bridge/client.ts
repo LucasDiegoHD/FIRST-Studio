@@ -1,20 +1,114 @@
 export const DEFAULT_BRIDGE_URL = "http://127.0.0.1:47321";
+export const BUILTIN_BRIDGE_URL = "/api/bridge";
+export const BUILTIN_BRIDGE_TOKEN = "local-builtin";
 
 export type GradleTask = "build" | "deploy" | "simulateJava";
+export type RoboRioMode = "usb" | "ethernet" | "mdns" | "none";
+
+export interface NetworkAdapterInfo {
+  name: string;
+  address: string;
+  kind: "ethernet" | "usb" | "wifi" | "other";
+  linkLocal: boolean;
+}
 
 export interface BridgeHealth {
   ok: boolean;
   version: string;
   folder: string | null;
+  configuredFolder?: string | null;
   jdkVersion: string;
   activeJob: string | null;
+  builtin?: boolean;
 }
 
 export interface RoboRioStatus {
   reachable: boolean;
   address: string | null;
-  mode: "usb" | "ethernet" | "mdns" | "none";
+  resolvedIp?: string | null;
+  port?: number | null;
+  mode: RoboRioMode;
   checked: string[];
+  adapters?: NetworkAdapterInfo[];
+}
+
+export interface RoboRioCandidate {
+  host: string;
+  mode: Exclude<RoboRioMode, "none">;
+}
+
+export function sanitizeRoboRioHost(raw?: string | null): string | null {
+  if (!raw) return null;
+  let cleaned = raw.trim().toLowerCase();
+  cleaned = cleaned.replace(/^https?:\/\//, "");
+  const slashIdx = cleaned.indexOf("/");
+  if (slashIdx !== -1) cleaned = cleaned.slice(0, slashIdx);
+  const colonIdx = cleaned.indexOf(":");
+  if (colonIdx !== -1) cleaned = cleaned.slice(0, colonIdx);
+  cleaned = cleaned.replace(/\.+$/, "");
+  if (
+    !cleaned ||
+    cleaned.length > 253 ||
+    !/^[a-z0-9.-]+$/.test(cleaned) ||
+    cleaned.startsWith(".") ||
+    cleaned.startsWith("-") ||
+    cleaned.endsWith("-")
+  ) {
+    return null;
+  }
+  return cleaned;
+}
+
+export function classifyRoboRioMode(
+  host: string,
+  resolvedIp?: string | null,
+): Exclude<RoboRioMode, "none"> {
+  const ip = (resolvedIp || "").trim();
+  const target = ip || host.trim().toLowerCase();
+  if (target === "172.22.11.2" || target.startsWith("172.22.11.")) {
+    return "usb";
+  }
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(target)) {
+    return "ethernet";
+  }
+  const lowerHost = host.trim().toLowerCase();
+  if (lowerHost.endsWith(".local") || lowerHost.endsWith(".lan")) {
+    return "mdns";
+  }
+  return "ethernet";
+}
+
+export function buildRoboRioCandidates(
+  teamNumber: number,
+  customHost?: string | null,
+): RoboRioCandidate[] {
+  const candidates: RoboRioCandidate[] = [];
+  const seen = new Set<string>();
+  const add = (host: string, mode: Exclude<RoboRioMode, "none">) => {
+    const key = host.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    candidates.push({ host, mode });
+  };
+
+  const cleanHost = sanitizeRoboRioHost(customHost);
+  if (cleanHost) {
+    add(cleanHost, classifyRoboRioMode(cleanHost));
+  }
+
+  if (Number.isInteger(teamNumber) && teamNumber > 0) {
+    const hi = Math.floor(teamNumber / 100);
+    const lo = teamNumber % 100;
+    if (hi <= 255) {
+      add(`10.${hi}.${lo}.2`, "ethernet");
+    }
+    add(`roborio-${teamNumber}-frc.local`, "mdns");
+    add(`roborio-${teamNumber}-frc.lan`, "mdns");
+    add(`roborio-${teamNumber}-frc.frc-field.local`, "mdns");
+  }
+
+  add("172.22.11.2", "usb");
+  return candidates;
 }
 
 export interface BridgeSyncFile {
@@ -84,15 +178,23 @@ export async function probeRoboRio(
   token: string,
   baseUrl = DEFAULT_BRIDGE_URL,
   fetchImpl: typeof fetch = fetch,
+  customHost?: string | null,
 ): Promise<RoboRioStatus> {
+  const params = new URLSearchParams({ team: String(teamNumber) });
+  const cleanHost = sanitizeRoboRioHost(customHost);
+  if (cleanHost) {
+    params.set("host", cleanHost);
+  }
   const res = await fetchImpl(
-    `${cleanBaseUrl(baseUrl)}/roborio?team=${encodeURIComponent(String(teamNumber))}`,
+    `${cleanBaseUrl(baseUrl)}/roborio?${params.toString()}`,
     {
       headers: { "X-Bridge-Token": token },
     },
   );
   if (!res.ok) {
-    throw new Error(`Falha ao verificar roboRIO (${res.status})`);
+    throw Object.assign(new Error(`Falha ao verificar roboRIO (${res.status})`), {
+      status: res.status,
+    });
   }
   return (await res.json()) as RoboRioStatus;
 }

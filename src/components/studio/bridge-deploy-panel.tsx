@@ -1,7 +1,17 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { Hammer, Link2, Play, Radio, Rocket, Terminal, Wifi } from "lucide-react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Cable,
+  Hammer,
+  Link2,
+  Play,
+  Radio,
+  Rocket,
+  Terminal,
+  Wifi,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -9,9 +19,14 @@ import { Input } from "@/components/ui/input";
 import {
   BRIDGE_TOKEN_KEY,
   BRIDGE_URL_KEY,
+  ROBORIO_HOST_KEY,
   notifyBridgeUpdated,
+  readBridgeStorage,
+  writeBridgeStorage,
 } from "@/hooks/useBridgeStatus";
 import {
+  BUILTIN_BRIDGE_TOKEN,
+  BUILTIN_BRIDGE_URL,
   DEFAULT_BRIDGE_URL,
   arrayBufferToBase64,
   checkBridgeHealth,
@@ -35,6 +50,23 @@ interface BridgeDeployPanelProps {
   hasLocalFolder: boolean;
   deploySignal?: number;
   onSyncLocalBeforeRun?: () => Promise<boolean>;
+  onChangeTeamNumber?: (teamNumber: number) => void;
+}
+
+function formatRoboRioConnectionLabel(status: RoboRioStatus): string {
+  if (!status.reachable || !status.address) return "roboRIO offline";
+  const ipTag =
+    status.resolvedIp && status.resolvedIp !== status.address
+      ? ` → ${status.resolvedIp}`
+      : "";
+  const portTag = status.port ? ` :${status.port}` : "";
+  if (status.mode === "usb") {
+    return `USB · ${status.address}${portTag}`;
+  }
+  if (status.resolvedIp?.startsWith("169.254.") || status.address.startsWith("169.254.")) {
+    return `Ethernet (Cabo Direto) · ${status.address}${ipTag}${portTag}`;
+  }
+  return `Ethernet · ${status.address}${ipTag}${portTag}`;
 }
 
 export function BridgeDeployPanel({
@@ -42,13 +74,21 @@ export function BridgeDeployPanel({
   hasLocalFolder,
   deploySignal = 0,
   onSyncLocalBeforeRun,
+  onChangeTeamNumber,
 }: BridgeDeployPanelProps) {
   const [bridgeUrl, setBridgeUrl] = useState(DEFAULT_BRIDGE_URL);
   const [pairCode, setPairCode] = useState("");
   const [token, setToken] = useState<string | null>(null);
+  const [usingBuiltin, setUsingBuiltin] = useState(false);
+  const [builtinAvailable, setBuiltinAvailable] = useState<boolean | null>(null);
   const [health, setHealth] = useState<BridgeHealth | null>(null);
   const [rioStatus, setRioStatus] = useState<RoboRioStatus | null>(null);
+  const [customHost, setCustomHost] = useState("");
+  const [teamDraft, setTeamDraft] = useState(
+    project.project.teamNumber > 0 ? String(project.project.teamNumber) : "",
+  );
   const [connecting, setConnecting] = useState(false);
+  const [probing, setProbing] = useState(false);
   const [runningTask, setRunningTask] = useState<GradleTask | null>(null);
   const [lastExitCode, setLastExitCode] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -58,34 +98,81 @@ export function BridgeDeployPanel({
   const runTaskRef = useRef<((task: GradleTask) => Promise<void>) | null>(null);
 
   useEffect(() => {
-    try {
-      const savedToken = sessionStorage.getItem(BRIDGE_TOKEN_KEY);
-      const savedUrl = sessionStorage.getItem(BRIDGE_URL_KEY);
-      if (savedUrl) setBridgeUrl(savedUrl);
-      if (savedToken) setToken(savedToken);
-    } catch {
-      // Ignore storage errors
+    setTeamDraft(project.project.teamNumber > 0 ? String(project.project.teamNumber) : "");
+  }, [project.project.teamNumber]);
+
+  const runProbe = useCallback(
+    async (tok: string, url: string, hostOverride: string, team: number) => {
+      setProbing(true);
+      try {
+        const res = await probeRoboRio(team, tok, url, fetch, hostOverride);
+        setRioStatus(res);
+      } catch (err) {
+        setErrorMsg(err instanceof Error ? err.message : "Falha ao verificar roboRIO");
+      } finally {
+        setProbing(false);
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    const savedHost = readBridgeStorage(ROBORIO_HOST_KEY) ?? "";
+    setCustomHost(savedHost);
+
+    const savedToken = readBridgeStorage(BRIDGE_TOKEN_KEY);
+    const savedUrl = readBridgeStorage(BRIDGE_URL_KEY);
+
+    if (savedToken && savedUrl && savedUrl !== BUILTIN_BRIDGE_URL) {
+      setBridgeUrl(savedUrl);
+      setToken(savedToken);
+      setUsingBuiltin(false);
+      void checkBridgeHealth(savedUrl)
+        .then((h) => setHealth(h))
+        .catch(() => {});
+      void checkBridgeHealth(BUILTIN_BRIDGE_URL)
+        .then((h) => setBuiltinAvailable(Boolean(h.ok && h.builtin)))
+        .catch(() => setBuiltinAvailable(false));
+      return;
     }
+
+    void checkBridgeHealth(BUILTIN_BRIDGE_URL)
+      .then((h) => {
+        if (h.ok && h.builtin) {
+          setBuiltinAvailable(true);
+          setUsingBuiltin(true);
+          setBridgeUrl(BUILTIN_BRIDGE_URL);
+          setToken(BUILTIN_BRIDGE_TOKEN);
+          setHealth(h);
+        } else {
+          setBuiltinAvailable(false);
+        }
+      })
+      .catch(() => setBuiltinAvailable(false));
   }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    void runProbe(token, bridgeUrl, customHost, project.project.teamNumber);
+  }, [token, bridgeUrl, project.project.teamNumber, customHost, runProbe]);
 
   useEffect(() => {
     logEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [logs]);
 
-  const handleConnect = async () => {
+  const handleConnectExternal = async () => {
     setConnecting(true);
     setErrorMsg(null);
     try {
-      const h = await checkBridgeHealth(bridgeUrl);
+      const targetUrl = bridgeUrl === BUILTIN_BRIDGE_URL ? DEFAULT_BRIDGE_URL : bridgeUrl;
+      const h = await checkBridgeHealth(targetUrl);
       setHealth(h);
-      const tok = await pairWithBridge(pairCode, bridgeUrl);
+      const tok = await pairWithBridge(pairCode, targetUrl);
+      setUsingBuiltin(false);
+      setBridgeUrl(targetUrl);
       setToken(tok);
-      try {
-        sessionStorage.setItem(BRIDGE_TOKEN_KEY, tok);
-        sessionStorage.setItem(BRIDGE_URL_KEY, bridgeUrl);
-      } catch {
-        // Ignore storage errors
-      }
+      writeBridgeStorage(BRIDGE_TOKEN_KEY, tok);
+      writeBridgeStorage(BRIDGE_URL_KEY, targetUrl);
       notifyBridgeUpdated();
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Falha ao conectar no Bridge");
@@ -94,19 +181,62 @@ export function BridgeDeployPanel({
     }
   };
 
+  const handleSwitchMode = async (external: boolean) => {
+    setErrorMsg(null);
+    if (external) {
+      setUsingBuiltin(false);
+      setBridgeUrl(DEFAULT_BRIDGE_URL);
+      setToken(null);
+      setHealth(null);
+      setRioStatus(null);
+      writeBridgeStorage(BRIDGE_TOKEN_KEY, null);
+      writeBridgeStorage(BRIDGE_URL_KEY, DEFAULT_BRIDGE_URL);
+      notifyBridgeUpdated();
+      return;
+    }
+    try {
+      const h = await checkBridgeHealth(BUILTIN_BRIDGE_URL);
+      setHealth(h);
+      setUsingBuiltin(true);
+      setBridgeUrl(BUILTIN_BRIDGE_URL);
+      setToken(BUILTIN_BRIDGE_TOKEN);
+      writeBridgeStorage(BRIDGE_TOKEN_KEY, null);
+      writeBridgeStorage(BRIDGE_URL_KEY, null);
+      notifyBridgeUpdated();
+    } catch {
+      setErrorMsg("Bridge local embutido indisponível neste servidor.");
+    }
+  };
+
+  const handleSaveCustomHost = (nextValue: string) => {
+    setCustomHost(nextValue);
+    writeBridgeStorage(ROBORIO_HOST_KEY, nextValue.trim() || null);
+    notifyBridgeUpdated();
+  };
+
+  const handleSaveTeam = () => {
+    const parsed = Number.parseInt(teamDraft, 10);
+    if (!Number.isFinite(parsed) || parsed < 1 || parsed > 99999) {
+      setErrorMsg("Informe um número de equipe válido (1 a 99999).");
+      return;
+    }
+    setErrorMsg(null);
+    onChangeTeamNumber?.(parsed);
+  };
+
   const handleProbeRio = async () => {
     if (!token) return;
     setErrorMsg(null);
-    try {
-      const res = await probeRoboRio(project.project.teamNumber, token, bridgeUrl);
-      setRioStatus(res);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Falha ao verificar roboRIO");
-    }
+    await runProbe(token, bridgeUrl, customHost, project.project.teamNumber);
   };
 
   const handleRunTask = async (task: GradleTask) => {
     if (!token || runningTask) return;
+    if (task === "deploy" && project.project.teamNumber <= 0) {
+      setErrorMsg("Defina o Número da Equipe (> 0) antes de enviar código via Ethernet/USB.");
+      return;
+    }
+
     setErrorMsg(null);
     setRunningTask(task);
     setLastExitCode(null);
@@ -119,8 +249,10 @@ export function BridgeDeployPanel({
           setRunningTask(null);
           return;
         }
-      } else {
-        setLogs([`Enviando arquivos para o Bridge (${project.project.name})...`]);
+      }
+
+      if (!health?.configuredFolder) {
+        setLogs([`Sincronizando arquivos (${project.project.name})...`]);
         const skeleton = await collectSkeletonAssets(project, true);
         const generated = generateProjectFiles(project);
         const files: BridgeSyncFile[] = [
@@ -173,16 +305,25 @@ export function BridgeDeployPanel({
     }
   }, [deploySignal, token, runningTask]);
 
+  const team = project.project.teamNumber;
+  const teamIp =
+    team > 0 && Math.floor(team / 100) <= 255
+      ? `10.${Math.floor(team / 100)}.${team % 100}.2`
+      : null;
+  const ethernetAdapters = (rioStatus?.adapters ?? []).filter(
+    (a) => a.kind === "ethernet" || a.kind === "usb",
+  );
+
   return (
     <Card className="p-4 space-y-4 border-[#2c3f61] bg-[#0f1624]">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <Terminal className="h-4 w-4 text-cyan-300" />
           <h3 className="font-headline text-sm font-semibold text-white">
-            FIRST Studio Bridge (Local → Gradle / roboRIO)
+            Conexão com Robô (Ethernet / USB → Gradle &amp; roboRIO)
           </h3>
           <Badge variant={token ? "success" : "outline"}>
-            {token ? "Pareado" : "Desconectado"}
+            {usingBuiltin ? "Bridge Local Auto" : token ? "Pareado" : "Desconectado"}
           </Badge>
           {health?.folder && (
             <span className="font-mono text-[11px] text-slate-400 truncate max-w-[260px]">
@@ -192,39 +333,81 @@ export function BridgeDeployPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Input
-            value={bridgeUrl}
-            onChange={(e) => setBridgeUrl(e.target.value)}
-            className="h-8 w-44 font-mono text-xs"
-            placeholder={DEFAULT_BRIDGE_URL}
-          />
-          <Input
-            value={pairCode}
-            onChange={(e) => setPairCode(e.target.value.toUpperCase())}
-            className="h-8 w-28 font-mono text-xs uppercase"
-            placeholder="Código (6)"
-            maxLength={6}
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={connecting || pairCode.trim().length < 4}
-            onClick={() => void handleConnect()}
-          >
-            <Link2 className="h-3.5 w-3.5" />
-            {connecting ? "Conectando..." : "Conectar"}
-          </Button>
+          {usingBuiltin ? (
+            <Button size="sm" variant="outline" onClick={() => void handleSwitchMode(true)}>
+              Usar Bridge Externo
+            </Button>
+          ) : (
+            <>
+              <Input
+                value={bridgeUrl === BUILTIN_BRIDGE_URL ? DEFAULT_BRIDGE_URL : bridgeUrl}
+                onChange={(e) => setBridgeUrl(e.target.value)}
+                className="h-8 w-44 font-mono text-xs"
+                placeholder={DEFAULT_BRIDGE_URL}
+              />
+              <Input
+                value={pairCode}
+                onChange={(e) => setPairCode(e.target.value.toUpperCase())}
+                className="h-8 w-28 font-mono text-xs uppercase"
+                placeholder="Código (6)"
+                maxLength={6}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={connecting || pairCode.trim().length < 4}
+                onClick={() => void handleConnectExternal()}
+              >
+                <Link2 className="h-3.5 w-3.5" />
+                {connecting ? "Conectando..." : "Conectar"}
+              </Button>
+              {builtinAvailable && (
+                <Button size="sm" variant="ghost" onClick={() => void handleSwitchMode(false)}>
+                  Usar Local
+                </Button>
+              )}
+            </>
+          )}
         </div>
       </div>
 
-      {!token && (
+      {!token && !usingBuiltin && (
         <p className="rounded border border-[#22304a] bg-[#0b0f17] px-3 py-2 font-mono text-[11px] text-slate-300">
           Rode no notebook da Driver Station:{" "}
           <span className="text-[#93c5fd]">
             java -jar bridge/dist/first-studio-bridge.jar
           </span>{" "}
-          (use <span className="text-slate-400">--folder &quot;...&quot;</span> se quiser apontar direto para a pasta conectada) e cole o Pair Code acima.
+          (ou use <span className="text-slate-400">bridge/build-bridge.ps1</span> para gerar o JAR) e cole o Pair Code acima.
         </p>
+      )}
+
+      {team <= 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/50 bg-amber-950/25 px-3 py-2.5 text-xs text-amber-200">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
+            <span>
+              Equipe <strong>#0</strong>: defina o número da equipe para descobrir{" "}
+              <code>10.TE.AM.2</code> / <code>roborio-TEAM-frc.local</code> via Ethernet e habilitar{" "}
+              <code>gradlew deploy</code>.
+            </span>
+          </div>
+          {onChangeTeamNumber && (
+            <div className="flex items-center gap-2">
+              <Input
+                type="number"
+                min={1}
+                max={99999}
+                value={teamDraft}
+                onChange={(e) => setTeamDraft(e.target.value)}
+                className="h-8 w-28 font-mono text-xs"
+                placeholder="Ex: 9460"
+              />
+              <Button size="sm" variant="outline" onClick={handleSaveTeam}>
+                Salvar Equipe
+              </Button>
+            </div>
+          )}
+        </div>
       )}
 
       {errorMsg && (
@@ -234,49 +417,86 @@ export function BridgeDeployPanel({
       )}
 
       {token && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#22304a] pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={Boolean(runningTask)}
-              onClick={() => void handleRunTask("build")}
-            >
-              <Hammer className="h-3.5 w-3.5 text-sky-300" />
-              gradlew build
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={Boolean(runningTask)}
-              onClick={() => void handleRunTask("simulateJava")}
-            >
-              <Play className="h-3.5 w-3.5 text-emerald-300" />
-              gradlew simulateJava
-            </Button>
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={Boolean(runningTask)}
-              onClick={() => void handleRunTask("deploy")}
-            >
-              <Rocket className="h-3.5 w-3.5" />
-              gradlew deploy
-            </Button>
+        <div className="space-y-3 border-t border-[#22304a] pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={Boolean(runningTask)}
+                onClick={() => void handleRunTask("build")}
+              >
+                <Hammer className="h-3.5 w-3.5 text-sky-300" />
+                gradlew build
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={Boolean(runningTask)}
+                onClick={() => void handleRunTask("simulateJava")}
+              >
+                <Play className="h-3.5 w-3.5 text-emerald-300" />
+                gradlew simulateJava
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={Boolean(runningTask)}
+                onClick={() => void handleRunTask("deploy")}
+              >
+                <Rocket className="h-3.5 w-3.5" />
+                gradlew deploy
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                value={customHost}
+                onChange={(e) => handleSaveCustomHost(e.target.value)}
+                className="h-8 w-44 font-mono text-xs"
+                placeholder="IP manual (ex: 169.254.x.x)"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={probing}
+                onClick={() => void handleProbeRio()}
+              >
+                <Wifi className="h-3.5 w-3.5 text-cyan-300" />
+                {probing ? "Testando..." : `Testar Ethernet / roboRIO #${team}`}
+              </Button>
+              {rioStatus && (
+                <Badge variant={rioStatus.reachable ? "success" : "destructive"} className="gap-1">
+                  <Radio className="h-3 w-3" />
+                  {formatRoboRioConnectionLabel(rioStatus)}
+                </Badge>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button size="sm" variant="outline" onClick={() => void handleProbeRio()}>
-              <Wifi className="h-3.5 w-3.5 text-cyan-300" />
-              Testar roboRIO #{project.project.teamNumber}
-            </Button>
+          <div className="rounded-lg border border-[#22304a] bg-[#0b0f17] px-3 py-2 font-mono text-[11px] text-slate-300 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <span className="inline-flex items-center gap-1 text-cyan-300">
+                <Cable className="h-3.5 w-3.5" />
+                Alvos Ethernet:
+              </span>
+              {teamIp && <span>Rádio/Estático: {teamIp}</span>}
+              {team > 0 && <span>Cabo Direto (mDNS): roborio-{team}-frc.local</span>}
+              <span>USB: 172.22.11.2</span>
+              {customHost.trim() && <span className="text-sky-300">Manual: {customHost.trim()}</span>}
+            </div>
             {rioStatus && (
-              <Badge variant={rioStatus.reachable ? "success" : "destructive"} className="gap-1">
-                <Radio className="h-3 w-3" />
-                {rioStatus.reachable
-                  ? `${rioStatus.address} (${rioStatus.mode})`
-                  : "roboRIO offline"}
-              </Badge>
+              <div className="text-slate-400">
+                Interfaces PC:{" "}
+                {ethernetAdapters.length > 0
+                  ? ethernetAdapters
+                      .map(
+                        (a) =>
+                          `${a.name}: ${a.address}${a.linkLocal ? " (Cabo Direto 169.254)" : ""}`,
+                      )
+                      .join(" · ")
+                  : "Nenhuma interface Ethernet/USB ativa encontrada (verifique o cabo RJ45)."}
+              </div>
             )}
           </div>
         </div>

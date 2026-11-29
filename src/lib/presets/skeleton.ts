@@ -148,6 +148,20 @@ export function createSkeletonPreset(): CiprixProject {
   };
 }
 
+export function isUntouchedDefaultSkeleton(project: CiprixProject): boolean {
+  return (
+    project.project.name === "skeleton" &&
+    project.project.teamNumber === 0 &&
+    !project.drivetrain?.enabled &&
+    !(project.zones && project.zones.length > 0) &&
+    !project.autonomous?.enabled &&
+    project.subsystems.length === 1 &&
+    project.subsystems[0]?.id === "roller" &&
+    project.subsystems[0]?.motor?.vendor === "talonfx" &&
+    project.subsystems[0]?.motor?.canId === 10
+  );
+}
+
 export function createBlankPreset(): CiprixProject {
   return {
     schemaVersion: 2,

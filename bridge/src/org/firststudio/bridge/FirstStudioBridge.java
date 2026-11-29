@@ -7,9 +7,14 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
+import java.net.Socket;
 import java.net.URI;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -19,9 +24,13 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -34,8 +43,9 @@ import java.util.concurrent.atomic.AtomicReference;
  * Binds strictly to 127.0.0.1 and coordinates local sync, roboRIO discovery, and Gradle tasks.
  */
 public final class FirstStudioBridge {
-  private static final String VERSION = "0.1.0";
+  private static final String VERSION = "0.2.0";
   private static final int DEFAULT_PORT = 47321;
+  private static final int[] ROBORIO_PORTS = {22, 80, 5810};
   private static final String CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
   private final Path configuredFolder;
@@ -201,6 +211,7 @@ public final class FirstStudioBridge {
             + "\"ok\":true,"
             + "\"version\":" + jsonString(VERSION) + ","
             + "\"folder\":" + (folder != null ? jsonString(folder.toString()) : "null") + ","
+            + "\"configuredFolder\":" + (configuredFolder != null ? jsonString(configuredFolder.toString()) : "null") + ","
             + "\"jdkVersion\":" + jsonString(System.getProperty("java.version")) + ","
             + "\"activeJob\":" + (activeJobId.get() != null ? jsonString(activeJobId.get()) : "null")
             + "}";
@@ -236,30 +247,52 @@ public final class FirstStudioBridge {
       return;
     }
     int team = 0;
+    String customHost = null;
     String query = exchange.getRequestURI().getRawQuery();
     if (query != null) {
       for (String pair : query.split("&")) {
         int eq = pair.indexOf('=');
-        if (eq > 0 && "team".equals(pair.substring(0, eq))) {
+        if (eq <= 0) continue;
+        String key = pair.substring(0, eq);
+        String val = URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8);
+        if ("team".equals(key)) {
           try {
-            team = Integer.parseInt(pair.substring(eq + 1));
+            team = Integer.parseInt(val);
           } catch (NumberFormatException ignored) {
             team = 0;
           }
+        } else if ("host".equals(key)) {
+          customHost = sanitizeHost(val);
         }
       }
     }
 
     List<String[]> candidates = new ArrayList<>();
-    candidates.add(new String[] {"172.22.11.2", "usb"});
+    Set<String> seenHosts = new LinkedHashSet<>();
+    if (customHost != null && seenHosts.add(customHost.toLowerCase(Locale.ROOT))) {
+      candidates.add(new String[] {customHost, classifyHostMode(customHost, null)});
+    }
     if (team > 0) {
       int hi = team / 100;
       int lo = team % 100;
-      candidates.add(new String[] {"10." + hi + "." + lo + ".2", "ethernet"});
-      candidates.add(new String[] {"roborio-" + team + "-frc.local", "mdns"});
+      if (hi <= 255) {
+        String teamIp = "10." + hi + "." + lo + ".2";
+        if (seenHosts.add(teamIp)) candidates.add(new String[] {teamIp, "ethernet"});
+      }
+      String localHost = "roborio-" + team + "-frc.local";
+      if (seenHosts.add(localHost)) candidates.add(new String[] {localHost, "mdns"});
+      String lanHost = "roborio-" + team + "-frc.lan";
+      if (seenHosts.add(lanHost)) candidates.add(new String[] {lanHost, "mdns"});
+      String fieldHost = "roborio-" + team + "-frc.frc-field.local";
+      if (seenHosts.add(fieldHost)) candidates.add(new String[] {fieldHost, "mdns"});
+    }
+    if (seenHosts.add("172.22.11.2")) {
+      candidates.add(new String[] {"172.22.11.2", "usb"});
     }
 
     String foundAddr = null;
+    String foundIp = null;
+    Integer foundPort = null;
     String foundMode = "none";
     List<String> checked = new ArrayList<>();
 
@@ -267,9 +300,12 @@ public final class FirstStudioBridge {
       checked.add(item[0]);
       try {
         InetAddress addr = InetAddress.getByName(item[0]);
-        if (addr.isReachable(700)) {
+        Integer openPort = probeTcpPorts(addr, ROBORIO_PORTS, 550);
+        if (openPort != null || addr.isReachable(500)) {
           foundAddr = item[0];
-          foundMode = item[1];
+          foundIp = addr.getHostAddress();
+          foundPort = openPort;
+          foundMode = classifyHostMode(item[0], foundIp);
           break;
         }
       } catch (IOException ignored) {
@@ -288,10 +324,100 @@ public final class FirstStudioBridge {
         "{"
             + "\"reachable\":" + (foundAddr != null) + ","
             + "\"address\":" + (foundAddr != null ? jsonString(foundAddr) : "null") + ","
+            + "\"resolvedIp\":" + (foundIp != null ? jsonString(foundIp) : "null") + ","
+            + "\"port\":" + (foundPort != null ? foundPort : "null") + ","
             + "\"mode\":" + jsonString(foundMode) + ","
-            + "\"checked\":" + checkedJson
+            + "\"checked\":" + checkedJson + ","
+            + "\"adapters\":" + listAdaptersJson()
             + "}";
     sendJson(exchange, 200, json);
+  }
+
+  private static String sanitizeHost(String raw) {
+    if (raw == null) return null;
+    String cleaned = raw.trim().toLowerCase(Locale.ROOT).replaceFirst("^https?://", "");
+    int slash = cleaned.indexOf('/');
+    if (slash != -1) cleaned = cleaned.substring(0, slash);
+    int colon = cleaned.indexOf(':');
+    if (colon != -1) cleaned = cleaned.substring(0, colon);
+    while (cleaned.endsWith(".")) cleaned = cleaned.substring(0, cleaned.length() - 1);
+    if (cleaned.isEmpty() || cleaned.length() > 253 || !cleaned.matches("[a-z0-9.-]+")) {
+      return null;
+    }
+    if (cleaned.startsWith(".") || cleaned.startsWith("-") || cleaned.endsWith("-")) {
+      return null;
+    }
+    return cleaned;
+  }
+
+  private static String classifyHostMode(String host, String resolvedIp) {
+    String target = (resolvedIp != null && !resolvedIp.isBlank()) ? resolvedIp.trim() : host.trim().toLowerCase(Locale.ROOT);
+    if (target.startsWith("172.22.11.")) return "usb";
+    if (target.startsWith("169.254.") || target.startsWith("10.") || target.startsWith("192.168.")
+        || target.matches("\\d+\\.\\d+\\.\\d+\\.\\d+")) {
+      return "ethernet";
+    }
+    String lower = host.toLowerCase(Locale.ROOT);
+    if (lower.endsWith(".local") || lower.endsWith(".lan")) return "mdns";
+    return "ethernet";
+  }
+
+  private static Integer probeTcpPorts(InetAddress addr, int[] ports, int timeoutMs) {
+    for (int port : ports) {
+      try (Socket sock = new Socket()) {
+        sock.connect(new InetSocketAddress(addr, port), timeoutMs);
+        return port;
+      } catch (IOException ignored) {
+        // Try next roboRIO service port
+      }
+    }
+    return null;
+  }
+
+  private static String listAdaptersJson() {
+    StringBuilder sb = new StringBuilder("[");
+    boolean first = true;
+    try {
+      Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
+      if (ifaces != null) {
+        while (ifaces.hasMoreElements()) {
+          NetworkInterface iface = ifaces.nextElement();
+          if (iface.isLoopback() || !iface.isUp()) continue;
+          String name = iface.getDisplayName() != null ? iface.getDisplayName() : iface.getName();
+          String lower = name.toLowerCase(Locale.ROOT);
+          if (lower.contains("vethernet") || lower.contains("wsl") || lower.contains("hyper-v")
+              || lower.contains("vmware") || lower.contains("virtualbox") || lower.contains("docker")
+              || lower.contains("tailscale") || lower.contains("zerotier")) {
+            continue;
+          }
+          for (InterfaceAddress ia : iface.getInterfaceAddresses()) {
+            InetAddress addr = ia.getAddress();
+            if (!(addr instanceof Inet4Address) || addr.isLoopbackAddress()) continue;
+            String ip = addr.getHostAddress();
+            String kind = "other";
+            if (ip.startsWith("172.22.11.")) {
+              kind = "usb";
+            } else if (lower.contains("wi-fi") || lower.contains("wifi") || lower.contains("wireless") || lower.contains("wlan")) {
+              kind = "wifi";
+            } else if (lower.contains("ethernet") || lower.contains("eth") || lower.contains("realtek")
+                || lower.contains("intel") || lower.contains("lan") || lower.contains("killer")) {
+              kind = "ethernet";
+            }
+            if (!first) sb.append(',');
+            first = false;
+            sb.append("{\"name\":").append(jsonString(name))
+              .append(",\"address\":").append(jsonString(ip))
+              .append(",\"kind\":").append(jsonString(kind))
+              .append(",\"linkLocal\":").append(ip.startsWith("169.254."))
+              .append('}');
+          }
+        }
+      }
+    } catch (Exception ignored) {
+      // Ignore interface enumeration errors
+    }
+    sb.append(']');
+    return sb.toString();
   }
 
   private void handleSync(HttpExchange exchange) throws IOException {

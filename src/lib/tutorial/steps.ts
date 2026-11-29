@@ -63,20 +63,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     tourTarget: "project-identity",
     copy: {
       pt: {
-        title: "Projeto e Equipe",
-        whatToFill: "Nome do projeto, número da equipe FRC, pacote Java (frc.robot) e aliança padrão.",
+        title: "Dados da Equipe",
+        whatToFill:
+          "Coloque o nome do robô, o número da sua equipe FRC, a cor padrão de aliança (Azul ou Vermelha) e mantenha frc.robot no pacote.",
         whyItMatters:
-          "Define o IP mDNS/estático do roboRIO (10.TE.AM.2), wpilib_preferences.json e o pacote de todas as classes geradas.",
+          "O número da equipe configura a conexão com o roboRIO pelo cabo ou rádio e identifica o projeto na Driver Station.",
         whereOnRobot:
-          "Número oficial da equipe registrado no FIRST/Driver Station e padrão de pacotes do repositório Git do time.",
+          "É o número oficial da sua equipe na FIRST (o mesmo configurado no roboRIO e na Driver Station).",
       },
       en: {
-        title: "Project & Team",
-        whatToFill: "Project name, FRC team number, base Java package (frc.robot), and default alliance.",
+        title: "Team Info",
+        whatToFill:
+          "Enter your robot name, FRC team number, default alliance color (Blue or Red), and keep frc.robot as the package.",
         whyItMatters:
-          "Sets the roboRIO IP (10.TE.AM.2), wpilib_preferences.json, and the Java package for all generated classes.",
+          "Your team number sets up Ethernet/USB connection to the roboRIO and identifies your robot on the Driver Station.",
         whereOnRobot:
-          "Official team number registered in FIRST/Driver Station and package convention in your team Git repo.",
+          "Your official FIRST team number (the same one flashed onto your roboRIO and Driver Station).",
       },
     },
   },
@@ -86,22 +88,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     tourTarget: "drivetrain-panel",
     copy: {
       pt: {
-        title: "Drivetrain (Tração)",
+        title: "Rodas do Robô (Opcional)",
         whatToFill:
-          "Base de tração (CTRE Swerve, YAGSL, AKit Swerve, Tank ou Mecanum), preset mecânico ou upload de TunerConstants.java, giroscópio e câmeras Limelight opcionais (ou manter Stub se quiser apenas testar mecanismos).",
+          "Se quiser controlar as rodas pelo Studio, escolha o tipo de base (Tank, Swerve ou Mecanum) e informe os motores e sensor de giro. Se for programar só outros mecanismos, pode deixar desativado.",
         whyItMatters:
-          "Gera Drive.java com DriveContext, AutoBuilder, odometria AdvantageKit e limites de aceleração do Ciprix.",
+          "Faz o robô andar pelo controle Xbox na quadra e prepara as rotas do modo autônomo.",
         whereOnRobot:
-          "TunerConstants.java gerado no Phoenix Tuner X (Swerve Generator), relação da caixa (ex.: SDS MK4i L2 = 6.75:1, roda 0.1016 m), Pigeon 2 CAN ID no Tuner X e hostname em limelight.local:5801.",
+          "Veja quantos motores tocam as rodas, os IDs configurados no Phoenix Tuner X / REV Hardware Client e o modelo do giroscópio (Pigeon 2 ou NavX, se houver).",
       },
       en: {
-        title: "Drivetrain",
+        title: "Robot Wheels (Optional)",
         whatToFill:
-          "Drive architecture (CTRE Swerve, YAGSL, AKit Swerve, Tank, or Mecanum), quick preset or TunerConstants.java import, gyro, and optional Limelight cameras (or keep Stub to test mechanisms alone).",
+          "If you want the Studio to drive your wheels, pick your chassis type (Tank, Swerve, or Mecanum) and fill in the motor IDs and gyro. If you are only programming mechanisms, leave it disabled.",
         whyItMatters:
-          "Generates Drive.java with DriveContext, AutoBuilder, AdvantageKit odometry, and Ciprix acceleration limits.",
+          "Lets your pilot steer the robot with an Xbox controller and unlocks autonomous driving paths.",
         whereOnRobot:
-          "TunerConstants.java exported from Phoenix Tuner X (Swerve Generator), gearbox ratio (e.g. SDS MK4i L2 = 6.75:1, wheel 0.1016 m), Pigeon 2 CAN ID in Tuner X, and hostname at limelight.local:5801.",
+          "Check your wheel motors, CAN IDs in Phoenix Tuner X / REV Hardware Client, and gyro model (Pigeon 2 or NavX, if installed).",
       },
     },
   },
@@ -113,22 +115,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     openAdvancedHardware: true,
     copy: {
       pt: {
-        title: "Primeiro Subsistema (Hardware)",
+        title: "Adicionar um Mecanismo",
         whatToFill:
-          "Adicione (se começou do zero) e configure o primeiro mecanismo: controlador (Talon FX, SPARK MAX, Talon SRX), ID CAN único, limite de corrente, relação de redução (gearRatio) e limites (minLimit/maxLimit nas opções avançadas).",
+          "Escolha um mecanismo na lista à esquerda (ex.: Coletor, Braço, Elevador ou Lançador), selecione o controlador do motor (Spark MAX, Talon FX, PWM etc.), o número do ID CAN ou porta PWM e o limite de corrente.",
         whyItMatters:
-          "Impede colisões no barramento CAN, queima de motores por stall e colisões mecânicas além do fim de curso.",
+          "Garante que o código fale com o motor certo, sem repetir números de porta/ID e sem queimar o motor por excesso de força.",
         whereOnRobot:
-          "ID CAN e barramento no Phoenix Tuner X ou REV Hardware Client (piscando o LED do controlador); corrente na ficha técnica/disjuntor PDP/PDH (40A–60A); redução contando dentes das engrenagens/polias no CAD; limites medindo o ângulo/curso físico até os batentes.",
+          "Confira o modelo da placa do motor, o número gravado no Phoenix Tuner X / REV Hardware Client (ou porta PWM no roboRIO) e o disjuntor usado no PDB/PDH (normalmente 40A).",
       },
       en: {
-        title: "First Subsystem (Hardware)",
+        title: "Add a Mechanism",
         whatToFill:
-          "Add (if starting from scratch) and configure your first mechanism: motor controller (Talon FX, SPARK MAX, Talon SRX), unique CAN ID, current limit, gearRatio, and soft limits (minLimit/maxLimit under Advanced).",
+          "Pick a mechanism from the left list (e.g. Roller, Arm, Elevator, or Shooter), choose its motor controller (Spark MAX, Talon FX, PWM, etc.), CAN ID or PWM port, and current limit.",
         whyItMatters:
-          "Prevents CAN ID conflicts, motor burnout from stalls, and mechanical collisions past end stops.",
+          "Makes sure the code drives the exact physical motor without port/ID clashes or motor burnout.",
         whereOnRobot:
-          "CAN ID and bus in Phoenix Tuner X or REV Hardware Client (blink LED to verify); current limit from motor datasheet/PDP/PDH breaker (40A–60A); gear ratio from CAD tooth counts; limits measured up to physical hard stops.",
+          "Read the motor controller model, its CAN ID in Phoenix Tuner X / REV Hardware Client (or PWM port on the roboRIO), and the breaker rating on your PDB/PDH (usually 40A).",
       },
     },
   },
@@ -139,22 +141,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     fallbackTourTarget: "subsystem-inspector",
     copy: {
       pt: {
-        title: "Sensores de Presença",
+        title: "Sensores da Peça (Opcional)",
         whatToFill:
-          "Sensores de presença opcionais do mecanismo (Beam Break DIO, CTRE CANrange ou LaserCAN), porta/ID e inversão (Active-low para sensores NPN).",
+          "Se esse mecanismo tiver um sensor para detectar quando a peça entrou (como sensor óptico na porta DIO ou sensor de distância CAN), adicione-o aqui. Caso contrário, pode avançar.",
         whyItMatters:
-          "Permite parar o intake automaticamente ao detectar a peça e travar disparos sem peça nos Inputs (AutoLog + Sim).",
+          "Permite parar o coletor sozinho quando a peça encostar no sensor e evitar atirar no vazio.",
         whereOnRobot:
-          "Número impresso na porta DIO 0–9 na carcaça do roboRIO (verificando com multímetro/Driver Station se o sinal cai para 0V ao cortar o feixe = Invertido) ou ID CAN do CANrange/LaserCAN no Tuner X / GrappleHook.",
+          "Veja em qual número de porta DIO (0 a 9) do roboRIO o cabo está plugado ou o ID CAN do sensor de distância.",
       },
       en: {
-        title: "Presence Sensors",
+        title: "Game Piece Sensors (Optional)",
         whatToFill:
-          "Optional presence sensors for the mechanism (Beam Break DIO, CTRE CANrange, or LaserCAN), port/CAN ID, and inversion (Active-low for NPN sensors).",
+          "If this mechanism has a sensor that detects when a game piece arrives (such as a DIO beam break or CAN distance sensor), add it here. Otherwise, click Next.",
         whyItMatters:
-          "Lets intakes auto-stop on game piece detection and gates shots in AutoLog Inputs + Sim.",
+          "Lets your intake stop automatically once it grabs a piece and avoids shooting when empty.",
         whereOnRobot:
-          "Printed DIO 0–9 port number on the roboRIO enclosure (check Driver Station/multimeter to see if cutting the beam drops to 0V = Inverted) or CANrange/LaserCAN ID in Tuner X / GrappleHook.",
+          "Check which DIO port (0–9) on the roboRIO the sensor cable plugs into, or its CAN ID in the tuner app.",
       },
     },
   },
@@ -165,22 +167,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     tourTarget: "fsm-editor",
     copy: {
       pt: {
-        title: "Estados da FSM",
+        title: "Modos do Mecanismo",
         whatToFill:
-          "Estados físicos do mecanismo (ex.: STOPPED, INTAKING, EJECTING ou ângulos STOWED/SCORE), ação do motor, LEDs/Rumble opcionais e transições locais (atSetpoint, sensor, corrente, timeoutAfter).",
+          "Defina o que o motor faz em cada modo do mecanismo (ex.: PARADO em 0%, PUXANDO em 60%, SOLTANDO em -50%, ou os ângulos de um braço).",
         whyItMatters:
-          "Cada estado vira um bloco determinístico na StateSubsystem do Ciprix, evitando motores disputando setpoints.",
+          "Cada modo guarda uma velocidade ou posição segura, evitando que dois comandos tentem girar o mesmo motor ao mesmo tempo.",
         whereOnRobot:
-          "Setpoints medidos em bancada/Modo Tuning no Dashboard (AdvantageScope/Shuffleboard), RPM alvo nos testes de disparo e tempo máximo seguro antes de desarmar por timeout.",
+          "Valores testados na bancada (comece baixo, entre 20% e 50% para rolos, ou meça os ângulos reais de repouso e pontuação).",
       },
       en: {
-        title: "FSM States",
+        title: "Mechanism Modes",
         whatToFill:
-          "Physical mechanism states (e.g. STOPPED, INTAKING, EJECTING or STOWED/SCORE angles), motor action, optional LEDs/Rumble, and local transitions (atSetpoint, sensor, current, timeoutAfter).",
+          "Set what the motor does in each mode (e.g. STOPPED at 0%, INTAKING at 60%, EJECTING at -50%, or target arm angles).",
         whyItMatters:
-          "Each state compiles into a deterministic Ciprix StateSubsystem block so commands never fight over motor setpoints.",
+          "Keeps every speed or angle in one safe place so different buttons never fight over the same motor.",
         whereOnRobot:
-          "Setpoints measured on the bench or Dashboard Tuning Mode (AdvantageScope/Shuffleboard), target RPM from shot tests, and safe max timeout before disarming.",
+          "Values tested safely on the bench (start low, around 20%–50% for rollers, or measure real resting/scoring angles).",
       },
     },
   },
@@ -191,22 +193,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     tourTarget: "fsm-editor",
     copy: {
       pt: {
-        title: "Requisições (Requests)",
+        title: "Ordens do Mecanismo",
         whatToFill:
-          "Lista de Requests (intenções que a SuperStructure ou o copiloto podem pedir ao subsistema, como STOP, INTAKE, EJECT) e o initialRequest.",
+          "Revise a lista de ordens que esse mecanismo aceita receber (como PARAR, PUXAR, CUSPIDOR / EJETAR) e qual é a ordem inicial quando o robô liga.",
         whyItMatters:
-          "Desacopla o que o robô quer fazer de como o mecanismo executa, gerando métodos automáticos via @AutoCommandFactory.",
+          "Dá nomes claros às ações do mecanismo para que os botões do controle e o modo automático possam acioná-las facilmente.",
         whereOnRobot:
-          "Ações funcionais listadas pela estratégia/driver team para aquele mecanismo na partida (parar, coletar, pontuar, desengasgar).",
+          "São as ações práticas que o piloto ou copiloto precisam fazer durante a partida (parar, puxar peça, lançar, desengasgar).",
       },
       en: {
-        title: "Subsystem Requests",
+        title: "Mechanism Orders",
         whatToFill:
-          "Requests list (intentions SuperStructure or copilot can ask for, like STOP, INTAKE, EJECT) and the initialRequest.",
+          "Review the list of orders this mechanism can receive (like STOP, INTAKE, EJECT) and which order is active when the robot turns on.",
         whyItMatters:
-          "Decouples what the robot wants from how the mechanism moves, generating @AutoCommandFactory methods.",
+          "Gives clear action names so controller buttons and autonomous routines can trigger the mechanism reliably.",
         whereOnRobot:
-          "Functional actions agreed with strategy/drive team for match play (stop, intake, score, unjam).",
+          "Think of the real actions your drivers need during a match (stop, collect, shoot, unjam).",
       },
     },
   },
@@ -217,22 +219,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     tourTarget: "fsm-editor",
     copy: {
       pt: {
-        title: "Ligações (bindRequest)",
+        title: "Ligar Ordens aos Modos",
         whatToFill:
-          "Tabela bindRequest conectando cada Request ao seu estado de entrada (entryState), objetivo (goalState) e intermediários opcionais.",
+          "Confira na tabela se cada ordem está ligada ao modo correspondente (ex.: pedir INTAKE ativa o modo INTAKING).",
         whyItMatters:
-          "Sem bindRequest, pedir uma requisição no código não move a máquina de estados para nenhum estado.",
+          "É essa ligação que faz o motor realmente mudar de velocidade ou posição quando alguém aperta o botão.",
         whereOnRobot:
-          "Sequência física real do mecanismo (ex.: pedir SHOOT entra em RAMPING até atingir RPM e termina em READY).",
+          "Siga a sequência física da jogada: por exemplo, a ordem de atirar primeiro acelera o lançador até atingir a velocidade ideal.",
       },
       en: {
-        title: "Request Bindings (bindRequest)",
+        title: "Connect Orders to Modes",
         whatToFill:
-          "bindRequest table mapping each Request to its entryState, goalState, and optional intermediate states.",
+          "Check the table to make sure every order points to its matching mode (e.g. asking for INTAKE activates INTAKING).",
         whyItMatters:
-          "Without bindRequest, requesting an action in Java will not transition the state machine.",
+          "Without this link, pressing the button or asking for an order will not move the motor.",
         whereOnRobot:
-          "Physical sequence on the robot (e.g. SHOOT enters RAMPING until at speed, then ends in READY).",
+          "Follow how the mechanism works physically (e.g. a SHOOT order spins up until up to speed, then holds Ready).",
       },
     },
   },
@@ -243,22 +245,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     preferCenter: true,
     copy: {
       pt: {
-        title: "SuperStructure",
+        title: "Ações do Robô Inteiro",
         whatToFill:
-          "Estados globais do robô (RobotState / RobotRequest), qual requisição cada subsistema recebe em cada linha da matriz e interlocks allAtGoal / sensores.",
+          "Monte as jogadas combinadas do robô (ex.: IDLE, PUXAR, ATIRAR) e escolha o que cada mecanismo faz em cada linha da tabela.",
         whyItMatters:
-          "Coordena múltiplos mecanismos juntos e impede colisões internas (ex.: só alimentar o shooter quando braço e flywheel estiverem atGoal()).",
+          "Permite acionar vários mecanismos juntos com um único botão e evita batidas internas (ex.: só empurrar a peça depois que o lançador embalar).",
         whereOnRobot:
-          "Geometria de interferência mecânica no CAD/robô real e sequência completa de cada jogada da equipe.",
+          "Pense em cada movimento completo da equipe durante o jogo e se alguma peça pode bater em outra.",
       },
       en: {
-        title: "SuperStructure",
+        title: "Whole-Robot Actions",
         whatToFill:
-          "Global RobotState / RobotRequest rows, which request each subsystem receives per row, and allAtGoal / sensor interlocks.",
+          "Set up combined robot plays (e.g. IDLE, INTAKE, SHOOT) and pick what every mechanism does on each row.",
         whyItMatters:
-          "Coordinates mechanisms together and prevents internal collisions (e.g. feed shooter only after arm and flywheel are atGoal()).",
+          "Lets one button coordinate multiple mechanisms together and stops internal crashes (like feeding only after a shooter reaches speed).",
         whereOnRobot:
-          "Mechanical clearance geometry from CAD/real robot and full scoring sequence used by your drivers.",
+          "Match your team's full scoring plays and physical clearance between moving parts.",
       },
     },
   },
@@ -268,22 +270,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     tourTarget: "controls-editor",
     copy: {
       pt: {
-        title: "Controles Xbox",
+        title: "Botões do Controle Xbox",
         whatToFill:
-          "Fila de prioridade de botões/gatilhos do Piloto (Xbox 0) para RobotRequest e overrides diretos do Copiloto (Xbox 1), além do Pit Card PNG.",
+          "Escolha quais botões ou gatilhos do Piloto (Controle 1) ativam as ações do robô, e quais botões do Operador (Controle 2) controlam um mecanismo direto caso precise.",
         whyItMatters:
-          "Define SuperStructureCommands.manageRequests sem conflito de comandos quando dois botões são apertados juntos.",
+          "Organiza a prioridade dos botões: se dois forem apertados juntos, vence o que estiver mais acima na lista, sem travar comandos.",
         whereOnRobot:
-          "Aba USB Devices da FRC Driver Station (Port 0 = Piloto, Port 1 = Copiloto) e preferência ergonômica dos pilotos nos treinos.",
+          "Na Driver Station (aba USB Devices): deixe o controle do Piloto na Porta 0 e o do Operador na Porta 1, conforme a preferência deles nos treinos.",
       },
       en: {
-        title: "Xbox Controls",
+        title: "Xbox Controller Buttons",
         whatToFill:
-          "Pilot (Xbox 0) priority queue for RobotRequest, Copilot (Xbox 1) direct overrides, plus optional Pit Card PNG.",
+          "Assign Pilot (Controller 1) buttons/triggers to whole-robot actions, and Operator (Controller 2) buttons to move individual mechanisms directly if needed.",
         whyItMatters:
-          "Builds SuperStructureCommands.manageRequests cleanly with zero button conflicts when multiple inputs are held.",
+          "Keeps button priority clear: if two buttons are held at once, the higher row wins cleanly with no command conflicts.",
         whereOnRobot:
-          "USB Devices tab in FRC Driver Station (Port 0 = Pilot, Port 1 = Copilot) and driver ergonomics from practice.",
+          "In FRC Driver Station (USB Devices tab): plug Pilot into Port 0 and Operator into Port 1, matching what feels best to your drivers.",
       },
     },
   },
@@ -293,22 +295,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     tourTarget: "arena-zones",
     copy: {
       pt: {
-        title: "Zonas na Arena",
+        title: "Áreas da Quadra (Opcional)",
         whatToFill:
-          "Desenhe ou aplique zonas no campo REBUILT 2026. Carregamos como exemplo a zona TRENCH_SUCTION (Sucção no Trench, espelhada nas duas alianças) alinhando o robô ao cruzar o túnel.",
+          "Se quiser que o robô reduza a velocidade em rampas ou alinhe sozinho ao entrar em alguma área da quadra, desenhe uma área no mapa ou clique em Usar exemplo.",
         whyItMatters:
-          "Gera FieldZones.java com AllianceFlipUtil para desacelerar em Bumps, alinhar em Trenches ou preparar mecanismos automaticamente por região.",
+          "Ajuda o piloto a não tombar em obstáculos e automatiza ações quando o robô entra na zona certa.",
         whereOnRobot:
-          "Medidas oficiais do manual/CAD de campo FRC 2026 REBUILT (16,54 m × 8,07 m) e odometria validada no AdvantageScope.",
+          "Funciona quando o robô tem tração ativa com giroscópio/câmera para saber onde está na quadra.",
       },
       en: {
-        title: "Arena Zones",
+        title: "Field Areas (Optional)",
         whatToFill:
-          "Draw or apply zones on the 2026 REBUILT field. We loaded TRENCH_SUCTION (mirrored across both alliances) as an example to align the robot through the tunnel.",
+          "If you want the robot to slow down over bumps or auto-align inside specific field regions, draw an area on the map or click Use example.",
         whyItMatters:
-          "Generates FieldZones.java with AllianceFlipUtil to cap speed on Bumps, assist through Trenches, or auto-prep mechanisms by region.",
+          "Helps keep the robot stable over obstacles and automates actions by field location.",
         whereOnRobot:
-          "Official FRC 2026 REBUILT field manual/CAD dimensions (16.54 m × 8.07 m) and odometry verified in AdvantageScope.",
+          "Used when Drivetrain odometry or vision cameras track where the robot is on the field.",
       },
     },
   },
@@ -318,22 +320,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     tourTarget: "autonomous-editor",
     copy: {
       pt: {
-        title: "Autônomos",
+        title: "Modo Autônomo (Opcional)",
         whatToFill:
-          "Edite curvas Bézier (.path), eventos e rotinas (.auto). A simulação da rotina exemplo 2 Peças Centro (Trench) já inicia ao vivo com IntakeOn/ScoreFuel — mude para Trajetos (.path) no topo se quiser arrastar os pontos da curva.",
+          "Monte trajetos e ações para os 15 segundos iniciais sem piloto, ou clique em Usar exemplo para visualizar uma rotina pronta andando na simulação.",
         whyItMatters:
-          "Registra NamedCommands antes dos autos no AutonomousSetup.java e exporta .path/.auto/settings.json prontos para deploy/pathplanner/.",
+          "Cria os arquivos de rota do PathPlanner e deixa a rotina pronta para aparecer na tela da Driver Station.",
         whereOnRobot:
-          "Posições iniciais combinadas com a aliança no pit, testes de 15s em quadra e arquivos .path/.auto da pasta src/main/deploy/pathplanner.",
+          "Escolha na Driver Station qual posição inicial do robô combina com a estratégia da sua aliança na partida.",
       },
       en: {
-        title: "Autonomous",
+        title: "Autonomous Mode (Optional)",
         whatToFill:
-          "Edit Bézier splines (.path), markers, and routines (.auto). The 2 Piece Center (Trench) example routine starts simulating live with IntakeOn/ScoreFuel — switch to Paths (.path) at the top to drag spline points.",
+          "Build paths and actions for the opening autonomous period, or click Use example to preview a simulated routine.",
         whyItMatters:
-          "Registers NamedCommands before autos in AutonomousSetup.java and emits .path/.auto/settings.json under deploy/pathplanner/.",
+          "Exports PathPlanner route files and creates a chooser you can select on the Dashboard.",
         whereOnRobot:
-          "Starting poses agreed with alliance partners in the pit, 15s field tests, and .path/.auto files in src/main/deploy/pathplanner.",
+          "Pick the starting position that matches your alliance strategy before each match.",
       },
     },
   },
@@ -343,22 +345,22 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     tourTarget: "export-actions",
     copy: {
       pt: {
-        title: "Gerar e Enviar",
+        title: "Baixar ou Enviar ao Robô",
         whatToFill:
-          "Revise a árvore de arquivos gerados, conecte uma pasta local ou baixe o .zip, e use Enviar ao Robô (Bridge) para gradlew build / deploy.",
+          "Confira os arquivos gerados, baixe o pacote .zip para abrir no VS Code da WPILib, ou conecte direto ao robô para compilar e enviar o código.",
         whyItMatters:
-          "Garante 0 erros no validador, preserva blocos // FIRST-STUDIO:BEGIN custom e envia direto ao roboRIO usando o JDK da WPILib.",
+          "Verifica antes de enviar se há qualquer erro de porta ou configuração, evitando que o código falhe na pista.",
         whereOnRobot:
-          "Cabo USB no roboRIO (172.22.11.2) ou rádio Wi-Fi/Ethernet da equipe (10.TE.AM.2) com FIRST Studio Bridge aberto no notebook de programação.",
+          "Ligue o notebook no robô por cabo de rede (Ethernet: 10.TE.AM.2 ou roborio-EQUIPE-frc.local) ou cabo USB da impressora (172.22.11.2) com o robô ligado.",
       },
       en: {
-        title: "Generate & Deploy",
+        title: "Download or Send to Robot",
         whatToFill:
-          "Inspect the generated file tree, connect a local folder or download the .zip, and click Send to Robot (Bridge) for gradlew build / deploy.",
+          "Review the generated files, download the .zip project for WPILib VS Code, or connect to your robot to build and deploy.",
         whyItMatters:
-          "Verifies 0 validator errors, preserves // FIRST-STUDIO:BEGIN custom blocks, and deploys straight to the roboRIO via WPILib JDK.",
+          "Catches port and configuration mistakes before you send code to the robot.",
         whereOnRobot:
-          "USB cable to the roboRIO (172.22.11.2) or team Wi-Fi/Ethernet radio (10.TE.AM.2) with FIRST Studio Bridge running.",
+          "Plug your laptop into the roboRIO via Ethernet cable/radio (10.TE.AM.2 or roborio-TEAM-frc.local) or USB cable (172.22.11.2).",
       },
     },
   },
@@ -668,8 +670,8 @@ export function evaluateTutorialStep(
           valid: false,
           blockingReason:
             locale === "pt"
-              ? "Cada subsistema de motor precisa de ao menos 1 estado na FSM."
-              : "Each motor subsystem needs at least 1 FSM state.",
+              ? "Cada mecanismo precisa ter pelo menos 1 modo configurado."
+              : "Each mechanism needs at least 1 mode.",
           relatedIssues: [],
         };
       }
@@ -690,8 +692,8 @@ export function evaluateTutorialStep(
           valid: false,
           blockingReason:
             locale === "pt"
-              ? "Cada subsistema de motor precisa de ao menos 1 requisição (Request)."
-              : "Each motor subsystem needs at least 1 Request.",
+              ? "Cada mecanismo precisa ter pelo menos 1 ordem na lista."
+              : "Each mechanism needs at least 1 order.",
           relatedIssues: [],
         };
       }
@@ -711,8 +713,8 @@ export function evaluateTutorialStep(
           valid: false,
           blockingReason:
             locale === "pt"
-              ? "Conecte ao menos 1 Request a um estado na tabela bindRequest."
-              : "Connect at least 1 Request to a state in the bindRequest table.",
+              ? "Conecte cada ordem a um modo na tabela para continuar."
+              : "Connect every order to a mode in the table to continue.",
           relatedIssues: [],
         };
       }

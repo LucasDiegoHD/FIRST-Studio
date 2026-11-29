@@ -1,24 +1,24 @@
 # Contexto de Sessão — FIRST Studio
 
-> Documento de retomada atualizado em **2026-11-27 (21:15)**. Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** (polimentos opcionais no PathPlanner Visualizer listados na Fase 7).
+> Documento de retomada atualizado em **2026-11-28 (22:48)**. Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** + atualizações pós-Fase 7 (`136929a`, `4e81946`, `2218bb5` e commit atual).
 
 ---
 
 ## 1. Resumo e Estado Atual
 
 - **Workspace:** `D:\FIRST Studio`
-- **Repositório Git:** `https://github.com/LucasDiegoHD/FIRST-Studio` (branch `main`, último commit anterior: `255a6fc`; este commit traz toda a **Fase 6** + polimentos da **Arena** + **PathPlanner Visualizer**)
+- **Repositório Git:** `https://github.com/LucasDiegoHD/FIRST-Studio` (branch `main`; último push anterior: `2218bb5`; commits recentes: `136929a`, `4e81946`, `2218bb5`)
 - **Autor / Créditos:** `LucasDiegoHD` (`https://github.com/LucasDiegoHD`)
 - **Referência de UI original:** `D:\FGCLib Studio\FGCLibStudio` · Referência PathPlanner: `mjansen4857/pathplanner` (`2025.0`)
 - **Alvo FRC:** **Ciprix `2026.3.0`** (WPILib 2026 + AdvantageKit + `@AutoCommandFactory`)
 - **Stack:** Next.js `15.5.29`, React `19.1.0`, Tailwind CSS v4, TypeScript `5.8`, Zod `3.24` (`schemaVersion: 2`), JSZip `3.10`, Vitest `3.2.7`, `@xyflow/react` `13.0.3`, `prism-react-renderer` `2.4.1`, Radix UI, `lucide-react`.
-- **Verificações mais recentes (pós-AD* Teleop + Ímã de Borda + Anti-Tipping):**
+- **Verificações mais recentes (2026-11-28):**
   - `.\node_modules\.bin\tsc.cmd --noEmit`: passou (`0` erros).
   - `.\node_modules\.bin\eslint.cmd src scripts`: passou (`0` erros, `0` avisos).
-  - `.\node_modules\.bin\vitest.cmd run`: `phase1`–`phase7`, `generator`, `shortcuts` passando.
+  - `.\node_modules\.bin\vitest.cmd run`: `9` arquivos / `69` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`).
 - **Pendências de verificação em máquina com hardware/JDK/app:**
-  - `./gradlew build` do Java gerado não rodou localmente (falta JDK 17+ / WPILib 2026 no `PATH`).
-  - Deploy real no **roboRIO** via FIRST Studio Bridge (`USB`, `Wi-Fi`, `Ethernet`) ainda não testado com hardware real.
+  - `./gradlew build` do Java gerado e compilação do `bridge/dist/first-studio-bridge.jar` não rodaram localmente (falta JDK 17+ / WPILib 2026 no `PATH`).
+  - Deploy real no **roboRIO** via Bridge (`Ethernet`, `USB`, `Wi-Fi`) ainda não testado com hardware real.
   - Abertura direta dos arquivos `.path` / `.auto` / `settings.json` gerados dentro do aplicativo desktop oficial do PathPlanner ainda não testada manualmente.
 
 ---
@@ -47,9 +47,10 @@
   - Handle persistido no IndexedDB, abertura de `ciprix-project.json`, plano de sincronização (`sync-plan.ts`) com diff por arquivo.
   - Manifesto `.firststudio/manifest.json` com hash SHA-256 para avisar antes de sobrescrever edições manuais da equipe.
   - Preservação automática de blocos `// FIRST-STUDIO:BEGIN custom <nome>` … `// FIRST-STUDIO:END` do disco durante toda regeneração.
-- **3.2 FIRST Studio Bridge (`bridge/` + UI):**
-  - Servidor Java standalone (`bridge/src/main/java/.../BridgeServer.java` + `bridge/install/`), escutando em `127.0.0.1`, código de pareamento e cabeçalho `Access-Control-Allow-Private-Network` exigido pelo Chrome.
-  - Executa `gradlew build` / `deploy` / `simulateJava` usando JDK da WPILib com streaming de log ao vivo, detecção do roboRIO (`10.TE.AM.2` ou USB `172.22.11.2`) e cópia fallback em `~/FIRSTStudio/<projeto>` quando não há pasta conectada.
+- **3.2 FIRST Studio Bridge (`bridge/` + `/api/bridge` + UI):**
+  - Rota local embutida `/api/bridge/[...slug]` (`src/lib/bridge/local-server.ts`, restrita a loopback `localhost`/`127.0.0.1` e bloqueada em cloud) + servidor Java standalone (`bridge/src/org/firststudio/bridge/FirstStudioBridge.java`) com código de pareamento e `Access-Control-Allow-Private-Network`.
+  - Sonda TCP nas portas `22` (SSH), `80` (Web) e `5810` (NT4) em `10.TE.AM.2`, `roborio-TEAM-frc.local`/`.lan`/`.frc-field.local` (classificando `169.254.x.x` de cabo Ethernet direto e `10.x.x.x` como `ethernet`), `172.22.11.2` (`usb`) e IP manual opcional, mais lista de interfaces de rede do PC para diagnóstico.
+  - Executa `gradlew build` / `deploy` / `simulateJava` com streaming SSE, fallback em `~/FIRSTStudio/<projeto>`, aviso quando `teamNumber <= 0` e sync garantido antes do Gradle.
   - **Topbar (`studio-shell.tsx`):** botão dinâmico no lugar do antigo botão de `.zip` — mostra **"Enviar código"** quando o Bridge detecta roboRIO conectado e **"Robô não conectado"** quando offline (mantendo exportação `.zip` na aba **Exportar**).
 
 ### ✅ Fase 4 — Drivetrain & Visão *(CONCLUÍDA — `bd60c5d`)*
@@ -95,6 +96,16 @@
 
 ---
 
+### ✅ Atualizações Pós-Fase 7 (2026-11-28)
+- **Grade de exclusão AD* (`navgrid.json` — `4e81946`):** opções `blockTrenches`, `blockBumps` e pintura manual (`blockedCells` / `clearedCells`).
+- **Botão Shift de Inverter Subsistemas (`4e81946`):** `controls.subsystemInvert` + `invertedRequest` nos overrides do copiloto (auto-criando `REVERSE` para shooter).
+- **Padronização `*IOHardware.java` + `*IOSim.java` & IMU Opcional no Tank (`4e81946`):** exatamente duas implementações de IO por subsistema/drivetrain e `gyro.type = "none"` permitido em `differential`.
+- **15 Controladores CAN/PWM & `BasicMotorIO` vs `MotorIO` avançado (`4e81946`, `2218bb5`):** 5 CAN closed-loop (`advanced.MotorIO` / `MotorConfig`) e 10 open-loop (`victorspx`, `sparkmax_brushed`, `talonsrx_basic` + 7 `pwm_*` usando `basic.BasicMotorIO` / `BasicMotorConfig`).
+- **Conexão Ethernet/USB ao roboRIO & Bridge Local Embutido (commit atual):** rota `/api/bridge/[...slug]` (`src/lib/bridge/local-server.ts`) + correção do `FirstStudioBridge.java` trocando `InetAddress.isReachable` por sonda TCP (`22`, `80`, `5810`), suporte a cabo direto `169.254.x.x`, IP manual, diagnóstico de interfaces do PC, atalho de equipe e sync garantido antes de `gradlew`.
+- **Início Limpo & Tutorial Simplificado para Leigos (commit atual):** `ProjectProvider` e `Novo projeto` iniciam em `createBlankPreset()` (`isUntouchedDefaultSkeleton` limpa `skeleton` intocado antigo), bloco `Tração` só aparece em `"Seu Robô"` quando ativo, e os 12 passos de `TUTORIAL_STEPS` + paleta/rótulos foram reescritos sem jargões de código.
+
+---
+
 ## 3. Mapa de Arquivos Principais (Pós-Fase 6)
 
 | Área | Caminho |
@@ -107,7 +118,7 @@
 | Parser Tuner X | `src/lib/drivetrain/tuner-parser.ts` |
 | Geradores Java & JSON | `src/lib/generator/index.ts`, `src/lib/generator/core/robot-files.ts`, `src/lib/generator/drivetrain/index.ts`, `src/lib/generator/zones/index.ts`, `src/lib/generator/autonomous/index.ts`, `src/lib/generator/subsystems/roller.ts`, `src/lib/generator/sensors.ts`, `src/lib/generator/leds/index.ts` |
 | Pasta Local (Fase 3.1) | `src/lib/local-folder/` (`handle`, `sync-plan.ts`, `manifest`, `custom` blocks) |
-| Bridge Client & Server (Fase 3.2) | `src/lib/bridge/`, `src/components/studio/bridge-deploy-panel.tsx`, `bridge/` |
+| Bridge Client & Server (Fase 3.2) | `src/lib/bridge/client.ts`, `src/lib/bridge/local-server.ts`, `src/app/api/bridge/[...slug]/route.ts`, `src/components/studio/bridge-deploy-panel.tsx`, `bridge/` |
 | UI Principal do Studio | `src/components/studio/studio-shell.tsx`, `robot-flow-view.tsx`, `drivetrain-panel.tsx`, `states-view.tsx`, `superstructure-tab.tsx`, `arena-tab.tsx`, `autonomous-tab.tsx`, `rebuilt-field-svg.tsx`, `controls-tab.tsx`, `code-tab.tsx` |
 | Vendordeps 2026 | `public/skeleton/vendordeps/` (inclui `PathplannerLib.json`) |
 | Testes Vitest | `src/lib/__tests__/` (`phase1`–`phase7`, `generator`, `shortcuts`) |

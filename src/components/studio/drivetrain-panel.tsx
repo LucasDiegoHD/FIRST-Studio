@@ -129,6 +129,14 @@ export function DrivetrainPanel() {
     });
   };
 
+  const handleEnableType = (type: DrivetrainType) => {
+    updateProject((prev) => ({
+      ...prev,
+      drivetrain: { ...createDefaultDrivetrain(type), enabled: true },
+      features: { ...prev.features, driveContextStub: false },
+    }));
+  };
+
   const handleEnableWithPreset = (presetId?: string) => {
     updateProject((prev) => {
       let next = createDefaultDrivetrain("ctre_swerve");
@@ -194,27 +202,27 @@ export function DrivetrainPanel() {
     );
   };
 
-  if (!dt) {
+  if (!dt || !dt.enabled) {
     return (
       <>
         <CardHeader className="border-b border-[#22304a] pb-4">
           <div className="flex items-center gap-3">
             <Compass className="h-5 w-5 text-sky-400" />
             <CardTitle>{t("drivetrain.title")}</CardTitle>
-            <Badge variant="outline">Stub</Badge>
+            <Badge variant="outline">Opcional · Desativado</Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-4 py-6">
           <p className="text-xs leading-relaxed text-slate-300">
-            Ative o Drivetrain completo para gerar <span className="font-mono">Drive.java</span> com{" "}
-            <span className="font-mono">DriveContext</span>,{" "}
-            <span className="font-mono">DriveAccelerationLimits</span>, assistentes Ciprix, bindings
-            no <span className="font-mono">RobotContainer</span> e visão Limelight opcional.
+            Escolha como as rodas do seu robô se movem pela quadra para configurar direção no controle Xbox, ou deixe desativado se quiser programar apenas outros motores na bancada.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Button variant="primary" size="sm" onClick={() => handleEnableWithPreset("mk4i_l2")}>
+            <Button variant="primary" size="sm" onClick={() => handleEnableType("differential")}>
               <Sparkles className="h-3.5 w-3.5" />
-              {t("drivetrain.enable")} (MK4i L2)
+              Tank / Diferencial (Rodas Esq. / Dir.)
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => handleEnableWithPreset("mk4i_l2")}>
+              Swerve MK4i
             </Button>
             {DRIVETRAIN_PRESETS.filter((p) => p.id !== "mk4i_l2").map((preset) => (
               <Button
@@ -226,6 +234,9 @@ export function DrivetrainPanel() {
                 {preset.label.replace(/\s*\([^)]*\)$/, "")}
               </Button>
             ))}
+            <Button variant="outline" size="sm" onClick={() => handleEnableType("mecanum")}>
+              Mecanum
+            </Button>
           </div>
         </CardContent>
       </>
@@ -277,12 +288,12 @@ export function DrivetrainPanel() {
           <Compass className="h-4 w-4 text-sky-400 shrink-0" />
           <CardTitle className="text-base">{t("drivetrain.title")}</CardTitle>
           <Badge variant={dt.enabled ? "success" : "outline"} className="text-[10px]">
-            {dt.enabled ? "Ativo" : "Stub"}
+            {dt.enabled ? "Ativo" : "Desativado"}
           </Badge>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Field path="drivetrain.enabled" label="Gerar Drive" layout="row">
+          <Field path="drivetrain.enabled" label="Usar Tração" layout="row">
             <Switch
               checked={dt.enabled}
               onCheckedChange={(checked) => setDrivetrain((curr) => ({ ...curr, enabled: checked }))}

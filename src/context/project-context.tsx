@@ -23,6 +23,7 @@ import {
   createCompetitionPreset,
   createSkeletonPreset,
   duplicateSubsystemWithDefaults,
+  isUntouchedDefaultSkeleton,
 } from "@/lib/presets/skeleton";
 import {
   type CiprixProject,
@@ -82,7 +83,7 @@ interface ProjectContextValue {
 const ProjectContext = createContext<ProjectContextValue | undefined>(undefined);
 
 export function ProjectProvider({ children }: { children: React.ReactNode }) {
-  const initialPreset = useMemo(() => createSkeletonPreset(), []);
+  const initialPreset = useMemo(() => createBlankPreset(), []);
   const { state: project, set, undo, redo, canUndo, canRedo } =
     useHistoryState<CiprixProject>(initialPreset);
 
@@ -103,14 +104,14 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = parseProjectWithMigration(JSON.parse(raw));
-        if (parsed.ok) {
+        if (parsed.ok && !isUntouchedDefaultSkeleton(parsed.data)) {
           set(parsed.data, true);
           setSelectedSubsystemId(parsed.data.subsystems[0]?.id ?? null);
           setHasSavedProject(true);
         }
       }
     } catch {
-      // Fallback safely to skeleton preset
+      // Fallback safely to blank preset
     }
     setHydrated(true);
   }, [set]);

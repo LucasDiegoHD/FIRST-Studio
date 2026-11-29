@@ -52,6 +52,7 @@ import {
   type SubsystemConfig,
 } from "@/lib/schema/ciprix-project";
 import { parseProjectWithMigration } from "@/lib/schema/migrations";
+import { isUntouchedDefaultSkeleton } from "@/lib/presets/skeleton";
 import {
   loadTutorialProgress,
   saveTutorialProgress,
@@ -811,6 +812,9 @@ export function StudioShell({
                       setTutorialStepIdx(0);
                       setTutorialCompleted(false);
                     }
+                    if (nextIdx === 0 && isUntouchedDefaultSkeleton(project)) {
+                      resetToBlank();
+                    }
                     setTutorialOpen(true);
                     syncStudioToTutorialStep(nextIdx);
                   }}
@@ -1146,7 +1150,11 @@ export function StudioShell({
                   className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 text-xs text-slate-100 shadow-lg"
                 >
                   {bridgeStatus.robotConnected
-                    ? `roboRIO: ${bridgeStatus.address} (${bridgeStatus.mode})`
+                    ? `roboRIO conectado via ${bridgeStatus.mode === "usb" ? "USB" : "Ethernet"}: ${bridgeStatus.address}${
+                        bridgeStatus.resolvedIp && bridgeStatus.resolvedIp !== bridgeStatus.address
+                          ? ` (${bridgeStatus.resolvedIp})`
+                          : ""
+                      }${bridgeStatus.port ? ` :${bridgeStatus.port}` : ""}`
                     : t("header.robot_disconnected_hint")}
                 </Tooltip.Content>
               </Tooltip.Portal>

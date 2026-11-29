@@ -130,6 +130,7 @@ export function CodeTab({
     selectedFilePath,
     setSelectedFilePath,
     loadProject,
+    updateProject,
     issues,
     t,
   } = useProject();
@@ -390,6 +391,12 @@ export function CodeTab({
           hasLocalFolder={Boolean(dirHandle && !needsReconnect)}
           deploySignal={deploySignal}
           onSyncLocalBeforeRun={handleAutoSyncBeforeBridge}
+          onChangeTeamNumber={(teamNumber) =>
+            updateProject((prev) => ({
+              ...prev,
+              project: { ...prev.project, teamNumber },
+            }))
+          }
         />
       )}
 

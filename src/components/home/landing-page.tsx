@@ -163,7 +163,7 @@ export function LandingPage() {
                 size="md"
                 className="h-10 px-5 text-sm"
                 onClick={() => {
-                  resetToSkeleton();
+                  resetToBlank();
                   router.push("/studio");
                 }}
               >

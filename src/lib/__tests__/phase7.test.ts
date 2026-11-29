@@ -6,6 +6,7 @@ import {
   addSubsystemWithDefaults,
   createBlankPreset,
   createSkeletonPreset,
+  isUntouchedDefaultSkeleton,
 } from "../presets/skeleton";
 import {
   applyTutorialAutoExample,
@@ -343,5 +344,36 @@ describe("Phase 7: Guided Tutorial Mode", () => {
     expect(
       validateProject(merged, "pt").filter((i) => i.severity === "error"),
     ).toEqual([]);
+  });
+
+  it("identifies untouched default skeleton vs edited/blank projects and avoids technical Java jargon in tutorial copy", () => {
+    const skeleton = createSkeletonPreset();
+    expect(isUntouchedDefaultSkeleton(skeleton)).toBe(true);
+    expect(isUntouchedDefaultSkeleton(createBlankPreset())).toBe(false);
+
+    const edited = createSkeletonPreset();
+    edited.project.teamNumber = 9460;
+    expect(isUntouchedDefaultSkeleton(edited)).toBe(false);
+
+    const withExtraSub = addSubsystemWithDefaults(createSkeletonPreset(), "arm").project;
+    expect(isUntouchedDefaultSkeleton(withExtraSub)).toBe(false);
+
+    const bannedJargon = [
+      "SuperStructureCommands",
+      "manageRequests",
+      "@AutoCommandFactory",
+      "StateSubsystem",
+      "DriveContext",
+      "AllianceFlipUtil",
+      "Stub",
+    ];
+    for (const step of TUTORIAL_STEPS) {
+      for (const locale of ["pt", "en"] as const) {
+        const text = `${step.copy[locale].title} ${step.copy[locale].whatToFill} ${step.copy[locale].whyItMatters} ${step.copy[locale].whereOnRobot}`;
+        for (const term of bannedJargon) {
+          expect(text, `Step ${step.id} (${locale}) should avoid "${term}"`).not.toContain(term);
+        }
+      }
+    }
   });
 });

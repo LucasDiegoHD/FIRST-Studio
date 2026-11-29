@@ -276,42 +276,70 @@ export function TutorialOverlay({
 
     if (step.id === "drivetrain" && !project.drivetrain?.enabled) {
       return (
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-7 px-2.5 text-xs"
-          onClick={() => {
-            const preset = DRIVETRAIN_PRESETS.find((p) => p.id === "mk4i_l2");
-            updateProject((prev) => {
-              const base = createDefaultDrivetrain("ctre_swerve");
-              const applied = preset ? preset.apply(base) : base;
-              return {
+        <div className="flex items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 px-2.5 text-xs"
+            onClick={() => {
+              const base = createDefaultDrivetrain("differential");
+              updateProject((prev) => ({
                 ...prev,
-                drivetrain: { ...applied, enabled: true },
+                drivetrain: { ...base, enabled: true },
                 features: { ...prev.features, driveContextStub: false },
-              };
-            });
-          }}
-        >
-          <Plus className="h-3 w-3 text-sky-400" />
-          Swerve MK4i
-        </Button>
+              }));
+            }}
+          >
+            <Plus className="h-3 w-3 text-sky-400" />
+            Tank
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 px-2.5 text-xs"
+            onClick={() => {
+              const preset = DRIVETRAIN_PRESETS.find((p) => p.id === "mk4i_l2");
+              updateProject((prev) => {
+                const base = createDefaultDrivetrain("ctre_swerve");
+                const applied = preset ? preset.apply(base) : base;
+                return {
+                  ...prev,
+                  drivetrain: { ...applied, enabled: true },
+                  features: { ...prev.features, driveContextStub: false },
+                };
+              });
+            }}
+          >
+            <Plus className="h-3 w-3 text-sky-400" />
+            Swerve
+          </Button>
+        </div>
       );
     }
 
     if (step.id === "subsystem-hardware" && !activeMotorSub) {
+      const quickSubs: { kind: "roller" | "arm"; label: string }[] =
+        locale === "pt"
+          ? [
+              { kind: "roller", label: "Coletor" },
+              { kind: "arm", label: "Braço" },
+            ]
+          : [
+              { kind: "roller", label: "Roller" },
+              { kind: "arm", label: "Arm" },
+            ];
       return (
         <div className="flex items-center gap-1.5">
-          {(["roller", "arm"] as const).map((kind) => (
+          {quickSubs.map((item) => (
             <Button
-              key={kind}
+              key={item.kind}
               size="sm"
               variant="outline"
-              className="h-7 px-2.5 text-xs capitalize"
-              onClick={() => addSubsystem(kind)}
+              className="h-7 px-2.5 text-xs"
+              onClick={() => addSubsystem(item.kind)}
             >
               <Plus className="h-3 w-3 text-sky-400" />
-              {kind}
+              {item.label}
             </Button>
           ))}
         </div>
@@ -341,7 +369,7 @@ export function TutorialOverlay({
           }}
         >
           <Plus className="h-3 w-3 text-sky-400" />
-          Beam Break (DIO)
+          {locale === "pt" ? "Sensor Óptico (DIO)" : "Optical Sensor (DIO)"}
         </Button>
       );
     }

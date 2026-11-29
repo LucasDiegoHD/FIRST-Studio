@@ -6,10 +6,11 @@ $DistDir = Join-Path $ScriptDir "dist"
 $JarPath = Join-Path $DistDir "first-studio-bridge.jar"
 
 $JdkCandidates = @(
+  $(if ($env:JAVA_HOME) { Join-Path $env:JAVA_HOME "bin" }),
   "$env:PUBLIC\wpilib\2026\jdk\bin",
   "C:\Users\Public\wpilib\2026\jdk\bin",
   "$env:USERPROFILE\wpilib\2026\jdk\bin"
-)
+) | Where-Object { $_ }
 
 $Javac = $null
 $Jar = $null
@@ -21,8 +22,15 @@ foreach ($bin in $JdkCandidates) {
   }
 }
 if (-not $Javac) {
-  $Javac = (Get-Command javac -ErrorAction Stop).Source
-  $Jar = (Get-Command jar -ErrorAction Stop).Source
+  $javacCmd = Get-Command javac -ErrorAction SilentlyContinue
+  $jarCmd = Get-Command jar -ErrorAction SilentlyContinue
+  if ($javacCmd -and $jarCmd) {
+    $Javac = $javacCmd.Source
+    $Jar = $jarCmd.Source
+  } else {
+    Write-Error "JDK 17+ / WPILib 2026 JDK not found. Install WPILib 2026 or set JAVA_HOME before building first-studio-bridge.jar."
+    exit 1
+  }
 }
 
 if (Test-Path $OutClasses) { Remove-Item -Recurse -Force $OutClasses }
