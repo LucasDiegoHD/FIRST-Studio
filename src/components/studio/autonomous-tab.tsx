@@ -1553,8 +1553,8 @@ export function AutonomousTab({
       <div className="flex items-center gap-1 rounded-lg border border-[#22304a] bg-[#0f1624] p-1">
         {(
           [
-            { id: "paths", label: locale === "pt" ? "Trajetos (.path)" : "Paths (.path)" },
-            { id: "routines", label: locale === "pt" ? "Rotinas (.auto)" : "Autos (.auto)" },
+            { id: "paths", label: locale === "pt" ? "Trajetos" : "Paths" },
+            { id: "routines", label: locale === "pt" ? "Rotinas" : "Autos" },
             { id: "navgrid", label: locale === "pt" ? "Grade AD* (NavGrid)" : "AD* NavGrid" },
             { id: "config", label: locale === "pt" ? "Config & Código" : "Config & Code" },
           ] as const
