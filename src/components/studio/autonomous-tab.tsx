@@ -29,6 +29,7 @@ import {
   Upload,
   Wand2,
   Zap,
+  ZoomIn,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
@@ -65,9 +66,11 @@ import {
   samplePathSuperRequestAtTime,
   sampleTrajectoryAtTime,
   simulateAutoRoutine,
+  syncLinkedWaypoints,
   velocityToHeatColor,
 } from "@/lib/autonomous/pathplanner-engine";
 import {
+  parseChoreoTrajSamples,
   parseFullPathPlannerAutoJson,
   parseFullPathPlannerPathJson,
   parsePathPlannerPathJson,
@@ -88,6 +91,7 @@ import {
   type AutoRoutine,
   type AutoRoutineSource,
   type AutoStep,
+  type PathConstraintZone,
   type PathEventMarker,
   type PathPlannerPathDoc,
   type PathPoint2d,
@@ -208,6 +212,11 @@ export function AutonomousTab({
   const [openWpTree, setOpenWpTree] = useState(true);
   const [openRotTree, setOpenRotTree] = useState(true);
   const [openPointTowardsTree, setOpenPointTowardsTree] = useState(true);
+  const [openConstraintTree, setOpenConstraintTree] = useState(true);
+  const [selectedConstraintId, setSelectedConstraintId] = useState<string | null>(null);
+  // null = full-field view; otherwise a zoomed SVG viewBox in field-SVG units.
+  const [zoomBox, setZoomBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const panRef = useRef<{ clientX: number; clientY: number; box: { x: number; y: number; w: number; h: number } } | null>(null);
   const [openMarkerTree, setOpenMarkerTree] = useState(true);
   const [openLimitsTree, setOpenLimitsTree] = useState(false);
 
@@ -239,6 +248,13 @@ export function AutonomousTab({
     [isTutorialDemo, project],
   );
   const paths = useMemo(() => auto.paths ?? [], [auto.paths]);
+  const linkedNames = useMemo(
+    () =>
+      Array.from(
+        new Set(paths.flatMap((p) => p.waypoints.map((w) => w.linkedName).filter((n): n is string => !!n))),
+      ).sort(),
+    [paths],
+  );
   const userZones = useMemo(() => project.zones ?? [], [project.zones]);
   const dtEnabled = Boolean(project.drivetrain?.enabled);
   const isHolonomicDt = project.drivetrain?.type !== "differential";
@@ -541,16 +557,21 @@ export function AutonomousTab({
         const base = isTutorialDemo
           ? buildTutorialAutoPreview(prev)
           : (prev.autonomous ?? createDefaultAutonomousConfig());
+        const basePaths = base.paths ?? [];
+        const target = basePaths.find((p) => p.id === activePath.id);
+        if (!target) return prev;
+        const next = updater(target);
+        const replaced = basePaths.map((p) => (p.id === next.id ? next : p));
         return {
           ...prev,
           autonomous: {
             ...base,
-            paths: (base.paths ?? []).map((p) => (p.id === activePath.id ? updater(p) : p)),
+            paths: syncLinkedWaypoints(replaced, next, fieldL, fieldW),
           },
         };
       });
     },
-    [activePath, isTutorialDemo, updateProject],
+    [activePath, isTutorialDemo, updateProject, fieldL, fieldW],
   );
 
   const updateActivePathAndCommands = useCallback(
@@ -820,7 +841,7 @@ export function AutonomousTab({
       const scanned = await scanLocalAutoFiles(handle);
       patchAuto((prev) => {
         const scannedAutoMap = new Map(scanned.autos.map((a) => [a.fileName, a.namedCommands]));
-        const scannedChoreoSet = new Set(scanned.choreos.map((c) => c.fileName));
+        const scannedChoreoMap = new Map(scanned.choreos.map((c) => [c.fileName, c.previewSamples]));
 
         const updatedExisting: AutoRoutine[] = prev.routines.map((r) => {
           const base = stripAutoExtension(r.fileName);
@@ -831,8 +852,9 @@ export function AutonomousTab({
             }
             return { ...r, missingFile: true };
           }
-          if (scannedChoreoSet.has(base)) {
-            return { ...r, missingFile: false };
+          const samples = scannedChoreoMap.get(base);
+          if (samples) {
+            return { ...r, missingFile: false, previewSamples: samples };
           }
           return { ...r, missingFile: true };
         });
@@ -861,6 +883,7 @@ export function AutonomousTab({
               fileName: c.fileName,
               source: "choreo",
               missingFile: false,
+              previewSamples: c.previewSamples,
             });
           }
         }
@@ -898,16 +921,16 @@ export function AutonomousTab({
       pathNames: string[];
       steps: AutoStep[];
     }[] = [];
-    const parsedChoreos: string[] = [];
+    const parsedChoreos: { name: string; samples: ReturnType<typeof parseChoreoTrajSamples> }[] = [];
 
     for (const file of fileList) {
       const lower = file.name.toLowerCase();
       const base = stripAutoExtension(file.name);
+      const txt = await file.text();
       if (lower.endsWith(".traj")) {
-        parsedChoreos.push(base);
+        parsedChoreos.push({ name: base, samples: parseChoreoTrajSamples(txt) });
         continue;
       }
-      const txt = await file.text();
       if (lower.endsWith(".path")) {
         pathCmds.set(base, parsePathPlannerPathJson(txt).namedCommands);
         const fullPath = parseFullPathPlannerPathJson(txt, base);
@@ -940,19 +963,26 @@ export function AutonomousTab({
           });
         }
       }
-      for (const cName of parsedChoreos) {
-        if (!existingRoutines.has(`choreo:${cName}`)) {
+      const choreoByName = new Map(parsedChoreos.map((c) => [c.name, c.samples]));
+      for (const c of parsedChoreos) {
+        if (!existingRoutines.has(`choreo:${c.name}`)) {
           additions.push({
             id: `choreo-${Date.now().toString(36)}-${additions.length}`,
-            name: cName,
-            fileName: cName,
+            name: c.name,
+            fileName: c.name,
             source: "choreo",
             missingFile: false,
+            previewSamples: c.samples,
           });
         }
       }
 
-      const routines = [...prev.routines, ...additions];
+      // Re-importing an existing .traj refreshes its preview.
+      const refreshed = prev.routines.map((r) => {
+        const samples = r.source === "choreo" ? choreoByName.get(r.fileName) : undefined;
+        return samples ? { ...r, previewSamples: samples } : r;
+      });
+      const routines = [...refreshed, ...additions];
       return {
         ...prev,
         enabled: true,
@@ -1062,7 +1092,60 @@ export function AutonomousTab({
     [fieldL, fieldW, unflipPt, navgridMatrix, patchAuto],
   );
 
+  const baseBox = useMemo(
+    () => ({ x: -1.1, y: -0.42, w: fieldL + 1.92, h: fieldW + 0.94 }),
+    [fieldL, fieldW],
+  );
+
+  // Wheel zoom around the cursor; native listener because React's onWheel is passive.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return;
+      e.preventDefault();
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
+      setZoomBox((prev) => {
+        const cur = prev ?? baseBox;
+        const w = clamp(cur.w * (e.deltaY > 0 ? 1.15 : 1 / 1.15), baseBox.w / 8, baseBox.w);
+        if (w >= baseBox.w - 1e-6) return null;
+        const f = w / cur.w;
+        const h = cur.h * f;
+        return {
+          x: clamp(p.x - (p.x - cur.x) * f, baseBox.x, baseBox.x + baseBox.w - w),
+          y: clamp(p.y - (p.y - cur.y) * f, baseBox.y, baseBox.y + baseBox.h - h),
+          w,
+          h,
+        };
+      });
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", onWheel);
+  }, [baseBox, view]); // view: the SVG unmounts on the "config" tab
+
+  /** Middle/right-drag pans the zoomed field. Returns true when the event was a pan. */
+  const handlePan = (e: React.MouseEvent<SVGSVGElement>, phase: "down" | "move"): boolean => {
+    if (phase === "down") {
+      if (e.button !== 1 && e.button !== 2) return false;
+      e.preventDefault();
+      if (zoomBox) panRef.current = { clientX: e.clientX, clientY: e.clientY, box: zoomBox };
+      return true;
+    }
+    const pan = panRef.current;
+    const svg = svgRef.current;
+    if (!pan || !svg) return false;
+    const k = pan.box.w / Math.max(1, svg.clientWidth);
+    setZoomBox({
+      ...pan.box,
+      x: clamp(pan.box.x - (e.clientX - pan.clientX) * k, baseBox.x, baseBox.x + baseBox.w - pan.box.w),
+      y: clamp(pan.box.y - (e.clientY - pan.clientY) * k, baseBox.y, baseBox.y + baseBox.h - pan.box.h),
+    });
+    return true;
+  };
+
   const handleSvgMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (handlePan(e, "down")) return;
     if (view === "navgrid") {
       const effectiveMode = e.altKey ? "clear" : paintNavgridMode;
       setPaintingNavgrid(effectiveMode);
@@ -1107,6 +1190,7 @@ export function AutonomousTab({
   };
 
   const handleSvgMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (handlePan(e, "move")) return;
     if (view === "navgrid" && paintingNavgrid) {
       paintNavgridAtClient(e.clientX, e.clientY, paintingNavgrid);
       return;
@@ -1306,6 +1390,7 @@ export function AutonomousTab({
   };
 
   const handleSvgMouseUp = () => {
+    panRef.current = null;
     if (drag) setDrag(null);
     if (activeMagnetSnap) setActiveMagnetSnap(null);
     if (paintingNavgrid) setPaintingNavgrid(null);
@@ -1851,6 +1936,16 @@ export function AutonomousTab({
                     </button>
                   </>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setZoomBox(null)}
+                  disabled={!zoomBox}
+                  title="Roda do mouse: zoom · botão do meio ou direito: arrastar o campo"
+                  className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-2 text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60 cursor-pointer disabled:cursor-default disabled:opacity-60"
+                >
+                  <ZoomIn className="h-3 w-3" />
+                  {zoomBox ? `${(baseBox.w / zoomBox.w).toFixed(1)}× · Ver tudo` : "1×"}
+                </button>
                 <div className="flex items-center rounded-md border border-[#22304a] bg-[#0b0f17] p-0.5 text-[11px] ml-1">
                   <button
                     type="button"
@@ -1905,7 +2000,11 @@ export function AutonomousTab({
 
               <svg
                 ref={svgRef}
-                viewBox={`-1.1 -0.42 ${fieldL + 1.92} ${fieldW + 0.94}`}
+                viewBox={(() => {
+                  const b = zoomBox ?? baseBox;
+                  return `${b.x} ${b.y} ${b.w} ${b.h}`;
+                })()}
+                onContextMenu={(e) => e.preventDefault()}
                 onMouseDown={handleSvgMouseDown}
                 onMouseMove={handleSvgMouseMove}
                 onMouseUp={handleSvgMouseUp}
@@ -2069,6 +2168,34 @@ export function AutonomousTab({
                         className="pointer-events-none"
                       />
                     )}
+
+                    {/* Constraint Zones (thick orange band over the limited span) */}
+                    {(activePath.constraintZones ?? []).map((cz) => {
+                      const lo = Math.min(cz.minWaypointRelativePos, cz.maxWaypointRelativePos);
+                      const hi = Math.max(cz.minWaypointRelativePos, cz.maxWaypointRelativePos);
+                      const span = pathTrajectory.states.filter(
+                        (st) => st.waypointRelativePos >= lo && st.waypointRelativePos <= hi,
+                      );
+                      if (span.length < 2) return null;
+                      return (
+                        <polyline
+                          key={`cz-${cz.id}`}
+                          points={span
+                            .map((st) => {
+                              const pt = dispPt({ x: st.x, y: st.y });
+                              return `${pt.x},${fieldW - pt.y}`;
+                            })
+                            .join(" ")}
+                          fill="none"
+                          stroke="#fb923c"
+                          strokeOpacity={cz.id === selectedConstraintId ? 0.6 : 0.35}
+                          strokeWidth={0.26}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="pointer-events-none"
+                        />
+                      );
+                    })}
 
                     {/* Trajectory Curve */}
                     {pathTrajectory.states.length > 1 && (
@@ -2621,6 +2748,20 @@ export function AutonomousTab({
                               setDrag({ kind: "anchor", index: idx });
                             }}
                           />
+                          {wp.linkedName && (
+                            <circle
+                              cx={a.x}
+                              cy={fieldW - a.y}
+                              r={0.3}
+                              fill="none"
+                              stroke="#2dd4bf"
+                              strokeWidth={0.035}
+                              strokeDasharray="0.08 0.06"
+                              className="pointer-events-none"
+                            >
+                              <title>{`Ligado: ${wp.linkedName}`}</title>
+                            </circle>
+                          )}
                         </g>
                       );
                     })}
@@ -2702,6 +2843,42 @@ export function AutonomousTab({
                         </g>
                       );
                     })}
+
+                    {/* Choreo .traj preview (samples read on import / folder scan) */}
+                    {activeRoutine?.source === "choreo" &&
+                      (activeRoutine.previewSamples?.length ?? 0) > 1 &&
+                      (() => {
+                        const samples = activeRoutine.previewSamples!;
+                        const pts = samples.map((s) => dispPt({ x: s.x, y: s.y }));
+                        const first = pts[0];
+                        const last = pts[pts.length - 1];
+                        return (
+                          <g className="pointer-events-none">
+                            <polyline
+                              points={pts.map((p) => `${p.x},${fieldW - p.y}`).join(" ")}
+                              fill="none"
+                              stroke="#e879f9"
+                              strokeOpacity={0.9}
+                              strokeWidth={0.075}
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                            />
+                            <circle cx={first.x} cy={fieldW - first.y} r={0.14} fill="#22c55e" stroke="#0b0f17" strokeWidth={0.03} />
+                            <circle cx={last.x} cy={fieldW - last.y} r={0.14} fill="#ef4444" stroke="#0b0f17" strokeWidth={0.03} />
+                            <text
+                              x={first.x}
+                              y={Math.max(0.25, fieldW - first.y - 0.28)}
+                              textAnchor="middle"
+                              fill="#f5d0fe"
+                              fontSize={0.16}
+                              fontFamily="monospace"
+                              fontWeight={700}
+                            >
+                              Choreo · {samples[samples.length - 1].t.toFixed(1)} s
+                            </text>
+                          </g>
+                        );
+                      })()}
 
                     {/* Break Warnings (dashed orange connector matching _paintBreakWarning) */}
                     {autoSimulation.breaks.map((brk, idx) => {
@@ -3309,9 +3486,47 @@ export function AutonomousTab({
                                 </div>
                               )}
                             </div>
+                            {isSel && (
+                              <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                                <Link2 className="h-3 w-3 text-teal-300 shrink-0" />
+                                <Input
+                                  list="pp-linked-names"
+                                  placeholder="Ponto ligado (nome)"
+                                  title="Waypoints com o mesmo nome em outros trajetos se movem juntos (linkedName do PathPlanner)"
+                                  className="h-6 px-1.5 text-[11px] font-mono"
+                                  value={wp.linkedName ?? ""}
+                                  onChange={(e) => {
+                                    const name = e.target.value.trim() || null;
+                                    const existing = name
+                                      ? paths
+                                          .filter((p) => p.id !== activePath.id)
+                                          .flatMap((p) => p.waypoints)
+                                          .find((w) => w.linkedName === name)
+                                      : undefined;
+                                    updateActivePath((p) => {
+                                      const renamed = p.waypoints.map((w, i) =>
+                                        i === idx ? { ...w, linkedName: name } : w,
+                                      );
+                                      return {
+                                        ...p,
+                                        // Joining an existing link snaps here, so the others don't jump.
+                                        waypoints: existing
+                                          ? moveWaypointAnchor(renamed, idx, existing.anchor, fieldL, fieldW)
+                                          : renamed,
+                                      };
+                                    });
+                                  }}
+                                />
+                              </div>
+                            )}
                           </div>
                         );
                       })}
+                      <datalist id="pp-linked-names">
+                        {linkedNames.map((n) => (
+                          <option key={n} value={n} />
+                        ))}
+                      </datalist>
                     </div>
                   </TreeSection>
 
@@ -3420,6 +3635,171 @@ export function AutonomousTab({
                             </div>
                           </div>
                         ))}
+                      </div>
+                    )}
+                  </TreeSection>
+
+                  {/* Constraint Zones Tree (per-range speed/accel limits, PathPlanner constraintZones) */}
+                  <TreeSection
+                    title="Zonas de Limite (Constraint Zones)"
+                    count={(activePath.constraintZones ?? []).length}
+                    open={openConstraintTree}
+                    onToggle={() => setOpenConstraintTree((v) => !v)}
+                    action={
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-6 px-2 text-[10px]"
+                        onClick={() => {
+                          const id = `cz-${Date.now().toString(36)}`;
+                          const maxPos = Math.max(0.2, activePath.waypoints.length - 1);
+                          const g = activeSimConfig;
+                          const newZone: PathConstraintZone = {
+                            id,
+                            name: `Devagar ${(activePath.constraintZones ?? []).length + 1}`,
+                            minWaypointRelativePos: round2(maxPos * 0.25),
+                            maxWaypointRelativePos: round2(maxPos * 0.75),
+                            constraints: {
+                              maxVelocity: round2(Math.max(0.5, g.maxVel * 0.5)),
+                              maxAcceleration: round2(Math.max(0.5, g.maxAccel * 0.5)),
+                              maxAngularVelocity: Math.round(radToDeg(g.maxAngVel)),
+                              maxAngularAcceleration: Math.round(radToDeg(g.maxAngAccel)),
+                            },
+                          };
+                          updateActivePath((p) => ({
+                            ...p,
+                            constraintZones: [...(p.constraintZones ?? []), newZone],
+                          }));
+                          setSelectedConstraintId(id);
+                          setOpenConstraintTree(true);
+                        }}
+                      >
+                        <Plus className="h-2.5 w-2.5" />
+                        Limite
+                      </Button>
+                    }
+                  >
+                    {(activePath.constraintZones ?? []).length === 0 ? (
+                      <p className="text-[11px] text-slate-400">
+                        Nenhum trecho com limite próprio. Use para ir mais devagar perto de obstáculos ou ao
+                        coletar.
+                      </p>
+                    ) : (
+                      <div className="space-y-2">
+                        {(activePath.constraintZones ?? []).map((cz) => {
+                          const maxPos = Math.max(0.2, activePath.waypoints.length - 1);
+                          const patchZone = (patch: (z: PathConstraintZone) => PathConstraintZone) =>
+                            updateActivePath((p) => ({
+                              ...p,
+                              constraintZones: (p.constraintZones ?? []).map((z) =>
+                                z.id === cz.id ? patch(z) : z,
+                              ),
+                            }));
+                          return (
+                            <div
+                              key={cz.id}
+                              onClick={() => setSelectedConstraintId(cz.id)}
+                              className={`rounded-lg border p-2 space-y-1.5 cursor-pointer ${
+                                cz.id === selectedConstraintId
+                                  ? "border-orange-400 bg-orange-950/30"
+                                  : "border-[#22304a] bg-[#0b111c]"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <Input
+                                  className="h-6 px-1.5 text-[11px] font-semibold text-orange-200"
+                                  value={cz.name}
+                                  onChange={(e) =>
+                                    patchZone((z) => ({ ...z, name: e.target.value || z.name }))
+                                  }
+                                />
+                                <Button
+                                  size="icon"
+                                  variant="ghost"
+                                  className="h-5 w-5 shrink-0"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateActivePath((p) => ({
+                                      ...p,
+                                      constraintZones: (p.constraintZones ?? []).filter((z) => z.id !== cz.id),
+                                    }));
+                                  }}
+                                >
+                                  <Trash2 className="h-3 w-3 text-rose-400" />
+                                </Button>
+                              </div>
+                              <div className="grid grid-cols-12 gap-1.5 items-center text-[10px] font-mono text-slate-400">
+                                <span className="col-span-3">De {cz.minWaypointRelativePos.toFixed(2)}</span>
+                                <input
+                                  type="range"
+                                  min={0}
+                                  max={maxPos}
+                                  step={0.05}
+                                  value={cz.minWaypointRelativePos}
+                                  onChange={(e) => {
+                                    const v = Number(e.target.value);
+                                    patchZone((z) => ({
+                                      ...z,
+                                      minWaypointRelativePos: round2(Math.min(v, z.maxWaypointRelativePos)),
+                                    }));
+                                  }}
+                                  className="col-span-9 accent-orange-400"
+                                />
+                                <span className="col-span-3">Até {cz.maxWaypointRelativePos.toFixed(2)}</span>
+                                <input
+                                  type="range"
+                                  min={0}
+                                  max={maxPos}
+                                  step={0.05}
+                                  value={cz.maxWaypointRelativePos}
+                                  onChange={(e) => {
+                                    const v = Number(e.target.value);
+                                    patchZone((z) => ({
+                                      ...z,
+                                      maxWaypointRelativePos: round2(Math.max(v, z.minWaypointRelativePos)),
+                                    }));
+                                  }}
+                                  className="col-span-9 accent-orange-400"
+                                />
+                              </div>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <label className="text-[10px] font-mono text-slate-400">
+                                  Vel (m/s)
+                                  <Input
+                                    type="number"
+                                    step="0.1"
+                                    min={0.1}
+                                    className="h-6 px-1.5 text-[11px] font-mono"
+                                    value={cz.constraints.maxVelocity}
+                                    onChange={(e) => {
+                                      const v = Number(e.target.value);
+                                      if (!Number.isFinite(v) || v <= 0) return;
+                                      patchZone((z) => ({ ...z, constraints: { ...z.constraints, maxVelocity: v } }));
+                                    }}
+                                  />
+                                </label>
+                                <label className="text-[10px] font-mono text-slate-400">
+                                  Accel (m/s²)
+                                  <Input
+                                    type="number"
+                                    step="0.1"
+                                    min={0.1}
+                                    className="h-6 px-1.5 text-[11px] font-mono"
+                                    value={cz.constraints.maxAcceleration}
+                                    onChange={(e) => {
+                                      const v = Number(e.target.value);
+                                      if (!Number.isFinite(v) || v <= 0) return;
+                                      patchZone((z) => ({
+                                        ...z,
+                                        constraints: { ...z.constraints, maxAcceleration: v },
+                                      }));
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </TreeSection>

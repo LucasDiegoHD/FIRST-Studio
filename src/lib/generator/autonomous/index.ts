@@ -177,7 +177,19 @@ export function generatePathPlannerPathJsonFile(
       waypointRelativePos: round3(rt.waypointRelativePos),
       rotation: round3(rt.rotationDegrees),
     })),
-    constraintZones: [],
+    constraintZones: (pathDoc.constraintZones ?? []).map((cz) => ({
+      name: cz.name,
+      minWaypointRelativePos: round3(Math.min(cz.minWaypointRelativePos, cz.maxWaypointRelativePos)),
+      maxWaypointRelativePos: round3(Math.max(cz.minWaypointRelativePos, cz.maxWaypointRelativePos)),
+      constraints: {
+        maxVelocity: round3(cz.constraints.maxVelocity),
+        maxAcceleration: round3(cz.constraints.maxAcceleration),
+        maxAngularVelocity: round3(cz.constraints.maxAngularVelocity),
+        maxAngularAcceleration: round3(cz.constraints.maxAngularAcceleration),
+        nominalVoltage: 12.0,
+        unlimited: false,
+      },
+    })),
     pointTowardsZones: (pathDoc.pointTowardsZones ?? []).map((z) => ({
       fieldPosition: {
         x: round3(z.fieldPosition.x),

@@ -1,13 +1,13 @@
 # Contexto de Sessão — FIRST Studio
 
-> Documento de retomada atualizado em **2026-11-29 (00:00)**. Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** + atualizações pós-Fase 7 (`136929a`, `4e81946`, `2218bb5`, `608d7a2` e commit atual).
+> Documento de retomada atualizado em **2026-11-29 (11:30)**. Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** + atualizações pós-Fase 7 (`136929a`, `4e81946`, `2218bb5`, `608d7a2`, `fea3e01`) + polimentos do PathPlanner Visualizer (commit atual).
 
 ---
 
 ## 1. Resumo e Estado Atual
 
 - **Workspace:** `D:\FIRST Studio`
-- **Repositório Git:** `https://github.com/LucasDiegoHD/FIRST-Studio` (branch `main`; último push anterior: `608d7a2`; commits recentes: `136929a`, `4e81946`, `2218bb5`, `608d7a2`)
+- **Repositório Git:** `https://github.com/LucasDiegoHD/FIRST-Studio` (branch `main`; último push anterior: `fea3e01`; commits recentes: `4e81946`, `2218bb5`, `608d7a2`, `fea3e01`)
 - **Autor / Créditos:** `LucasDiegoHD` (`https://github.com/LucasDiegoHD`)
 - **Referência de UI original:** `D:\FGCLib Studio\FGCLibStudio` · Referência PathPlanner: `mjansen4857/pathplanner` (`2025.0`)
 - **Alvo FRC:** **Ciprix `2026.3.0`** (WPILib 2026 + AdvantageKit + `@AutoCommandFactory`)
@@ -15,7 +15,8 @@
 - **Verificações mais recentes (2026-11-29):**
   - `.\node_modules\.bin\tsc.cmd --noEmit`: passou (`0` erros).
   - `.\node_modules\.bin\eslint.cmd src scripts`: passou (`0` erros, `0` avisos).
-  - `.\node_modules\.bin\vitest.cmd run`: `9` arquivos / `75` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`).
+  - `.\node_modules\.bin\vitest.cmd run`: `10` arquivos / `78` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`, `pathplanner-polish`).
+  - Zoom/pan, zonas de limite, pontos ligados e prévia Choreo **não** foram testados visualmente no navegador (só tsc/eslint/vitest).
 - **Pendências de verificação em máquina com hardware/JDK/app:**
   - `./gradlew build` do Java gerado e compilação do `bridge/dist/first-studio-bridge.jar` não rodaram localmente (falta JDK 17+ / WPILib 2026 no `PATH`).
   - Deploy real no **roboRIO** via Bridge (`Ethernet`, `USB`, `Wi-Fi`) ainda não testado com hardware real.
@@ -25,7 +26,7 @@
 
 ## 2. Task Inteira — Plano Completo (Fases 1 a 7)
 
-> **Progresso geral:** **7 de 7 fases concluídas**. Polimentos opcionais futuros no PathPlanner Visualizer permanecem mapeados abaixo.
+> **Progresso geral:** **7 de 7 fases concluídas**. Os 4 polimentos opcionais do PathPlanner Visualizer também foram concluídos (ver "Polimentos do PathPlanner Visualizer").
 
 ### ✅ Fase 1 — Base, Validação, Ajuda, Créditos & FSM Modular *(CONCLUÍDA — `f04c9e8`, `2d397b8`, `ba50eb6`, `227d30d`)*
 - **Erros precisos por campo:** validador aponta aba, subsistema, estado, caminho do campo e foco/scroll direto ao erro (incluindo correção de limites de exemplo `-0.5` → `0.3`).
@@ -92,7 +93,7 @@
   - **Rotas AD* em Tempo Real (`LocalADStarAK` + `navgrid.json`):** geração de `navgrid.json` (Hubs, Towers e zonas proibidas), métodos `pathfindToFieldPose` / `pathfindThenFollow` em `Drive.java`, `AutoBuilder` sob demanda e mapeamento direto por botão Xbox (`pilot` / `copilot`) com `RobotRequest` opcional ao chegar (`src/components/studio/controls-tab.tsx`).
   - **Ímã de Borda (`type: "magnet"`):** atração baseada nos limites físicos do bumper (`any`/`front`/`back`/`left`/`right`) via `Polygon2d.getClosestPoint` e `TranslationModifier.fieldToDriver` em `FieldZones.java`, presets REBUILT 2026 (`OUTPOST_MAGNET`, `HUB_MAGNET`) e botão opcional de ativação no `RobotContainer.java` (`src/components/studio/arena-tab.tsx`).
   - **Modo Anti-Tipping Ciprix (`AntiTippingAccel` & `AntiTipping`):** desligado por padrão com recomendação explícita de programar e testar o robô primeiro, leitura 3D/aceleração nos `GyroIO`s e integração reativa/preventiva em `Drive.java` (`src/components/studio/drivetrain-panel.tsx`).
-- **Polimentos opcionais futuros no PathPlanner Visualizer:** zonas de restrição (`constraintZones`), `linkedName` entre waypoints, zoom/pan no SVG e prévia visual de trajetórias Choreo `.traj`.
+- **Polimentos opcionais do PathPlanner Visualizer:** ✅ concluídos em 2026-11-29 (ver seção abaixo).
 
 ---
 
@@ -114,6 +115,14 @@
   - **Geometria compartilhada & Integração Arena × Autônomos (`src/lib/arena/magnet.ts`):** `snapWaypointToFieldEdges` encosta o para-choque dentro de `0,15 m` deixando `2 cm` de folga e alinhando ângulos em até `10°` (`Alt` solta; destaque amarelo na UI); `detectTrajectoryCollisions` + camada `Zonas` alertam cruzamento de zonas `forbidden` e obstáculos REBUILT.
   - **Mira no auto inteiro (`AutoRoutine.aimTarget`) & Event Markers:** mira contínua por passos em chassis holonômicos (oculta em Tank) gerando `PPHolonomicDriveController.overrideRotationFeedback` + `AllianceFlipUtil` + `clearRotationFeedbackOverride` em `AutonomousSetup.java` e prévia tracejada; Event Markers criados direto por `RobotRequest`, `autoZoneRequest` com `Commands.startEnd` restaurando estado ao sair de trechos e erro `auto-marker-cmd-conflict-*` no validador.
 
+### ✅ Polimentos do PathPlanner Visualizer (2026-11-29 — commit atual)
+Feitos nesta ordem, todos em `src/components/studio/autonomous-tab.tsx` + camada de dados:
+1. **Zoom/pan no SVG:** roda do mouse dá zoom no ponto do cursor (listener nativo `passive: false`, de `1×` até `8×`); botão do meio ou direito arrasta o campo; botão `N× · Ver tudo` na toolbar volta ao campo inteiro. Estado `zoomBox` (`null` = campo inteiro) e o `viewBox` é calculado dele. `toFieldPoint` continua certo porque usa `getScreenCTM()`.
+2. **`linkedName` entre waypoints:** `syncLinkedWaypoints()` em `pathplanner-engine.ts` roda dentro de `updateActivePath`, então qualquer edição (arrastar, X/Y digitado, ímã) move os waypoints com o mesmo nome em todos os outros trajetos, levando as alças junto. Campo "Ponto ligado" (com `datalist` dos nomes existentes) no waypoint selecionado. Entrar num nome que já existe encaixa este ponto na posição do link, para os outros não pularem. Anel tracejado verde-água no canvas.
+3. **`constraintZones`:** `PathConstraintZoneSchema` no schema, parser e gerador `.path` `"2025.0"` (`nominalVoltage: 12`, `unlimited: false`), espelhado em `reversePathDoc`. O motor limita velocidade e aceleração por amostra dentro de `[min, max]` (a última zona vence). Seção "Zonas de Limite" com nome, faixa De/Até, Vel e Accel; faixa laranja no canvas. Limites angulares da zona são exportados, mas **não** simulados (comentário `shortcut:` no motor).
+4. **Prévia Choreo `.traj`:** `parseChoreoTrajSamples()` lê `trajectory.samples` (Choreo 2025+) ou `samples`/`timestamp` (formato antigo) e reduz para até `240` pontos. Salvo em `AutoRoutine.previewSamples` na importação manual e no scan da pasta (`fs-access.ts`). Linha magenta com início/fim e duração no modo Rotinas quando a rotina Choreo está selecionada. Reimportar um `.traj` existente atualiza a prévia.
+- **Testes:** `src/lib/__tests__/pathplanner-polish.test.ts` (limite de velocidade + ida e volta `.path` + inversão, sync de links, parser Choreo novo e antigo + downsample).
+
 ---
 
 ## 3. Mapa de Arquivos Principais (Pós-Fase 6)
@@ -131,7 +140,7 @@
 | Bridge Client & Server (Fase 3.2) | `src/lib/bridge/client.ts`, `src/lib/bridge/local-server.ts`, `src/app/api/bridge/[...slug]/route.ts`, `src/components/studio/bridge-deploy-panel.tsx`, `bridge/` |
 | UI Principal do Studio | `src/components/studio/studio-shell.tsx`, `robot-flow-view.tsx`, `drivetrain-panel.tsx`, `states-view.tsx`, `superstructure-tab.tsx`, `arena-tab.tsx`, `autonomous-tab.tsx`, `rebuilt-field-svg.tsx`, `controls-tab.tsx`, `code-tab.tsx` |
 | Vendordeps 2026 | `public/skeleton/vendordeps/` (inclui `PathplannerLib.json`) |
-| Testes Vitest | `src/lib/__tests__/` (`phase1`–`phase7`, `generator`, `shortcuts`) |
+| Testes Vitest | `src/lib/__tests__/` (`phase1`–`phase7`, `generator`, `shortcuts`, `pathplanner-polish`) |
 
 ---
 

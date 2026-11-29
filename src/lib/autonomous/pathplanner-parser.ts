@@ -1,5 +1,8 @@
 import type {
+  AutoRoutine,
   AutoStep,
+  PathConstraints,
+  PathConstraintZone,
   PathEventMarker,
   PathPlannerPathDoc,
   PathPointTowardsZone,
@@ -145,6 +148,56 @@ function readPt(val: unknown): { x: number; y: number } | null {
   return null;
 }
 
+function readConstraints(val: unknown): PathConstraints | undefined {
+  if (!val || typeof val !== "object") return undefined;
+  const c = val as Record<string, unknown>;
+  if (
+    typeof c.maxVelocity !== "number" ||
+    typeof c.maxAcceleration !== "number" ||
+    typeof c.maxAngularVelocity !== "number" ||
+    typeof c.maxAngularAcceleration !== "number"
+  ) {
+    return undefined;
+  }
+  return {
+    maxVelocity: Math.max(0.2, c.maxVelocity),
+    maxAcceleration: Math.max(0.2, c.maxAcceleration),
+    maxAngularVelocity: Math.max(10, c.maxAngularVelocity),
+    maxAngularAcceleration: Math.max(10, c.maxAngularAcceleration),
+  };
+}
+
+export type ChoreoPreviewSample = NonNullable<AutoRoutine["previewSamples"]>[number];
+
+/**
+ * Reads the robot samples of a Choreo `.traj` file (2025+ `trajectory.samples` or legacy
+ * top-level `samples` with `timestamp`), downsampled to at most `maxSamples` points.
+ */
+export function parseChoreoTrajSamples(rawText: string, maxSamples = 240): ChoreoPreviewSample[] {
+  try {
+    const parsed = JSON.parse(rawText) as Record<string, unknown>;
+    const traj = parsed?.trajectory as Record<string, unknown> | undefined;
+    const rawSamples = Array.isArray(traj?.samples)
+      ? traj.samples
+      : Array.isArray(parsed?.samples)
+        ? parsed.samples
+        : [];
+    const samples: ChoreoPreviewSample[] = [];
+    for (const raw of rawSamples) {
+      if (!raw || typeof raw !== "object") continue;
+      const s = raw as Record<string, unknown>;
+      const t = typeof s.t === "number" ? s.t : s.timestamp;
+      if (typeof t !== "number" || typeof s.x !== "number" || typeof s.y !== "number") continue;
+      samples.push({ t, x: s.x, y: s.y, heading: typeof s.heading === "number" ? s.heading : 0 });
+    }
+    if (samples.length <= maxSamples) return samples;
+    const stride = (samples.length - 1) / (maxSamples - 1);
+    return Array.from({ length: maxSamples }, (_, i) => samples[Math.round(i * stride)]);
+  } catch {
+    return [];
+  }
+}
+
 /** Parses a full PathPlanner 2025/2026 `.path` JSON file for the visual Bézier editor. */
 export function parseFullPathPlannerPathJson(
   rawText: string,
@@ -252,20 +305,30 @@ export function parseFullPathPlannerPathJson(
       });
     }
 
-    const gc = parsed.globalConstraints as Record<string, unknown> | undefined;
-    const globalConstraints =
-      gc &&
-      typeof gc.maxVelocity === "number" &&
-      typeof gc.maxAcceleration === "number" &&
-      typeof gc.maxAngularVelocity === "number" &&
-      typeof gc.maxAngularAcceleration === "number"
-        ? {
-            maxVelocity: Math.max(0.2, gc.maxVelocity),
-            maxAcceleration: Math.max(0.2, gc.maxAcceleration),
-            maxAngularVelocity: Math.max(10, gc.maxAngularVelocity),
-            maxAngularAcceleration: Math.max(10, gc.maxAngularAcceleration),
-          }
-        : undefined;
+    const globalConstraints = readConstraints(parsed.globalConstraints);
+
+    const constraintZones: PathConstraintZone[] = [];
+    if (Array.isArray(parsed.constraintZones)) {
+      parsed.constraintZones.forEach((rawCz, idx) => {
+        if (!rawCz || typeof rawCz !== "object") return;
+        const cz = rawCz as Record<string, unknown>;
+        const constraints = readConstraints(cz.constraints);
+        if (!constraints) return;
+        const minPos =
+          typeof cz.minWaypointRelativePos === "number" ? Math.max(0, cz.minWaypointRelativePos) : 0;
+        const maxPos =
+          typeof cz.maxWaypointRelativePos === "number"
+            ? Math.max(minPos, cz.maxWaypointRelativePos)
+            : minPos + 0.5;
+        constraintZones.push({
+          id: `cz-imp-${idx + 1}-${Math.random().toString(36).slice(2, 5)}`,
+          name: typeof cz.name === "string" && cz.name.trim() ? cz.name.trim() : `Limite_${idx + 1}`,
+          minWaypointRelativePos: minPos,
+          maxWaypointRelativePos: maxPos,
+          constraints,
+        });
+      });
+    }
 
     const startState = parsed.idealStartingState as Record<string, unknown> | undefined;
     const endState = parsed.goalEndState as Record<string, unknown> | undefined;
@@ -276,6 +339,7 @@ export function parseFullPathPlannerPathJson(
       waypoints,
       rotationTargets,
       pointTowardsZones,
+      constraintZones,
       eventMarkers,
       globalConstraints,
       idealStartingState: {

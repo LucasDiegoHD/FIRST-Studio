@@ -292,6 +292,35 @@ export function moveWaypointAnchor(
   });
 }
 
+/**
+ * PathPlanner linked waypoints: every waypoint sharing a `linkedName` with one in `source`
+ * is moved (handles rigidly) to the source anchor in all other paths.
+ */
+export function syncLinkedWaypoints(
+  paths: PathPlannerPathDoc[],
+  source: PathPlannerPathDoc,
+  fieldL: number,
+  fieldW: number,
+): PathPlannerPathDoc[] {
+  const anchors = new Map<string, PathPoint2d>();
+  for (const wp of source.waypoints) {
+    if (wp.linkedName) anchors.set(wp.linkedName, wp.anchor);
+  }
+  if (anchors.size === 0) return paths;
+
+  return paths.map((p) => {
+    if (p.id === source.id) return p;
+    let waypoints = p.waypoints;
+    p.waypoints.forEach((wp, idx) => {
+      const target = wp.linkedName ? anchors.get(wp.linkedName) : undefined;
+      if (target && (target.x !== wp.anchor.x || target.y !== wp.anchor.y)) {
+        waypoints = moveWaypointAnchor(waypoints, idx, target, fieldL, fieldW);
+      }
+    });
+    return waypoints === p.waypoints ? p : { ...p, waypoints };
+  });
+}
+
 /** Moves a Bézier handle and maintains C1 collinearity on the opposite handle unless broken. */
 export function moveWaypointControl(
   waypoints: PathWaypoint[],
@@ -449,6 +478,15 @@ export function reversePathDoc(pathDoc: PathPlannerPathDoc): PathPlannerPathDoc 
         maxWaypointRelativePos: Math.max(a, b),
       };
     }),
+    constraintZones: pathDoc.constraintZones?.map((z) => {
+      const a = round2(clamp(maxPos - z.maxWaypointRelativePos, 0, maxPos));
+      const b = round2(clamp(maxPos - z.minWaypointRelativePos, 0, maxPos));
+      return {
+        ...z,
+        minWaypointRelativePos: Math.min(a, b),
+        maxWaypointRelativePos: Math.max(a, b),
+      };
+    }),
     eventMarkers: pathDoc.eventMarkers
       .map((em) => {
         if (typeof em.endWaypointRelativePos === "number") {
@@ -578,27 +616,44 @@ export function generatePathTrajectory(
   const vels = new Array<number>(n).fill(config.maxVel);
   const latAccelCap = Math.max(1.2, config.maxAccel * 1.15);
 
+  // Constraint zones override the global limits inside [min, max] (last zone wins, like PathPlanner).
+  // shortcut: angular limits of a zone are exported but not simulated, upgrade if rotation-heavy zones matter.
+  const czList = pathDoc.constraintZones ?? [];
+  const pointMaxVel = new Array<number>(n).fill(config.maxVel);
+  const pointMaxAccel = new Array<number>(n).fill(config.maxAccel);
   for (let i = 0; i < n; i += 1) {
-    const curvCap = Math.sqrt(latAccelCap / Math.max(Math.abs(rawPts[i].curvature), 1e-3));
-    vels[i] = Math.min(config.maxVel, curvCap);
+    const rel = rawPts[i].waypointRelativePos;
+    for (const cz of czList) {
+      const lo = Math.min(cz.minWaypointRelativePos, cz.maxWaypointRelativePos);
+      const hi = Math.max(cz.minWaypointRelativePos, cz.maxWaypointRelativePos);
+      if (rel >= lo && rel <= hi) {
+        pointMaxVel[i] = Math.max(0.1, cz.constraints.maxVelocity);
+        pointMaxAccel[i] = Math.max(0.1, cz.constraints.maxAcceleration);
+      }
+    }
   }
 
-  const startVel = clamp(pathDoc.idealStartingState?.velocity ?? 0, 0, config.maxVel);
-  const endVel = clamp(pathDoc.goalEndState?.velocity ?? 0, 0, config.maxVel);
+  for (let i = 0; i < n; i += 1) {
+    const curvCap = Math.sqrt(latAccelCap / Math.max(Math.abs(rawPts[i].curvature), 1e-3));
+    vels[i] = Math.min(pointMaxVel[i], curvCap);
+  }
+
+  const startVel = clamp(pathDoc.idealStartingState?.velocity ?? 0, 0, pointMaxVel[0]);
+  const endVel = clamp(pathDoc.goalEndState?.velocity ?? 0, 0, pointMaxVel[n - 1]);
   vels[0] = startVel;
   vels[n - 1] = endVel;
 
   // Forward acceleration pass
   for (let i = 1; i < n; i += 1) {
     const ds = Math.max(0, rawPts[i].distAlong - rawPts[i - 1].distAlong);
-    const maxReach = Math.sqrt(Math.max(0, vels[i - 1] * vels[i - 1] + 2 * config.maxAccel * ds));
+    const maxReach = Math.sqrt(Math.max(0, vels[i - 1] * vels[i - 1] + 2 * pointMaxAccel[i - 1] * ds));
     vels[i] = Math.min(vels[i], maxReach);
   }
 
   // Backward deceleration pass
   for (let i = n - 2; i >= 0; i -= 1) {
     const ds = Math.max(0, rawPts[i + 1].distAlong - rawPts[i].distAlong);
-    const maxReach = Math.sqrt(Math.max(0, vels[i + 1] * vels[i + 1] + 2 * config.maxAccel * ds));
+    const maxReach = Math.sqrt(Math.max(0, vels[i + 1] * vels[i + 1] + 2 * pointMaxAccel[i + 1] * ds));
     vels[i] = Math.min(vels[i], maxReach);
   }
 

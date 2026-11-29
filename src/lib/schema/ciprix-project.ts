@@ -1175,12 +1175,22 @@ export const PathConstraintsSchema = z.object({
 });
 export type PathConstraints = z.infer<typeof PathConstraintsSchema>;
 
+export const PathConstraintZoneSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  minWaypointRelativePos: z.number().min(0),
+  maxWaypointRelativePos: z.number().min(0),
+  constraints: PathConstraintsSchema,
+});
+export type PathConstraintZone = z.infer<typeof PathConstraintZoneSchema>;
+
 export const PathPlannerPathDocSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
   waypoints: z.array(PathWaypointSchema).min(2),
   rotationTargets: z.array(PathRotationTargetSchema).default([]),
   pointTowardsZones: z.array(PathPointTowardsZoneSchema).optional(),
+  constraintZones: z.array(PathConstraintZoneSchema).optional(),
   eventMarkers: z.array(PathEventMarkerSchema).default([]),
   globalConstraints: PathConstraintsSchema.optional(),
   idealStartingState: z
@@ -1253,6 +1263,10 @@ export const AutoRoutineSchema = z.object({
   steps: z.array(AutoStepSchema).optional(),
   missingFile: z.boolean().optional(),
   aimTarget: AutoRoutineAimTargetSchema.optional(),
+  /** Downsampled Choreo `.traj` samples (field meters, heading rad) for the visual preview. */
+  previewSamples: z
+    .array(z.object({ t: z.number(), x: z.number(), y: z.number(), heading: z.number() }))
+    .optional(),
 });
 export type AutoRoutine = z.infer<typeof AutoRoutineSchema>;
 

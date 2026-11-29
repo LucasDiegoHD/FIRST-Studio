@@ -1,6 +1,8 @@
 import {
+  parseChoreoTrajSamples,
   parsePathPlannerAutoJson,
   parsePathPlannerPathJson,
+  type ChoreoPreviewSample,
   stripAutoExtension,
 } from "../autonomous/pathplanner-parser";
 import { generateProjectFiles, getRequiredVendordeps } from "../generator";
@@ -322,7 +324,7 @@ export async function applyFolderSyncPlan(
 
 export interface ScannedAutoBundle {
   autos: { fileName: string; namedCommands: string[] }[];
-  choreos: { fileName: string }[];
+  choreos: { fileName: string; previewSamples: ChoreoPreviewSample[] }[];
   allNamedCommands: string[];
   hasSettingsJson: boolean;
 }
@@ -415,6 +417,7 @@ export async function scanLocalAutoFiles(
 
   const choreos = choreoFiles.map((cf) => ({
     fileName: stripAutoExtension(cf.name),
+    previewSamples: parseChoreoTrajSamples(cf.text),
   }));
 
   return {
