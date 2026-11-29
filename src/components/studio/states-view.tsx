@@ -136,21 +136,21 @@ function describePrimaryAction(action: SubsystemAction): {
   }
 }
 
-function formatTransitionLabel(tr: FsmTransition, sensorNameById: Map<string, string>): string {
+function formatTransitionLabel(tr: FsmTransition, sensorNameById: Map<string, string>, tx: (pt: string, en: string) => string): string {
   const sensorName = tr.sensorId ? (sensorNameById.get(tr.sensorId) ?? tr.sensorId) : "Sensor";
   switch (tr.trigger) {
     case "atSetpoint":
-      return "Chegou no alvo";
+      return tx("Chegou no alvo", "Reached goal");
     case "afterSeconds":
-      return `Após ${tr.value ?? 0.5}s`;
+      return tx(`Após ${tr.value ?? 0.5}s`, `After ${tr.value ?? 0.5}s`);
     case "stalled":
-      return "Travou (stall)";
+      return tx("Travou (stall)", "Stalled");
     case "currentAbove":
-      return `Corrente > ${tr.value ?? 35}A`;
+      return tx(`Corrente > ${tr.value ?? 35}A`, `Current > ${tr.value ?? 35}A`);
     case "sensorTrue":
-      return `${sensorName} ativo`;
+      return tx(`${sensorName} ativo`, `${sensorName} active`);
     case "sensorFalse":
-      return `${sensorName} livre`;
+      return tx(`${sensorName} livre`, `${sensorName} clear`);
   }
 }
 
@@ -163,6 +163,7 @@ type RequestNodeData = {
 };
 
 function RequestFlowNode({ data }: NodeProps<Node<RequestNodeData>>) {
+  const { tr: tx } = useProject();
   return (
     <div
       onClick={() => data.onTrigger(data.request)}
@@ -188,7 +189,7 @@ function RequestFlowNode({ data }: NodeProps<Node<RequestNodeData>>) {
         <div className="flex items-center gap-1 shrink-0">
           {data.isInitial && (
             <span className="rounded bg-[#142c4f] border border-[#3b6bb5]/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#93c5fd]">
-              padrão
+              {tx("padrão", "default")}
             </span>
           )}
           {data.isActive && <span className="h-2 w-2 rounded-full bg-sky-400 animate-pulse" />}
@@ -204,10 +205,10 @@ function RequestFlowNode({ data }: NodeProps<Node<RequestNodeData>>) {
         }`}
       >
         {!data.isBound
-          ? "Sem ligação · arraste →"
+          ? tx("Sem ligação · arraste →", "Unbound · drag →")
           : data.isActive
-            ? "Comando ativo"
-            : "Clique p/ testar · arraste →"}
+            ? tx("Comando ativo", "Active command")
+            : tx("Clique p/ testar · arraste →", "Click to test · drag →")}
       </p>
       <Handle
         type="source"
@@ -258,6 +259,7 @@ function renderPrimaryIcon(kind: SubsystemAction["type"], powerPercent: number |
 }
 
 function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
+  const { tr: tx } = useProject();
   const showFooter =
     data.hasLed ||
     data.hasRumble ||
@@ -307,7 +309,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
             )}
             {data.isInitial && (
               <span className="rounded bg-[#142c4f] border border-[#3b6bb5]/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#93c5fd]">
-                Inicial
+                {tx("Inicial", "Initial")}
               </span>
             )}
             {data.isSecurity && (
@@ -382,8 +384,8 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
               )}
             </div>
             <div className="flex items-center gap-1.5 shrink-0 font-mono text-[9px] uppercase tracking-wider">
-              {data.isActive && <span className="text-sky-300">Ativo</span>}
-              {data.isSelected && <span className="text-[#93c5fd]">Editando</span>}
+              {data.isActive && <span className="text-sky-300">{tx("Ativo", "Active")}</span>}
+              {data.isSelected && <span className="text-[#93c5fd]">{tx("Editando", "Editing")}</span>}
             </div>
           </div>
         )}
@@ -422,7 +424,7 @@ export function StatesView({
     generatedFiles,
     issues,
     focusRequest,
-    t,
+    t, tr: tx,
   } = useProject();
 
   const [target, setTarget] = useState<"subsystem" | "superstructure">(initialTarget);
@@ -687,7 +689,7 @@ export function StatesView({
           id: `e-tr-${st.name}-${tr.id}`,
           source: `state-${st.name}`,
           target: `state-${tr.targetState}`,
-          label: formatTransitionLabel(tr, sensorNameById),
+          label: formatTransitionLabel(tr, sensorNameById, tx),
           animated: st.name === activeSimState,
           markerEnd: { type: MarkerType.ArrowClosed, width: 15, height: 15, color: stroke },
           data: {
@@ -730,7 +732,7 @@ export function StatesView({
     }
 
     return list;
-  }, [activeSub, activeRequest, validOverride, activeSimState, selectedEdge, sensorNameById]);
+  }, [activeSub, activeRequest, validOverride, activeSimState, selectedEdge, sensorNameById, tx]);
 
   const isValidConnection = useCallback((connection: Connection | Edge) => {
     if (!connection.source || !connection.target) return false;
@@ -917,7 +919,7 @@ export function StatesView({
           onClick={() => setShowSuperJava((v) => !v)}
         >
           <Code2 className="h-3.5 w-3.5" />
-          {showSuperJava ? "Ocultar SuperStructure.java" : "Ver SuperStructure.java"}
+          {showSuperJava ? "Ocultar SuperStructure.java" : tx("Ver SuperStructure.java", "View SuperStructure.java")}
         </Button>
       )}
     </div>
@@ -932,8 +934,8 @@ export function StatesView({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Estados & SuperStructure"
-        description="Defina os estados de cada subsistema e coordene ações globais na matriz da SuperStructure."
+        title={tx("Estados & SuperStructure", "States & SuperStructure")}
+        description={tx("Defina os estados de cada subsistema e coordene ações globais na matriz da SuperStructure.", "Define each subsystem's states and coordinate global actions in the SuperStructure matrix.")}
         actions={selectorActions}
       />
 
@@ -999,7 +1001,7 @@ export function StatesView({
                   }}
                 >
                   <Plus className="h-3 w-3" />
-                  Estado
+                  {tx("Estado", "State")}
                 </Button>
                 <Button
                   size="sm"
@@ -1015,7 +1017,7 @@ export function StatesView({
                   }}
                 >
                   <Plus className="h-3 w-3" />
-                  Comando
+                  {tx("Comando", "Command")}
                 </Button>
                 {!showMermaid && (
                   <Button
@@ -1023,10 +1025,10 @@ export function StatesView({
                     variant="outline"
                     className="h-7 px-2.5 text-[11px] text-slate-300"
                     onClick={handleAutoOrganize}
-                    title="Reorganizar colunas automaticamente"
+                    title={tx("Reorganizar colunas automaticamente", "Rearrange columns automatically")}
                   >
                     <LayoutGrid className="h-3 w-3" />
-                    Organizar
+                    {tx("Organizar", "Arrange")}
                   </Button>
                 )}
               </div>
@@ -1035,7 +1037,7 @@ export function StatesView({
                 {motorHw && (
                   <span
                     className="hidden md:inline-flex items-center gap-1 rounded-md border border-[#2c3f61] bg-[#131d31] px-2 py-0.5 font-mono text-[10px] text-[#93c5fd]"
-                    title="Motor configurado no Editor do Robô (fixo neste subsistema)"
+                    title={tx("Motor configurado no Editor do Robô (fixo neste subsistema)", "Motor configured in the Robot Editor (fixed for this subsystem)")}
                   >
                     <Lock className="h-2.5 w-2.5 shrink-0" />
                     {motorHw.fullTag}
@@ -1072,7 +1074,7 @@ export function StatesView({
             {!showMermaid && (simTransitions.length > 0 || simTimeoutTarget || validOverride) && (
               <div className="flex flex-wrap items-center gap-1.5 border-b border-[#22304a] bg-[#0d1526] px-3.5 py-1.5 text-[11px]">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400 mr-1">
-                  Simular em {activeSimState}:
+                  {tx("Simular em", "Simulate in")}{" "}{activeSimState}:
                 </span>
                 {simTransitions.map((tr) => (
                   <button
@@ -1081,7 +1083,7 @@ export function StatesView({
                     onClick={() => setSimStateOverride(tr.targetState)}
                     className="rounded border border-cyan-700/60 bg-cyan-950/40 px-2 py-0.5 text-cyan-200 hover:border-cyan-400 hover:text-white transition-colors cursor-pointer"
                   >
-                    {formatTransitionLabel(tr, sensorNameById)} → {tr.targetState}
+                    {formatTransitionLabel(tr, sensorNameById, tx)} → {tr.targetState}
                   </button>
                 ))}
                 {simTimeoutTarget && (
@@ -1099,7 +1101,7 @@ export function StatesView({
                     onClick={() => setSimStateOverride(null)}
                     className="ml-auto rounded border border-[#253552] bg-[#131c2e] px-2 py-0.5 text-slate-300 hover:text-white cursor-pointer"
                   >
-                    Voltar ao comando
+                    {tx("Voltar ao comando", "Return to command")}
                   </button>
                 )}
               </div>
@@ -1150,7 +1152,7 @@ export function StatesView({
                   <span className="font-mono text-[11px] font-semibold text-sky-300">
                     {selectedBindingObj.request}
                   </span>
-                  <span className="text-slate-400">leva ao estado</span>
+                  <span className="text-slate-400">{tx("leva ao estado", "leads to state")}</span>
                   <Select
                     value={selectedBindingObj.entryState}
                     className="h-7 py-0 w-36 font-mono text-xs"
@@ -1188,13 +1190,13 @@ export function StatesView({
                     }}
                   >
                     <Trash2 className="h-3 w-3" />
-                    Remover
+                    {tx("Remover", "Remove")}
                   </Button>
                   <button
                     type="button"
                     onClick={() => setSelectedEdge(null)}
                     className="rounded p-1 text-slate-400 hover:text-white cursor-pointer"
-                    aria-label="Fechar"
+                    aria-label={tx("Fechar", "Close")}
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -1210,7 +1212,7 @@ export function StatesView({
                     <span className="font-mono text-[11px] text-cyan-300">
                       {selectedEdge.stateName} → {selectedTransitionObj.targetState}
                     </span>
-                    <span className="text-slate-400">quando</span>
+                    <span className="text-slate-400">{tx("quando", "when")}</span>
                     <Select
                       value={selectedTransitionObj.trigger}
                       className="h-7 py-0 w-40 text-xs"
@@ -1246,14 +1248,14 @@ export function StatesView({
                         }));
                       }}
                     >
-                      <option value="atSetpoint">Chegou no alvo</option>
-                      <option value="afterSeconds">Após tempo (s)</option>
-                      <option value="stalled">Travou (stall)</option>
-                      <option value="currentAbove">Corrente acima (A)</option>
+                      <option value="atSetpoint">{tx("Chegou no alvo", "Reached goal")}</option>
+                      <option value="afterSeconds">{tx("Após tempo (s)", "After time (s)")}</option>
+                      <option value="stalled">{tx("Travou (stall)", "Stalled")}</option>
+                      <option value="currentAbove">{tx("Corrente acima (A)", "Current above (A)")}</option>
                       {(activeSub.sensors ?? []).length > 0 && (
                         <>
-                          <option value="sensorTrue">Sensor ativo</option>
-                          <option value="sensorFalse">Sensor livre</option>
+                          <option value="sensorTrue">{tx("Sensor ativo", "Sensor active")}</option>
+                          <option value="sensorFalse">{tx("Sensor livre", "Sensor clear")}</option>
                         </>
                       )}
                     </Select>
@@ -1348,13 +1350,13 @@ export function StatesView({
                       }}
                     >
                       <Trash2 className="h-3 w-3" />
-                      Excluir
+                      {tx("Excluir", "Delete")}
                     </Button>
                     <button
                       type="button"
                       onClick={() => setSelectedEdge(null)}
                       className="rounded p-1 text-slate-400 hover:text-white cursor-pointer"
-                      aria-label="Fechar"
+                      aria-label={tx("Fechar", "Close")}
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1367,11 +1369,11 @@ export function StatesView({
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-2 w-3 rounded-full bg-[#60a5fa]" />
-                  Comando → Estado
+                  {tx("Comando → Estado", "Command → State")}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-0.5 w-3 border-t-2 border-dashed border-[#22d3ee]" />
-                  Transição
+                  {tx("Transição", "Transition")}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="h-0.5 w-3 border-t-2 border-dotted border-[#fb7185]" />
@@ -1379,7 +1381,7 @@ export function StatesView({
                 </span>
               </div>
               <span className="text-slate-500">
-                Arraste os pontos laterais para conectar · Clique numa linha para editar
+                {tx("Arraste os pontos laterais para conectar · Clique numa linha para editar", "Drag the side handles to connect · Click a line to edit")}
               </span>
             </div>
           </Card>

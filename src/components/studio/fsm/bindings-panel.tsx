@@ -10,7 +10,7 @@ import { useProject } from "@/context/project-context";
 import type { MotorSubsystemConfig } from "@/lib/schema/ciprix-project";
 
 export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }) {
-  const { updateSubsystem, t } = useProject();
+  const { updateSubsystem, t, tr } = useProject();
   const stateNames = subsystem.fsm.states.map((s) => s.name);
 
   const patchFsm = (fn: (fsm: MotorSubsystemConfig["fsm"]) => MotorSubsystemConfig["fsm"]) => {
@@ -55,7 +55,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
       </div>
 
       <p className="text-[11px] leading-relaxed text-slate-400">
-        Conecta cada Requisição ao Estado que o mecanismo executa. Intermediários são opcionais para sequências em etapas.
+        {tr("Conecta cada Requisição ao Estado que o mecanismo executa. Intermediários são opcionais para sequências em etapas.", "Connects each Request to the State the mechanism runs. Intermediate states are optional for multi-step sequences.")}
       </p>
 
       <div className="space-y-2.5">
@@ -163,7 +163,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
                   {t("fsm.col_intermediate")}:
                 </span>
                 {binding.intermediateStates.length === 0 && (
-                  <span className="text-[11px] text-slate-500 mr-1">opcional</span>
+                  <span className="text-[11px] text-slate-500 mr-1">{tr("opcional", "optional")}</span>
                 )}
                 {binding.intermediateStates.map((inter, interIdx) => (
                   <span
@@ -213,7 +213,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
                     }));
                   }}
                 >
-                  <option value="">+ estado</option>
+                  <option value="">{tr("+ estado", "+ state")}</option>
                   {stateNames
                     .filter((s) => !binding.intermediateStates.includes(s))
                     .map((s) => (

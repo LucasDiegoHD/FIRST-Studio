@@ -60,7 +60,7 @@ export function RequestsPanel({
   subsystem: MotorSubsystemConfig;
   onSwitchToBindings?: () => void;
 }) {
-  const { updateSubsystem, t } = useProject();
+  const { updateSubsystem, t, tr } = useProject();
   const bindingByReq = new Map(subsystem.fsm.bindings.map((b) => [b.request, b]));
 
   const patchFsm = (fn: (fsm: MotorSubsystemConfig["fsm"]) => MotorSubsystemConfig["fsm"]) => {
@@ -111,7 +111,7 @@ export function RequestsPanel({
       </div>
 
       <p className="text-[11px] leading-relaxed text-slate-400">
-        Comandos que o piloto ou a SuperStructure podem pedir para este mecanismo (ex: STOP, INTAKE). {t("fsm.rename_hint")}
+        {tr("Comandos que o piloto ou a SuperStructure podem pedir para este mecanismo (ex: STOP, INTAKE).", "Commands the driver or the SuperStructure can request from this mechanism (e.g. STOP, INTAKE).")}{" "}{t("fsm.rename_hint")}
       </p>
 
       <div className="space-y-2">
@@ -131,7 +131,7 @@ export function RequestsPanel({
                     type="button"
                     onClick={onSwitchToBindings}
                     className="shrink-0 rounded-md border border-emerald-700/50 bg-emerald-950/50 px-2 py-1 font-mono text-[10px] text-emerald-300 hover:border-emerald-500 transition-colors cursor-pointer"
-                    title="Ver na aba Ligações"
+                    title={tr("Ver na aba Ligações", "View in the Bindings tab")}
                   >
                     → {binding.goalState}
                   </button>
@@ -166,7 +166,7 @@ export function RequestsPanel({
                       }}
                     >
                       <Link2 className="h-3 w-3" />
-                      Ligar
+                      {tr("Ligar", "Bind")}
                     </Button>
                   </div>
                 )}

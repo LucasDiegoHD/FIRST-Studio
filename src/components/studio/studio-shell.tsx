@@ -113,7 +113,7 @@ export function StudioShell({
     undo,
     redo,
     canUndo,
-    canRedo,
+    canRedo, tr,
   } = useProject();
 
   const navigateToTab = useCallback(
@@ -471,7 +471,7 @@ export function StudioShell({
     {
       id: "robot",
       tab: "subsystems",
-      label: "Editor do Robô",
+      label: tr("Editor do Robô", "Robot Editor"),
       icon: <LayoutGrid className="h-4 w-4 shrink-0" />,
       badge: String(project.subsystems.length),
       shortcut: "Alt+1",
@@ -479,7 +479,7 @@ export function StudioShell({
     {
       id: "states",
       tab: "fsm",
-      label: "Estados & FSM",
+      label: tr("Estados & FSM", "States & FSM"),
       icon: <GitBranch className="h-4 w-4 shrink-0" />,
       badge: String(totalFsmStates),
       shortcut: "Alt+2",
@@ -487,7 +487,7 @@ export function StudioShell({
     {
       id: "controls",
       tab: "controls",
-      label: "Controles",
+      label: tr("Controles", "Controls"),
       icon: <Gamepad2 className="h-4 w-4 shrink-0" />,
       badge: String(totalBindings),
       shortcut: "Alt+3",
@@ -495,7 +495,7 @@ export function StudioShell({
     {
       id: "autonomous",
       tab: "autonomous",
-      label: "Autônomos",
+      label: tr("Autônomos", "Autos"),
       icon: <Route className="h-4 w-4 shrink-0" />,
       badge: project.autonomous?.enabled
         ? String(project.autonomous.routines.length)
@@ -513,7 +513,7 @@ export function StudioShell({
     {
       id: "export",
       tab: "code",
-      label: "Exportar",
+      label: tr("Exportar", "Export"),
       icon: <Package className="h-4 w-4 shrink-0" />,
       badge: errorCount === 0 ? "OK" : `${errorCount}!`,
       badgeVariant: errorCount === 0 ? "success" : "destructive",
@@ -567,7 +567,7 @@ export function StudioShell({
               )}
             >
               <Home className="h-4 w-4 shrink-0" />
-              {!collapsed && <span>Página Inicial</span>}
+              {!collapsed && <span>{tr("Página Inicial", "Home")}</span>}
             </Link>
           </Tooltip.Trigger>
           <Tooltip.Portal>
@@ -576,7 +576,7 @@ export function StudioShell({
               sideOffset={8}
               className="z-50 rounded-md border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1.5 text-xs text-white shadow-xl"
             >
-              Página Inicial
+              {tr("Página Inicial", "Home")}
             </Tooltip.Content>
           </Tooltip.Portal>
         </Tooltip.Root>
@@ -694,8 +694,8 @@ export function StudioShell({
             setSettingsOpen(true);
             if (isMobile) setMobileMenuOpen(false);
           }}
-          title="Configurações do projeto"
-          aria-label="Abrir configurações do projeto"
+          title={tr("Configurações do projeto", "Project settings")}
+          aria-label={tr("Abrir configurações do projeto", "Open project settings")}
           className={cn(
             "group w-full rounded-lg border border-[#22304a] bg-[#131c2e] hover:border-[#3b6bb5] hover:bg-[#19253d] transition-all cursor-pointer text-left",
             collapsed ? "flex flex-col items-center gap-1 p-2" : "p-3 space-y-1",
@@ -726,7 +726,7 @@ export function StudioShell({
               </p>
               <p className="flex items-center gap-1.5 pt-1 text-[11px] font-medium text-[#93c5fd] group-hover:text-white">
                 <Settings2 className="h-3 w-3 shrink-0" />
-                Configurações do projeto
+                {tr("Configurações do projeto", "Project settings")}
               </p>
             </>
           )}
@@ -772,7 +772,7 @@ export function StudioShell({
             <Button
               size="icon"
               variant="outline"
-              aria-label="Toggle Sidebar"
+              aria-label={tr("Recolher barra lateral", "Toggle Sidebar")}
               onClick={() => {
                 if (typeof window !== "undefined" && window.innerWidth < 768) {
                   setMobileMenuOpen((v) => !v);
@@ -845,7 +845,7 @@ export function StudioShell({
               <Tooltip.Root>
                 <Tooltip.Trigger asChild>
                   <DropdownMenu.Trigger asChild>
-                    <Button size="icon" variant="outline" aria-label="Templates">
+                    <Button size="icon" variant="outline" aria-label={tr("Modelos", "Templates")}>
                       <LayoutTemplate className="h-4 w-4" />
                     </Button>
                   </DropdownMenu.Trigger>
@@ -855,7 +855,7 @@ export function StudioShell({
                     sideOffset={6}
                     className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 text-xs text-slate-100 shadow-lg"
                   >
-                    Modelos de Projeto
+                    {tr("Modelos de Projeto", "Project Templates")}
                   </Tooltip.Content>
                 </Tooltip.Portal>
               </Tooltip.Root>
@@ -874,7 +874,7 @@ export function StudioShell({
                     className="flex items-center justify-between px-3 py-2 text-slate-200 outline-none hover:bg-[#19253d] cursor-pointer"
                   >
                     <span>{t("header.preset_blank")}</span>
-                    <span className="font-mono text-[10px] text-slate-400">Vazio</span>
+                    <span className="font-mono text-[10px] text-slate-400">{tr("Vazio", "Blank")}</span>
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={() => {
@@ -942,7 +942,7 @@ export function StudioShell({
                 >
                   <div className="mb-2 flex items-center justify-between">
                     <span className="font-headline text-sm font-semibold text-white">
-                      Checklist do Robô
+                      {tr("Checklist do Robô", "Robot Checklist")}
                     </span>
                     <Badge variant={errorCount > 0 ? "destructive" : "success"}>
                       {errorCount === 0 ? "OK" : `${errorCount} erros`}
@@ -983,7 +983,7 @@ export function StudioShell({
 
             <Tooltip.Root>
               <Tooltip.Trigger asChild>
-                <Button size="icon" variant="outline" onClick={handleSaveJson} aria-label="Save JSON">
+                <Button size="icon" variant="outline" onClick={handleSaveJson} aria-label={tr("Salvar JSON", "Save JSON")}>
                   <Save className="h-4 w-4" />
                 </Button>
               </Tooltip.Trigger>
@@ -1003,7 +1003,7 @@ export function StudioShell({
                   size="icon"
                   variant="outline"
                   onClick={() => fileInputRef.current?.click()}
-                  aria-label="Load JSON"
+                  aria-label={tr("Abrir JSON", "Load JSON")}
                 >
                   <FolderOpen className="h-4 w-4" />
                 </Button>
@@ -1022,7 +1022,7 @@ export function StudioShell({
 
             <Tooltip.Root>
               <Tooltip.Trigger asChild>
-                <Button size="icon" variant="outline" onClick={undo} disabled={!canUndo} aria-label="Undo">
+                <Button size="icon" variant="outline" onClick={undo} disabled={!canUndo} aria-label={tr("Desfazer", "Undo")}>
                   <Undo2 className="h-4 w-4" />
                 </Button>
               </Tooltip.Trigger>
@@ -1038,7 +1038,7 @@ export function StudioShell({
 
             <Tooltip.Root>
               <Tooltip.Trigger asChild>
-                <Button size="icon" variant="outline" onClick={redo} disabled={!canRedo} aria-label="Redo">
+                <Button size="icon" variant="outline" onClick={redo} disabled={!canRedo} aria-label={tr("Refazer", "Redo")}>
                   <Redo2 className="h-4 w-4" />
                 </Button>
               </Tooltip.Trigger>
@@ -1058,7 +1058,7 @@ export function StudioShell({
                   size="icon"
                   variant="outline"
                   onClick={() => setPaletteOpen(true)}
-                  aria-label="Command Palette"
+                  aria-label={tr("Paleta de Comandos", "Command Palette")}
                 >
                   <Search className="h-4 w-4" />
                 </Button>
@@ -1355,7 +1355,7 @@ export function StudioShell({
                 <button
                   type="button"
                   className="rounded p-1 text-slate-400 hover:bg-[#19253d] hover:text-white cursor-pointer"
-                  aria-label="Close"
+                  aria-label={tr("Fechar", "Close")}
                 >
                   <X className="h-4 w-4" />
                 </button>

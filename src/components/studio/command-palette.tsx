@@ -57,7 +57,7 @@ export function CommandPalette({
     resetToCompetition,
     undo,
     redo,
-    t,
+    t, tr,
   } = useProject();
 
   const [query, setQuery] = useState("");
@@ -184,7 +184,7 @@ export function CommandPalette({
     list.push(
       {
         id: "act-add-roller",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: `+ ${t("subsystems.roller")}`,
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
@@ -194,7 +194,7 @@ export function CommandPalette({
       },
       {
         id: "act-add-shooter",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: "+ Shooter (Flywheel)",
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
@@ -204,7 +204,7 @@ export function CommandPalette({
       },
       {
         id: "act-add-arm",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: "+ Arm (Pivot)",
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
@@ -214,7 +214,7 @@ export function CommandPalette({
       },
       {
         id: "act-add-elevator",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: "+ Elevator",
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
@@ -224,7 +224,7 @@ export function CommandPalette({
       },
       {
         id: "act-add-climber",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: "+ Climber",
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
@@ -234,7 +234,7 @@ export function CommandPalette({
       },
       {
         id: "act-add-turret",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: "+ Turret (Azimuth)",
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
@@ -244,7 +244,7 @@ export function CommandPalette({
       },
       {
         id: "act-add-wrist",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: "+ Wrist (SmartMotion)",
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
@@ -254,7 +254,7 @@ export function CommandPalette({
       },
       {
         id: "act-add-indexer",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: "+ Indexer (Un-Jam)",
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
@@ -264,7 +264,7 @@ export function CommandPalette({
       },
       {
         id: "act-add-hood",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: "+ Shooter Hood",
         icon: <Plus className="h-3.5 w-3.5" />,
         run: () => {
@@ -274,42 +274,42 @@ export function CommandPalette({
       },
       {
         id: "act-preset-competition",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: "Preset: Competition (Shooter + Indexer + Hood)",
         icon: <RotateCcw className="h-3.5 w-3.5" />,
         run: resetToCompetition,
       },
       {
         id: "act-zip",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: t("header.download_zip"),
         icon: <Download className="h-3.5 w-3.5" />,
         run: onDownloadZip,
       },
       {
         id: "act-save",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: t("header.save_json"),
         icon: <Save className="h-3.5 w-3.5" />,
         run: onSaveJson,
       },
       {
         id: "act-load",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: t("header.load_json"),
         icon: <FolderOpen className="h-3.5 w-3.5" />,
         run: onLoadJson,
       },
       {
         id: "act-reset",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: t("header.preset_skeleton"),
         icon: <RotateCcw className="h-3.5 w-3.5" />,
         run: resetToSkeleton,
       },
       {
         id: "act-undo",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: t("header.undo"),
         hint: "Ctrl+Z",
         icon: <Undo2 className="h-3.5 w-3.5" />,
@@ -317,7 +317,7 @@ export function CommandPalette({
       },
       {
         id: "act-redo",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: t("header.redo"),
         hint: "Ctrl+Y",
         icon: <Undo2 className="h-3.5 w-3.5" />,
@@ -325,7 +325,7 @@ export function CommandPalette({
       },
       {
         id: "act-lang",
-        group: "Ações",
+        group: tr("Ações", "Actions"),
         label: `Idioma / Language (${locale === "pt" ? "EN" : "PT"})`,
         icon: <Settings2 className="h-3.5 w-3.5" />,
         run: () => setLocale(locale === "pt" ? "en" : "pt"),
@@ -338,6 +338,7 @@ export function CommandPalette({
     generatedFiles,
     locale,
     t,
+    tr,
     setActiveTab,
     setSelectedSubsystemId,
     setSelectedFilePath,

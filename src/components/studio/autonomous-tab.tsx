@@ -182,7 +182,7 @@ export function AutonomousTab({
   autoPlaySignal?: number;
   tutorialPreview?: boolean;
 }) {
-  const { project, generatedFiles, issues, updateProject, setActiveTab, locale } = useProject();
+  const { project, generatedFiles, issues, updateProject, setActiveTab, locale, tr } = useProject();
   const fieldL = project.project.fieldLengthMeters;
   const fieldW = project.project.fieldWidthMeters;
 
@@ -833,7 +833,7 @@ export function AutonomousTab({
       if (!ok) {
         setScanStatus({
           tone: "err",
-          text: "Permissão negada para ler a pasta conectada.",
+          text: tr("Permissão negada para ler a pasta conectada.", "Permission denied to read the connected folder."),
         });
         return;
       }
@@ -902,7 +902,7 @@ export function AutonomousTab({
         text: `${scanned.autos.length} .auto + ${scanned.choreos.length} Choreo (${scanned.allNamedCommands.length} NamedCommands).`,
       });
     } catch {
-      setScanStatus({ tone: "err", text: "Falha ao ler pasta pathplanner/choreo." });
+      setScanStatus({ tone: "err", text: tr("Falha ao ler pasta pathplanner/choreo.", "Failed to read the pathplanner/choreo folder.") });
     } finally {
       setScanning(false);
     }
@@ -1166,7 +1166,7 @@ export function AutonomousTab({
                     enabled: true,
                     x: p.x,
                     y: p.y,
-                    label: "Ponto no Campo",
+                    label: tr("Ponto no Campo", "Field Point"),
                   },
                 }
               : r,
@@ -1586,7 +1586,7 @@ export function AutonomousTab({
         onClick={() => patchAuto((prev) => ({ ...prev, enabled: !prev.enabled }))}
       >
         <Route className="h-3.5 w-3.5" />
-        {auto.enabled ? "Autônomos Ativos" : "Ativar Autônomos"}
+        {auto.enabled ? tr("Autônomos Ativos", "Autos Enabled") : tr("Ativar Autônomos", "Enable Autos")}
       </Button>
     </div>
   );
@@ -1594,7 +1594,7 @@ export function AutonomousTab({
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Autônomos · PathPlanner Visualizer"
+        title={tr("Autônomos · PathPlanner Visualizer", "Autos · PathPlanner Visualizer")}
         description={
           locale === "pt"
             ? "Editor visual estilo PathPlanner: desenhe curvas Bézier, veja velocidade e módulos swerve, posicione eventos e simule os 15s da partida."
@@ -1626,7 +1626,7 @@ export function AutonomousTab({
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
             <span>
-              Autônomos ainda não incluídos no código Java exportado — você já pode desenhar e simular normalmente aqui.
+              {tr("Autônomos ainda não incluídos no código Java exportado — você já pode desenhar e simular normalmente aqui.", "Autos are not yet included in the exported Java code — you can still draw and simulate here.")}
             </span>
           </div>
           <Button
@@ -1634,7 +1634,7 @@ export function AutonomousTab({
             variant="outline"
             onClick={() => patchAuto((prev) => ({ ...prev, enabled: true }))}
           >
-            Ativar na Exportação
+            {tr("Ativar na Exportação", "Enable in Export")}
           </Button>
         </div>
       )}
@@ -1644,11 +1644,11 @@ export function AutonomousTab({
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
             <span>
-              Drivetrain desativado: usando dimensões padrão (0,62 m) na prévia. Ative a tração na aba Robô para gerar AutoBuilder e settings.json.
+              {tr("Drivetrain desativado: usando dimensões padrão (0,62 m) na prévia. Ative a tração na aba Robô para gerar AutoBuilder e settings.json.", "Drivetrain disabled: using default dimensions (0.62 m) in the preview. Enable the drivetrain in the Robot tab to generate AutoBuilder and settings.json.")}
             </span>
           </div>
           <Button size="sm" variant="outline" onClick={() => setActiveTab("subsystems")}>
-            Ir para Robô
+            {tr("Ir para Robô", "Go to Robot")}
           </Button>
         </div>
       )}
@@ -1658,7 +1658,7 @@ export function AutonomousTab({
         <div className="rounded-xl border border-sky-500/35 bg-[#0f192d] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-xs text-sky-100">
             <Sparkles className="h-4 w-4 text-sky-400 shrink-0" />
-            <span>Comece rápido carregando um modelo <strong>REBUILT 2026</strong> direto no campo:</span>
+            <span>{tr("Comece rápido carregando um modelo", "Get started fast by loading a")}{" "}<strong>REBUILT 2026</strong>{" "}{tr("direto no campo:", "template straight onto the field:")}</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {REBUILT_AUTO_TEMPLATES.map((tpl) => (
@@ -1704,7 +1704,7 @@ export function AutonomousTab({
                         : "border-[#22304a] text-slate-300 hover:text-white hover:bg-[#19253d]/60"
                     }`}
                   >
-                    Excluir Trenches
+                    {tr("Excluir Trenches", "Exclude Trenches")}
                   </button>
                   <button
                     type="button"
@@ -1724,7 +1724,7 @@ export function AutonomousTab({
                         : "border-[#22304a] text-slate-300 hover:text-white hover:bg-[#19253d]/60"
                     }`}
                   >
-                    Excluir Bumps
+                    {tr("Excluir Bumps", "Exclude Bumps")}
                   </button>
                   <div className="flex items-center rounded-md border border-[#22304a] bg-[#0b0f17] p-0.5 text-[11px]">
                     <button
@@ -1736,7 +1736,7 @@ export function AutonomousTab({
                           : "text-slate-400 hover:text-white"
                       }`}
                     >
-                      Bloquear
+                      {tr("Bloquear", "Block")}
                     </button>
                     <button
                       type="button"
@@ -1747,7 +1747,7 @@ export function AutonomousTab({
                           : "text-slate-400 hover:text-white"
                       }`}
                     >
-                      Liberar
+                      {tr("Liberar", "Free")}
                     </button>
                   </div>
                   {navgridStats.manualEdits > 0 && (
@@ -1768,7 +1768,7 @@ export function AutonomousTab({
                       }
                     >
                       <Eraser className="h-3 w-3" />
-                      Limpar pintura
+                      {tr("Limpar pintura", "Clear painting")}
                     </Button>
                   )}
                 </div>
@@ -1785,7 +1785,7 @@ export function AutonomousTab({
                     className="h-7 rounded-md border border-[#22304a] bg-[#0b111c] px-2.5 text-xs font-mono text-white focus:border-[#60a5fa] outline-none"
                   >
                     {paths.length === 0 ? (
-                      <option value="">(Nenhum trajeto)</option>
+                      <option value="">{tr("(Nenhum trajeto)", "(No paths)")}</option>
                     ) : (
                       paths.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -1797,14 +1797,14 @@ export function AutonomousTab({
 
                   <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={createNewPath}>
                     <Plus className="h-3 w-3" />
-                    Novo Trajeto
+                    {tr("Novo Trajeto", "New Path")}
                   </Button>
 
                   {activePath && (
                     <button
                       type="button"
                       onClick={() => setAddPointMode((v) => !v)}
-                      title="Clique no campo ou segure Shift + Clique para adicionar ponto"
+                      title={tr("Clique no campo ou segure Shift + Clique para adicionar ponto", "Click the field or hold Shift + Click to add a point")}
                       className={`inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium cursor-pointer transition-colors ${
                         addPointMode
                           ? "bg-emerald-600/25 border-emerald-400 text-emerald-200"
@@ -1812,7 +1812,7 @@ export function AutonomousTab({
                       }`}
                     >
                       <Plus className="h-3 w-3" />
-                      {addPointMode ? "Clique no campo..." : "+ Ponto"}
+                      {addPointMode ? tr("Clique no campo...", "Click the field...") : tr("+ Ponto", "+ Point")}
                     </button>
                   )}
                 </div>
@@ -1828,7 +1828,7 @@ export function AutonomousTab({
                     className="h-7 rounded-md border border-[#22304a] bg-[#0b111c] px-2.5 text-xs font-mono text-white focus:border-[#60a5fa] outline-none"
                   >
                     {auto.routines.length === 0 ? (
-                      <option value="">(Nenhuma rotina)</option>
+                      <option value="">{tr("(Nenhuma rotina)", "(No routines)")}</option>
                     ) : (
                       auto.routines.map((r) => (
                         <option key={r.id} value={r.id}>
@@ -1839,7 +1839,7 @@ export function AutonomousTab({
                   </select>
                   <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={addRoutine}>
                     <Plus className="h-3 w-3" />
-                    Nova Rotina
+                    {tr("Nova Rotina", "New Routine")}
                   </Button>
                 </div>
               )}
@@ -1857,7 +1857,7 @@ export function AutonomousTab({
                           : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
                       }`}
                     >
-                      Velocidade
+                      {tr("Velocidade", "Velocity")}
                     </button>
                     <button
                       type="button"
@@ -1868,7 +1868,7 @@ export function AutonomousTab({
                           : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
                       }`}
                     >
-                      Módulos
+                      {tr("Módulos", "Modules")}
                     </button>
                     <button
                       type="button"
@@ -1879,7 +1879,7 @@ export function AutonomousTab({
                           : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
                       }`}
                     >
-                      Raio
+                      {tr("Raio", "Radius")}
                     </button>
                     <button
                       type="button"
@@ -1903,7 +1903,7 @@ export function AutonomousTab({
                         }`}
                       >
                         <Layers className="h-3 w-3" />
-                        Zonas
+                        {tr("Zonas", "Zones")}
                       </button>
                     )}
                   </>
@@ -1924,7 +1924,7 @@ export function AutonomousTab({
                     <button
                       type="button"
                       onClick={() => setMagnetSnapEnabled((v) => !v)}
-                      title="Encosta a borda do robô a 2 cm de paredes, elementos ou zonas de ímã (segure Alt para soltar)"
+                      title={tr("Encosta a borda do robô a 2 cm de paredes, elementos ou zonas de ímã (segure Alt para soltar)", "Snaps the robot edge 2 cm from walls, field elements or magnet zones (hold Alt to release)")}
                       className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
                         magnetSnapEnabled
                           ? "bg-yellow-500/20 text-yellow-200 border-yellow-400/60"
@@ -1932,7 +1932,7 @@ export function AutonomousTab({
                       }`}
                     >
                       <Magnet className="h-3 w-3" />
-                      Ímã
+                      {tr("Ímã", "Magnet")}
                     </button>
                   </>
                 )}
@@ -1940,11 +1940,11 @@ export function AutonomousTab({
                   type="button"
                   onClick={() => setZoomBox(null)}
                   disabled={!zoomBox}
-                  title="Roda do mouse: zoom · botão do meio ou direito: arrastar o campo"
+                  title={tr("Roda do mouse: zoom · botão do meio ou direito: arrastar o campo", "Mouse wheel: zoom · middle or right button: pan the field")}
                   className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-2 text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60 cursor-pointer disabled:cursor-default disabled:opacity-60"
                 >
                   <ZoomIn className="h-3 w-3" />
-                  {zoomBox ? `${(baseBox.w / zoomBox.w).toFixed(1)}× · Ver tudo` : "1×"}
+                  {zoomBox ? tr(`${(baseBox.w / zoomBox.w).toFixed(1)}× · Ver tudo`, `${(baseBox.w / zoomBox.w).toFixed(1)}× · Fit all`) : "1×"}
                 </button>
                 <div className="flex items-center rounded-md border border-[#22304a] bg-[#0b0f17] p-0.5 text-[11px] ml-1">
                   <button
@@ -1954,7 +1954,7 @@ export function AutonomousTab({
                       simAlliance === "Blue" ? "bg-blue-600/80 text-white" : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Azul
+                    {tr("Azul", "Blue")}
                   </button>
                   <button
                     type="button"
@@ -1963,7 +1963,7 @@ export function AutonomousTab({
                       simAlliance === "Red" ? "bg-rose-600/80 text-white" : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Vermelho
+                    {tr("Vermelho", "Red")}
                   </button>
                 </div>
               </div>
@@ -1978,7 +1978,7 @@ export function AutonomousTab({
                     <div className="flex items-center gap-2 rounded-lg border border-amber-500/60 bg-amber-950/90 px-3 py-1.5 text-[11px] text-amber-100 shadow-lg backdrop-blur-sm">
                       <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
                       <span>
-                        Salto de {autoSimulation.breaks[0].gapMeters.toFixed(2)} m entre{" "}
+                        {tr("Salto de", "Jump of")}{" "}{autoSimulation.breaks[0].gapMeters.toFixed(2)}{" "}{tr("m entre", "m between")}{" "}
                         <strong className="font-mono">{autoSimulation.breaks[0].fromPathName}</strong> e{" "}
                         <strong className="font-mono">{autoSimulation.breaks[0].toPathName}</strong>
                       </span>
@@ -1988,7 +1988,7 @@ export function AutonomousTab({
                     <div className="flex items-center gap-2 rounded-lg border border-rose-500/60 bg-rose-950/90 px-3 py-1.5 text-[11px] text-rose-100 shadow-lg backdrop-blur-sm">
                       <AlertTriangle className="h-3.5 w-3.5 text-rose-400 shrink-0" />
                       <span>
-                        Rota cruza:{" "}
+                        {tr("Rota cruza:", "Route crosses:")}{" "}
                         <strong className="font-mono">
                           {trajectoryCollisions.map((c) => c.label).join(", ")}
                         </strong>
@@ -2759,7 +2759,7 @@ export function AutonomousTab({
                               strokeDasharray="0.08 0.06"
                               className="pointer-events-none"
                             >
-                              <title>{`Ligado: ${wp.linkedName}`}</title>
+                              <title>{tr(`Ligado: ${wp.linkedName}`, `Linked: ${wp.linkedName}`)}</title>
                             </circle>
                           )}
                         </g>
@@ -2980,7 +2980,7 @@ export function AutonomousTab({
                               fontFamily="monospace"
                               fontWeight={700}
                             >
-                              🎯 {activeRoutine.aimTarget.label ?? "Alvo Auto"}
+                              🎯 {activeRoutine.aimTarget.label ?? tr("Alvo Auto", "Auto Target")}
                             </text>
                           </g>
                         );
@@ -3044,7 +3044,7 @@ export function AutonomousTab({
                           fontFamily="monospace"
                           fontWeight={700}
                         >
-                          Ímã 2cm · {activeMagnetSnap.targetLabel ?? "Borda"}
+                          {tr("Ímã 2cm ·", "Magnet 2cm ·")}{" "}{activeMagnetSnap.targetLabel ?? "Borda"}
                         </text>
                       </g>
                     );
@@ -3062,14 +3062,14 @@ export function AutonomousTab({
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-sm bg-rose-500/80 border border-rose-300" />
-                      Obstáculo bloqueado ({navgridStats.blockedCount}/{navgridStats.totalCells})
+                      {tr("Obstáculo bloqueado (", "Blocked obstacle (")}{navgridStats.blockedCount}/{navgridStats.totalCells})
                     </span>
                     <span className="text-slate-400">
-                      Clique/arraste na arena para {paintNavgridMode === "block" ? "bloquear" : "liberar"} · Alt+Clique libera
+                      {tr("Clique/arraste na arena para", "Click/drag on the arena to")}{" "}{paintNavgridMode === "block" ? "bloquear" : "liberar"}{" "}{tr("· Alt+Clique libera", "· Alt+Click frees")}
                     </span>
                   </div>
                   <span className="font-mono text-slate-300">
-                    {navgridMatrix.cols}×{navgridMatrix.rows} células ({navgridMatrix.nodeSizeMeters} m)
+                    {navgridMatrix.cols}×{navgridMatrix.rows}{" "}{tr("células (", "cells (")}{navgridMatrix.nodeSizeMeters} m)
                   </span>
                 </div>
               ) : (
@@ -3089,7 +3089,7 @@ export function AutonomousTab({
                     }}
                   >
                     {simPlaying ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-                    {simPlaying ? "Pausar" : "Simular"}
+                    {simPlaying ? "Pausar" : tr("Simular", "Simulate")}
                   </Button>
                   <Button
                     size="sm"
@@ -3100,7 +3100,7 @@ export function AutonomousTab({
                       setSimTimeSec(0);
                       setSimPlaying(true);
                     }}
-                    title="Reiniciar"
+                    title={tr("Reiniciar", "Restart")}
                   >
                     <RotateCcw className="h-3 w-3" />
                   </Button>
@@ -3159,7 +3159,7 @@ export function AutonomousTab({
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                    Início
+                    {tr("Início", "Start")}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-sky-400" />
@@ -3167,34 +3167,34 @@ export function AutonomousTab({
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-rose-500" />
-                    Fim
+                    {tr("Fim", "End")}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-purple-400" />
-                    Rotação
+                    {tr("Rotação", "Rotation")}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-cyan-400" />
-                    Mirar
+                    {tr("Mirar", "Aim")}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <span className="h-2 w-2 rounded-full bg-yellow-400" />
-                    Evento
+                    {tr("Evento", "Event")}
                   </span>
                 </div>
                 <span className="font-mono tabular-nums text-slate-300">
                   {currentRobotState
-                    ? `Pose${simAlliance === "Red" ? " Vermelho" : ""} (${dispPt(currentRobotState).x.toFixed(2)}m, ${dispPt(
+                    ? `Pose${simAlliance === "Red" ? tr(" Vermelho", " Red") : ""} (${dispPt(currentRobotState).x.toFixed(2)}m, ${dispPt(
                         currentRobotState,
                       ).y.toFixed(2)}m, ${
                         // Wrap to [-180, 180) so the red +180° flip reads like the blue angle.
                         ((Math.round(radToDeg(dispAngleRad(currentRobotState.rotationRad))) % 360) + 540) % 360 - 180
-                      }°) · ${currentRobotState.velMps.toFixed(2)} m/s · Estado: ${activeSuperRequest}${
+                      }°) · ${currentRobotState.velMps.toFixed(2)} m/s · ${tr("Estado", "State")}: ${activeSuperRequest}${
                         pathTrajectory && view === "paths"
                           ? ` · ${pathTrajectory.totalDistanceM.toFixed(2)} m`
                           : ""
                       }`
-                    : "Shift+Clique no campo adiciona waypoint · Alt+Arrastar quebra tangente"}
+                    : tr("Shift+Clique no campo adiciona waypoint · Alt+Arrastar quebra tangente", "Shift+Click on the field adds a waypoint · Alt+Drag breaks the tangent")}
                 </span>
               </div>
                 </>
@@ -3206,9 +3206,9 @@ export function AutonomousTab({
           <div className="xl:col-span-4 space-y-3">
             {view === "navgrid" ? (
               <>
-                <TreeSection title="Áreas de Passagem (REBUILT 2026)" open onToggle={() => {}}>
+                <TreeSection title={tr("Áreas de Passagem (REBUILT 2026)", "Passage Areas (REBUILT 2026)")} open onToggle={() => {}}>
                   <p className="text-[11px] text-slate-400">
-                    Exclua áreas por onde o pathfinding <span className="font-mono">LocalADStarAK</span> não deve passar (rotas AD* em Teleop e <span className="font-mono">pathfindThenFollow</span>).
+                    {tr("Exclua áreas por onde o pathfinding", "Exclude areas the pathfinding")}{" "}<span className="font-mono">LocalADStarAK</span>{" "}{tr("não deve passar (rotas AD* em Teleop e", "must not cross (AD* routes in Teleop and")}{" "}<span className="font-mono">pathfindThenFollow</span>).
                   </p>
                   <div className="space-y-2">
                     <Field path="autonomous.navgrid.blockTrenches">
@@ -3228,7 +3228,7 @@ export function AutonomousTab({
                             }))
                           }
                         />
-                        <span>Excluir Trenches (azul e vermelho) do pathfinding</span>
+                        <span>{tr("Excluir Trenches (azul e vermelho) do pathfinding", "Exclude Trenches (blue and red) from pathfinding")}</span>
                       </label>
                     </Field>
                     <Field path="autonomous.navgrid.blockBumps">
@@ -3248,35 +3248,35 @@ export function AutonomousTab({
                             }))
                           }
                         />
-                        <span>Excluir Bumps (rampas azul e vermelha) do pathfinding</span>
+                        <span>{tr("Excluir Bumps (rampas azul e vermelha) do pathfinding", "Exclude Bumps (blue and red ramps) from pathfinding")}</span>
                       </label>
                     </Field>
                   </div>
                   {auto.navgrid?.blockTrenches && auto.navgrid?.blockBumps && (
                     <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-2 text-[11px] text-amber-200">
-                      Atenção: Trenches e Bumps bloqueados ao mesmo tempo fecham todas as passagens entre sua aliança e a zona neutra.
+                      {tr("Atenção: Trenches e Bumps bloqueados ao mesmo tempo fecham todas as passagens entre sua aliança e a zona neutra.", "Warning: blocking Trenches and Bumps at the same time closes every passage between your alliance and the neutral zone.")}
                     </div>
                   )}
                 </TreeSection>
 
-                <TreeSection title="Resumo navgrid.json" open onToggle={() => {}}>
+                <TreeSection title={tr("Resumo navgrid.json", "navgrid.json summary")} open onToggle={() => {}}>
                   <div className="space-y-2 text-xs">
                     <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
                       <div className="rounded-lg border border-[#22304a] bg-[#0b111c] p-2">
-                        <span className="block text-[10px] text-slate-400">Grade</span>
+                        <span className="block text-[10px] text-slate-400">{tr("Grade", "Grid")}</span>
                         <span className="text-white">
                           {navgridMatrix.cols} × {navgridMatrix.rows} ({navgridMatrix.nodeSizeMeters} m)
                         </span>
                       </div>
                       <div className="rounded-lg border border-[#22304a] bg-[#0b111c] p-2">
-                        <span className="block text-[10px] text-slate-400">Bloqueadas</span>
+                        <span className="block text-[10px] text-slate-400">{tr("Bloqueadas", "Blocked")}</span>
                         <span className="text-rose-300">
-                          {navgridStats.blockedCount} células ({navgridStats.manualEdits} manuais)
+                          {navgridStats.blockedCount}{" "}{tr("células (", "cells (")}{navgridStats.manualEdits}{" "}{tr("manuais)", "manual)")}
                         </span>
                       </div>
                     </div>
                     <p className="text-[11px] text-slate-400">
-                      Obstáculos base (Hubs, Towers e zonas <span className="font-mono">forbidden</span>) já vêm marcados automaticamente.
+                      {tr("Obstáculos base (Hubs, Towers e zonas", "Base obstacles (Hubs, Towers and")}{" "}<span className="font-mono">forbidden</span>{tr(") já vêm marcados automaticamente.", " zones) are marked automatically.")}
                     </p>
                     <Button
                       size="sm"
@@ -3288,7 +3288,7 @@ export function AutonomousTab({
                       }}
                     >
                       <Grid3X3 className="h-3.5 w-3.5 text-sky-400" />
-                      Ver navgrid.json gerado
+                      {tr("Ver navgrid.json gerado", "View generated navgrid.json")}
                     </Button>
                   </div>
                 </TreeSection>
@@ -3299,12 +3299,12 @@ export function AutonomousTab({
                   <CardContent className="py-8 text-center space-y-3">
                     <Route className="h-7 w-7 text-sky-400 mx-auto" />
                     <p className="text-xs text-slate-300">
-                      Nenhum arquivo <span className="font-mono">.path</span> criado ainda.
+                      {tr("Nenhum arquivo", "No")}{" "}<span className="font-mono">.path</span>{" "}{tr("criado ainda.", "file created yet.")}
                     </p>
                     <div className="flex flex-wrap justify-center gap-2">
                       <Button size="sm" onClick={createNewPath}>
                         <Plus className="h-3.5 w-3.5" />
-                        Criar Trajeto
+                        {tr("Criar Trajeto", "Create Path")}
                       </Button>
                       <Button
                         size="sm"
@@ -3312,7 +3312,7 @@ export function AutonomousTab({
                         onClick={() => applyTemplate(REBUILT_AUTO_TEMPLATES[2], "paths")}
                       >
                         <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-                        2 Peças Trench 2026
+                        {tr("2 Peças Trench 2026", "2 Piece Trench 2026")}
                       </Button>
                     </div>
                   </CardContent>
@@ -3332,10 +3332,10 @@ export function AutonomousTab({
                           variant="outline"
                           className="h-6 px-2 text-[10px]"
                           onClick={() => updateActivePath((p) => reversePathDoc(p))}
-                          title="Inverter direção do trajeto"
+                          title={tr("Inverter direção do trajeto", "Reverse path direction")}
                         >
                           <RotateCcw className="h-2.5 w-2.5" />
-                          Inverter
+                          {tr("Inverter", "Reverse")}
                         </Button>
                         <Button
                           size="sm"
@@ -3359,7 +3359,7 @@ export function AutonomousTab({
                           }}
                         >
                           <Plus className="h-2.5 w-2.5" />
-                          Ponto
+                          {tr("Ponto", "Point")}
                         </Button>
                       </div>
                     }
@@ -3498,8 +3498,8 @@ export function AutonomousTab({
                                 <Link2 className="h-3 w-3 text-teal-300 shrink-0" />
                                 <Input
                                   list="pp-linked-names"
-                                  placeholder="Ponto ligado (nome)"
-                                  title="Waypoints com o mesmo nome em outros trajetos se movem juntos (linkedName do PathPlanner)"
+                                  placeholder={tr("Ponto ligado (nome)", "Linked point (name)")}
+                                  title={tr("Waypoints com o mesmo nome em outros trajetos se movem juntos (linkedName do PathPlanner)", "Waypoints with the same name in other paths move together (PathPlanner linkedName)")}
                                   className="h-6 px-1.5 text-[11px] font-mono"
                                   value={wp.linkedName ?? ""}
                                   onChange={(e) => {
@@ -3563,13 +3563,13 @@ export function AutonomousTab({
                         }}
                       >
                         <Plus className="h-2.5 w-2.5" />
-                        Alvo Rot.
+                        {tr("Alvo Rot.", "Rot. Target")}
                       </Button>
                     }
                   >
                     {activePath.rotationTargets.length === 0 ? (
                       <p className="text-[11px] text-slate-400">
-                        Nenhum alvo de rotação intermediário (apenas ângulo inicial e final).
+                        {tr("Nenhum alvo de rotação intermediário (apenas ângulo inicial e final).", "No intermediate rotation targets (start and end angle only).")}
                       </p>
                     ) : (
                       <div className="space-y-2">
@@ -3585,7 +3585,7 @@ export function AutonomousTab({
                           >
                             <div className="flex items-center justify-between gap-2 text-[11px]">
                               <span className="font-semibold text-purple-200">
-                                Rotação #{idx + 1} · {rt.rotationDegrees}°
+                                {tr("Rotação #", "Rotation #")}{idx + 1} · {rt.rotationDegrees}°
                               </span>
                               <Button
                                 size="icon"
@@ -3648,7 +3648,7 @@ export function AutonomousTab({
 
                   {/* Constraint Zones Tree (per-range speed/accel limits, PathPlanner constraintZones) */}
                   <TreeSection
-                    title="Zonas de Limite (Constraint Zones)"
+                    title={tr("Zonas de Limite (Constraint Zones)", "Constraint Zones")}
                     count={(activePath.constraintZones ?? []).length}
                     open={openConstraintTree}
                     onToggle={() => setOpenConstraintTree((v) => !v)}
@@ -3682,14 +3682,13 @@ export function AutonomousTab({
                         }}
                       >
                         <Plus className="h-2.5 w-2.5" />
-                        Limite
+                        {tr("Limite", "Limit")}
                       </Button>
                     }
                   >
                     {(activePath.constraintZones ?? []).length === 0 ? (
                       <p className="text-[11px] text-slate-400">
-                        Nenhum trecho com limite próprio. Use para ir mais devagar perto de obstáculos ou ao
-                        coletar.
+                        {tr("Nenhum trecho com limite próprio. Use para ir mais devagar perto de obstáculos ou ao coletar.", "No section has its own limit. Use it to slow down near obstacles or while intaking.")}
                       </p>
                     ) : (
                       <div className="space-y-2">
@@ -3736,7 +3735,7 @@ export function AutonomousTab({
                                 </Button>
                               </div>
                               <div className="grid grid-cols-12 gap-1.5 items-center text-[10px] font-mono text-slate-400">
-                                <span className="col-span-3">De {cz.minWaypointRelativePos.toFixed(2)}</span>
+                                <span className="col-span-3">{tr("De", "From")}{" "}{cz.minWaypointRelativePos.toFixed(2)}</span>
                                 <input
                                   type="range"
                                   min={0}
@@ -3752,7 +3751,7 @@ export function AutonomousTab({
                                   }}
                                   className="col-span-9 accent-orange-400"
                                 />
-                                <span className="col-span-3">Até {cz.maxWaypointRelativePos.toFixed(2)}</span>
+                                <span className="col-span-3">{tr("Até", "To")}{" "}{cz.maxWaypointRelativePos.toFixed(2)}</span>
                                 <input
                                   type="range"
                                   min={0}
@@ -3813,7 +3812,7 @@ export function AutonomousTab({
 
                   {/* Point-Towards Zones Tree (Aim continuously while driving) */}
                   <TreeSection
-                    title="Mirar no Ponto (Point Towards)"
+                    title={tr("Mirar no Ponto (Point Towards)", "Point Towards")}
                     count={(activePath.pointTowardsZones ?? []).length}
                     open={openPointTowardsTree}
                     onToggle={() => setOpenPointTowardsTree((v) => !v)}
@@ -3854,7 +3853,7 @@ export function AutonomousTab({
                             const id = `ptz-${Date.now().toString(36)}`;
                             const newZone: PathPointTowardsZone = {
                               id,
-                              name: `Alvo ${(activePath.pointTowardsZones ?? []).length + 1}`,
+                              name: tr(`Alvo ${(activePath.pointTowardsZones ?? []).length + 1}`, `Target ${(activePath.pointTowardsZones ?? []).length + 1}`),
                               fieldPosition: {
                                 x: round2(landmarks.centerX),
                                 y: round2(fieldW * 0.5),
@@ -3872,14 +3871,14 @@ export function AutonomousTab({
                           }}
                         >
                           <Plus className="h-2.5 w-2.5" />
-                          Ponto
+                          {tr("Ponto", "Point")}
                         </Button>
                       </div>
                     }
                   >
                     {(activePath.pointTowardsZones ?? []).length === 0 ? (
                       <p className="text-[11px] text-slate-400">
-                        Mantenha a frente (ou costas) do robô apontada para um ponto fixo do campo enquanto dirige (ex.: Hub).
+                        {tr("Mantenha a frente (ou costas) do robô apontada para um ponto fixo do campo enquanto dirige (ex.: Hub).", "Keep the robot front (or back) pointed at a fixed field point while driving (e.g. Hub).")}
                       </p>
                     ) : (
                       <div className="space-y-2">
@@ -3913,7 +3912,7 @@ export function AutonomousTab({
                                   size="sm"
                                   variant="outline"
                                   className="h-6 px-1.5 text-[10px]"
-                                  title="Apontar para Blue Hub"
+                                  title={tr("Apontar para Blue Hub", "Point at Blue Hub")}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     updateZone({
@@ -3931,7 +3930,7 @@ export function AutonomousTab({
                                   size="sm"
                                   variant="outline"
                                   className="h-6 px-1.5 text-[10px]"
-                                  title="Alternar Frente (0°) / Costas (180°)"
+                                  title={tr("Alternar Frente (0°) / Costas (180°)", "Toggle Front (0°) / Back (180°)")}
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     const nextOff = (pz.rotationOffsetDegrees ?? 0) === 180 ? 0 : 180;
@@ -4023,7 +4022,7 @@ export function AutonomousTab({
                                   }}
                                   className="col-span-3 accent-cyan-400"
                                 />
-                                <span className="col-span-3 text-right">Fim {pz.maxWaypointRelativePos.toFixed(2)}</span>
+                                <span className="col-span-3 text-right">{tr("Fim", "End")}{" "}{pz.maxWaypointRelativePos.toFixed(2)}</span>
                                 <input
                                   type="range"
                                   min={0}
@@ -4095,13 +4094,13 @@ export function AutonomousTab({
                         }}
                       >
                         <Plus className="h-2.5 w-2.5" />
-                        Evento
+                        {tr("Evento", "Event")}
                       </Button>
                     }
                   >
                     {activePath.eventMarkers.length === 0 ? (
                       <p className="text-[11px] text-slate-400">
-                        Dispare <span className="font-mono">RobotRequest</span> da SuperStructure em pontos ou trechos da curva.
+                        {tr("Dispare", "Fire a")}{" "}<span className="font-mono">RobotRequest</span>{" "}{tr("da SuperStructure em pontos ou trechos da curva.", "from the SuperStructure at points or sections of the curve.")}
                       </p>
                     ) : (
                       <div className="space-y-2">
@@ -4234,7 +4233,7 @@ export function AutonomousTab({
                                         );
                                       }}
                                     />
-                                    Trecho
+                                    {tr("Trecho", "Section")}
                                   </label>
                                   <Button
                                     size="icon"
@@ -4282,7 +4281,7 @@ export function AutonomousTab({
                                 />
                                 {hasZoneEnd && (
                                   <div className="flex items-center gap-2 text-[10px] font-mono text-slate-400">
-                                    <span className="shrink-0">Fim {em.endWaypointRelativePos!.toFixed(2)}</span>
+                                    <span className="shrink-0">{tr("Fim", "End")}{" "}{em.endWaypointRelativePos!.toFixed(2)}</span>
                                     <input
                                       type="range"
                                       min={em.waypointRelativePos}
@@ -4307,7 +4306,7 @@ export function AutonomousTab({
                               <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
                                 <div className="flex items-center gap-1.5">
                                   <span className="text-[10px] font-mono text-emerald-300 shrink-0">
-                                    Pedir ação
+                                    {tr("Pedir ação", "Request action")}
                                   </span>
                                   <select
                                     value={effectiveReq}
@@ -4363,8 +4362,8 @@ export function AutonomousTab({
                                       }`}
                                       title={
                                         hasZoneEnd
-                                          ? "Em marcadores de trecho o PathPlanner cancela o comando ao sair da faixa"
-                                          : "Esperar subsistemas chegarem ao alvo antes de seguir"
+                                          ? tr("Em marcadores de trecho o PathPlanner cancela o comando ao sair da faixa", "On section markers, PathPlanner cancels the command when leaving the range")
+                                          : tr("Esperar subsistemas chegarem ao alvo antes de seguir", "Wait for subsystems to reach their goal before continuing")
                                       }
                                     >
                                       <input
@@ -4383,7 +4382,7 @@ export function AutonomousTab({
                                           )
                                         }
                                       />
-                                      {hasZoneEnd ? "Retorna ao sair do trecho" : "Esperar atGoal"}
+                                      {hasZoneEnd ? tr("Retorna ao sair do trecho", "Reverts when leaving the section") : "Esperar atGoal"}
                                     </label>
                                     {!hasZoneEnd && (
                                       <div className="flex items-center gap-1 font-mono">
@@ -4411,7 +4410,7 @@ export function AutonomousTab({
 
                                 <details open={!effectiveReq} className="pt-0.5">
                                   <summary className="text-[10px] font-mono text-slate-400 cursor-pointer hover:text-slate-200">
-                                    Avançado · Comando: {em.commandName || "(vazio)"}
+                                    {tr("Avançado · Comando:", "Advanced · Command:")}{" "}{em.commandName || "(vazio)"}
                                   </summary>
                                   <div className="flex items-center gap-1.5 mt-1.5">
                                     <Input
@@ -4475,14 +4474,14 @@ export function AutonomousTab({
 
                   {/* End States & Constraints Tree */}
                   <TreeSection
-                    title="Estados, Limites & Arquivo"
+                    title={tr("Estados, Limites & Arquivo", "States, Limits & File")}
                     open={openLimitsTree}
                     onToggle={() => setOpenLimitsTree((v) => !v)}
                   >
                     <div className="space-y-2.5 text-xs">
                       <div>
                         <label className="block text-[10px] font-mono text-slate-400 mb-1">
-                          Nome do arquivo (.path)
+                          {tr("Nome do arquivo (.path)", "File name (.path)")}
                         </label>
                         <Input
                           className="h-7 text-xs font-mono"
@@ -4597,7 +4596,7 @@ export function AutonomousTab({
                               }))
                             }
                           />
-                          Usar limites padrão do Drivetrain
+                          {tr("Usar limites padrão do Drivetrain", "Use Drivetrain default limits")}
                         </label>
                         <label className="flex items-center gap-1.5 text-[11px] text-slate-200 cursor-pointer">
                           <input
@@ -4607,7 +4606,7 @@ export function AutonomousTab({
                               updateActivePath((p) => ({ ...p, reversed: e.target.checked }))
                             }
                           />
-                          Ré
+                          {tr("Ré", "Reversed")}
                         </label>
                       </div>
 
@@ -4676,7 +4675,7 @@ export function AutonomousTab({
                           onClick={duplicateActivePath}
                         >
                           <Copy className="h-3 w-3" />
-                          Duplicar
+                          {tr("Duplicar", "Duplicate")}
                         </Button>
                         <Button
                           size="sm"
@@ -4685,7 +4684,7 @@ export function AutonomousTab({
                           onClick={deleteActivePath}
                         >
                           <Trash2 className="h-3 w-3" />
-                          Excluir
+                          {tr("Excluir", "Delete")}
                         </Button>
                       </div>
                     </div>
@@ -4696,7 +4695,7 @@ export function AutonomousTab({
               /* ---------- ROUTINES TREE INSPECTOR ---------- */
               <>
                 <TreeSection
-                  title="Modelos REBUILT 2026"
+                  title={tr("Modelos REBUILT 2026", "REBUILT 2026 Templates")}
                   open
                   onToggle={() => {}}
                 >
@@ -4725,7 +4724,7 @@ export function AutonomousTab({
                 {activeRoutine && (
                   <>
                     <TreeSection
-                      title="Sequência (.auto Sequential)"
+                      title={tr("Sequência (.auto Sequential)", "Sequence (.auto Sequential)")}
                       count={activeSteps.length}
                       open
                       onToggle={() => {}}
@@ -4756,7 +4755,7 @@ export function AutonomousTab({
                               ]);
                             }}
                           >
-                            + Trajeto
+                            {tr("+ Trajeto", "+ Path")}
                           </Button>
                           <Button
                             size="sm"
@@ -4791,14 +4790,14 @@ export function AutonomousTab({
                               ])
                             }
                           >
-                            + Espera
+                            {tr("+ Espera", "+ Wait")}
                           </Button>
                         </div>
                       }
                     >
                       {activeSteps.length === 0 ? (
                         <p className="text-[11px] text-slate-400">
-                          Adicione trajetos <span className="font-mono">.path</span>, NamedCommands ou esperas em ordem.
+                          {tr("Adicione trajetos", "Add paths")}{" "}<span className="font-mono">.path</span>{tr(", NamedCommands ou esperas em ordem.", ", NamedCommands or waits in order.")}
                         </p>
                       ) : (
                         <div className="space-y-2 max-h-72 overflow-y-auto pr-0.5">
@@ -4812,15 +4811,15 @@ export function AutonomousTab({
                                   #{idx + 1} ·{" "}
                                   {step.kind === "path" ? (
                                     <span className="text-sky-300 flex items-center gap-1">
-                                      <Route className="h-3 w-3" /> Trajeto
+                                      <Route className="h-3 w-3" />{" "}{tr("Trajeto", "Path")}
                                     </span>
                                   ) : step.kind === "named" ? (
                                     <span className="text-amber-300 flex items-center gap-1">
-                                      <Zap className="h-3 w-3" /> Comando
+                                      <Zap className="h-3 w-3" />{" "}{tr("Comando", "Command")}
                                     </span>
                                   ) : (
                                     <span className="text-slate-300 flex items-center gap-1">
-                                      <Timer className="h-3 w-3" /> Espera
+                                      <Timer className="h-3 w-3" />{" "}{tr("Espera", "Wait")}
                                     </span>
                                   )}
                                 </span>
@@ -4960,7 +4959,7 @@ export function AutonomousTab({
                                 </div>
                               ) : (
                                 <div className="flex items-center gap-2">
-                                  <span className="text-[11px] text-slate-400">Duração (s):</span>
+                                  <span className="text-[11px] text-slate-400">{tr("Duração (s):", "Duration (s):")}</span>
                                   <Input
                                     type="number"
                                     step="0.1"
@@ -4990,7 +4989,7 @@ export function AutonomousTab({
 
                     {isHolonomicDt && activeRoutine.source === "pathplanner" && (
                       <TreeSection
-                        title="Mirar em um ponto (Auto inteiro)"
+                        title={tr("Mirar em um ponto (Auto inteiro)", "Aim at a point (whole Auto)")}
                         open={Boolean(activeRoutine.aimTarget?.enabled)}
                         onToggle={() =>
                           patchAuto((prev) => ({
@@ -5057,7 +5056,7 @@ export function AutonomousTab({
                                     checked={Boolean(aim?.enabled)}
                                     onChange={(e) => updateAim({ enabled: e.target.checked })}
                                   />
-                                  <span>Manter mira durante o autônomo</span>
+                                  <span>{tr("Manter mira durante o autônomo", "Keep aiming during auto")}</span>
                                 </label>
                                 <div className="flex items-center gap-1">
                                   <Button
@@ -5082,7 +5081,7 @@ export function AutonomousTab({
                                     className="h-6 px-2 text-[10px]"
                                     onClick={() => setPickRoutineAimMode((v) => !v)}
                                   >
-                                    {pickRoutineAimMode ? "Clique no campo..." : "Clicar no campo"}
+                                    {pickRoutineAimMode ? tr("Clique no campo...", "Click the field...") : tr("Clicar no campo", "Click the field")}
                                   </Button>
                                 </div>
                               </div>
@@ -5138,7 +5137,7 @@ export function AutonomousTab({
                                   {pathSteps.length > 0 && (
                                     <div className="space-y-1 rounded-lg border border-[#22304a] bg-[#0b111c] p-2">
                                       <span className="block font-mono text-[10px] text-slate-400">
-                                        Passos com mira ativa:
+                                        {tr("Passos com mira ativa:", "Steps with aim active:")}
                                       </span>
                                       <div className="flex flex-wrap gap-2 pt-0.5">
                                         {pathSteps.map((ps) => {
@@ -5182,12 +5181,12 @@ export function AutonomousTab({
                     )}
 
                     <TreeSection
-                      title="AutoEngine & Arquivo"
+                      title={tr("AutoEngine & Arquivo", "AutoEngine & File")}
                       open
                       onToggle={() => {}}
                     >
                       <div className="space-y-2.5">
-                        <Field path={`autonomous.routines.${activeRoutine.id}.name`} label="Nome no Dashboard">
+                        <Field path={`autonomous.routines.${activeRoutine.id}.name`} label={tr("Nome no Dashboard", "Dashboard name")}>
                           <Input
                             className="h-7 text-xs"
                             value={activeRoutine.name}
@@ -5204,7 +5203,7 @@ export function AutonomousTab({
                         <div className="grid grid-cols-2 gap-2">
                           <Field
                             path={`autonomous.routines.${activeRoutine.id}.fileName`}
-                            label="Arquivo (sem ext.)"
+                            label={tr("Arquivo (sem ext.)", "File (no ext.)")}
                           >
                             <Input
                               className="h-7 text-xs font-mono"
@@ -5221,7 +5220,7 @@ export function AutonomousTab({
                               }
                             />
                           </Field>
-                          <Field path={`autonomous.routines.${activeRoutine.id}.source`} label="Formato">
+                          <Field path={`autonomous.routines.${activeRoutine.id}.source`} label={tr("Formato", "Format")}>
                             <Select
                               className="h-7 text-xs"
                               value={activeRoutine.source}
@@ -5253,8 +5252,8 @@ export function AutonomousTab({
                           >
                             <Flag className="h-3 w-3" />
                             {auto.defaultAutoId === activeRoutine.id
-                              ? "Rotina Padrão"
-                              : "Definir Padrão"}
+                              ? tr("Rotina Padrão", "Default Routine")
+                              : tr("Definir Padrão", "Set Default")}
                           </Button>
                           <Button
                             size="sm"
@@ -5272,7 +5271,7 @@ export function AutonomousTab({
                             }
                           >
                             <Trash2 className="h-3 w-3" />
-                            Excluir
+                            {tr("Excluir", "Delete")}
                           </Button>
                         </div>
                       </div>
@@ -5305,11 +5304,11 @@ export function AutonomousTab({
               />
               <Button size="sm" variant="outline" onClick={() => importInputRef.current?.click()}>
                 <Upload className="h-3.5 w-3.5" />
-                Importar .path / .auto / .traj
+                {tr("Importar .path / .auto / .traj", "Import .path / .auto / .traj")}
               </Button>
               <Button size="sm" variant="outline" onClick={generateCommandsFromSuperStructure}>
                 <Wand2 className="h-3.5 w-3.5 text-sky-400" />
-                Gerar NamedCommands da SuperStructure
+                {tr("Gerar NamedCommands da SuperStructure", "Generate NamedCommands from SuperStructure")}
               </Button>
             </div>
             {scanStatus && (
@@ -5333,20 +5332,20 @@ export function AutonomousTab({
                     NamedCommands → SuperStructure ({auto.namedCommands.length})
                     {tabIssues.commands > 0 && (
                       <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] text-rose-300">
-                        {tabIssues.commands} alerta(s)
+                        {tabIssues.commands}{" "}{tr("alerta(s)", "warning(s)")}
                       </span>
                     )}
                   </CardTitle>
                   <Button size="sm" onClick={() => addNamedCommand()}>
                     <Plus className="h-3.5 w-3.5" />
-                    Novo Comando
+                    {tr("Novo Comando", "New Command")}
                   </Button>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {unmappedDiscovered.length > 0 && (
                     <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="text-amber-200">
-                        Não mapeados ({unmappedDiscovered.length}):{" "}
+                        {tr("Não mapeados (", "Unmapped (")}{unmappedDiscovered.length}):{" "}
                         <span className="font-mono">{unmappedDiscovered.join(", ")}</span>
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -5358,7 +5357,7 @@ export function AutonomousTab({
                             className="h-7 px-2 text-[11px]"
                             onClick={() => addNamedCommand(name)}
                           >
-                            + Ligar {name}
+                            {tr("+ Ligar", "+ Link")}{" "}{name}
                           </Button>
                         ))}
                       </div>
@@ -5367,7 +5366,7 @@ export function AutonomousTab({
 
                   {auto.namedCommands.length === 0 ? (
                     <p className="text-xs text-slate-400">
-                      Nenhum NamedCommand configurado ainda.
+                      {tr("Nenhum NamedCommand configurado ainda.", "No NamedCommands configured yet.")}
                     </p>
                   ) : (
                     auto.namedCommands.map((cmd) => (
@@ -5408,7 +5407,7 @@ export function AutonomousTab({
                                 }
                               >
                                 {!superRequests.includes(cmd.request) && (
-                                  <option value={cmd.request}>{cmd.request} (faltando)</option>
+                                  <option value={cmd.request}>{cmd.request}{" "}{tr("(faltando)", "(missing)")}</option>
                                 )}
                                 {superRequests.map((req) => (
                                   <option key={req} value={req}>
@@ -5472,7 +5471,7 @@ export function AutonomousTab({
                                 }))
                               }
                             />
-                            Esperar SuperStructure atingir alvo (atGoal) antes de seguir para o próximo passo
+                            {tr("Esperar SuperStructure atingir alvo (atGoal) antes de seguir para o próximo passo", "Wait for the SuperStructure to reach its goal (atGoal) before the next step")}
                           </label>
                         </Field>
                       </div>
@@ -5485,12 +5484,12 @@ export function AutonomousTab({
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-sm">
                     <Sliders className="h-4 w-4 text-sky-400" />
-                    AutoEngine, PIDs & Exportação
+                    {tr("AutoEngine, PIDs & Exportação", "AutoEngine, PIDs & Export")}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <Field path="autonomous.chooserName" label="Chave AutoEngine">
+                    <Field path="autonomous.chooserName" label={tr("Chave AutoEngine", "AutoEngine key")}>
                       <Input
                         value={auto.chooserName}
                         onChange={(e) =>
@@ -5498,7 +5497,7 @@ export function AutonomousTab({
                         }
                       />
                     </Field>
-                    <Field path="autonomous.chooserSlots" label="Slots sequenciais (1–5)">
+                    <Field path="autonomous.chooserSlots" label={tr("Slots sequenciais (1–5)", "Sequential slots (1–5)")}>
                       <Input
                         type="number"
                         min={1}
@@ -5512,7 +5511,7 @@ export function AutonomousTab({
                         }
                       />
                     </Field>
-                    <Field path="autonomous.defaultAutoId" label="Rotina Padrão">
+                    <Field path="autonomous.defaultAutoId" label={tr("Rotina Padrão", "Default Routine")}>
                       <Select
                         value={auto.defaultAutoId ?? ""}
                         onChange={(e) =>
@@ -5522,7 +5521,7 @@ export function AutonomousTab({
                           }))
                         }
                       >
-                        <option value="">(None / Parado)</option>
+                        <option value="">{tr("(None / Parado)", "(None / Idle)")}</option>
                         {auto.routines.map((r) => (
                           <option key={r.id} value={r.id}>
                             {r.name}
@@ -5663,7 +5662,7 @@ export function AutonomousTab({
                             patchAuto((prev) => ({ ...prev, generateSettingsJson: e.target.checked }))
                           }
                         />
-                        <span>Gerar settings.json calibrado</span>
+                        <span>{tr("Gerar settings.json calibrado", "Generate calibrated settings.json")}</span>
                       </label>
                     </Field>
                     <Field path="autonomous.useLocalADStarAK">
@@ -5676,7 +5675,7 @@ export function AutonomousTab({
                             patchAuto((prev) => ({ ...prev, useLocalADStarAK: e.target.checked }))
                           }
                         />
-                        <span>Usar LocalADStarAK</span>
+                        <span>{tr("Usar LocalADStarAK", "Use LocalADStarAK")}</span>
                       </label>
                     </Field>
                     <Field path="autonomous.keepAutomationsInAuto">
@@ -5692,7 +5691,7 @@ export function AutonomousTab({
                             }))
                           }
                         />
-                        <span>Manter sensores/zonas no Auto</span>
+                        <span>{tr("Manter sensores/zonas no Auto", "Keep sensors/zones in Auto")}</span>
                       </label>
                     </Field>
                   </div>
@@ -5705,13 +5704,13 @@ export function AutonomousTab({
               <CardHeader className="border-b border-[#22304a] py-3">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <Code2 className="h-4 w-4 text-sky-400" />
-                  Arquivos Gerados ({autoGeneratedFiles.length})
+                  {tr("Arquivos Gerados (", "Generated Files (")}{autoGeneratedFiles.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
                 {autoGeneratedFiles.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-400">
-                    Ative o Drivetrain e Autônomos para gerar AutonomousSetup.java, settings.json, .path e .auto.
+                    {tr("Ative o Drivetrain e Autônomos para gerar AutonomousSetup.java, settings.json, .path e .auto.", "Enable the Drivetrain and Autos to generate AutonomousSetup.java, settings.json, .path and .auto.")}
                   </div>
                 ) : (
                   <>

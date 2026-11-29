@@ -100,7 +100,7 @@ export const MOTOR_VENDOR_META: Record<MotorVendor, MotorVendorMeta> = {
   },
   talonsrx: {
     id: "talonsrx",
-    label: "Talon SRX c/ Encoder (PID · CAN)",
+    label: "Talon SRX + Encoder (PID · CAN)",
     shortLabel: "TalonSRX",
     transport: "can",
     closedLoop: true,
@@ -147,7 +147,7 @@ export const MOTOR_VENDOR_META: Record<MotorVendor, MotorVendorMeta> = {
   },
   talonsrx_basic: {
     id: "talonsrx_basic",
-    label: "Talon SRX sem Encoder (Brushed · CAN)",
+    label: "Talon SRX (no encoder · Brushed · CAN)",
     shortLabel: "TalonSRX Basic",
     transport: "can",
     closedLoop: false,
@@ -252,7 +252,7 @@ export const MOTOR_VENDOR_META: Record<MotorVendor, MotorVendorMeta> = {
   },
   pwm_talon: {
     id: "pwm_talon",
-    label: "Talon Clássico (PWM)",
+    label: "Talon Classic (PWM)",
     shortLabel: "PWM Talon",
     transport: "pwm",
     closedLoop: false,

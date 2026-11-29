@@ -45,6 +45,7 @@ import {
 import { generateProjectFiles } from "@/lib/generator";
 import { collectSkeletonAssets } from "@/lib/local-folder";
 import type { CiprixProject } from "@/lib/schema/ciprix-project";
+import { useProject } from "@/context/project-context";
 
 interface BridgeDeployPanelProps {
   project: CiprixProject;
@@ -77,6 +78,7 @@ export function BridgeDeployPanel({
   onSyncLocalBeforeRun,
   onChangeTeamNumber,
 }: BridgeDeployPanelProps) {
+  const { tr } = useProject();
   const [bridgeUrl, setBridgeUrl] = useState(DEFAULT_BRIDGE_URL);
   const [pairCode, setPairCode] = useState("");
   const [token, setToken] = useState<string | null>(null);
@@ -109,12 +111,12 @@ export function BridgeDeployPanel({
         const res = await probeRoboRio(team, tok, url, fetch, hostOverride);
         setRioStatus(res);
       } catch (err) {
-        setErrorMsg(err instanceof Error ? err.message : "Falha ao verificar roboRIO");
+        setErrorMsg(err instanceof Error ? err.message : tr("Falha ao verificar roboRIO", "Failed to check roboRIO"));
       } finally {
         setProbing(false);
       }
     },
-    [],
+    [tr],
   );
 
   useEffect(() => {
@@ -176,7 +178,7 @@ export function BridgeDeployPanel({
       writeBridgeStorage(BRIDGE_URL_KEY, targetUrl);
       notifyBridgeUpdated();
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Falha ao conectar no Bridge");
+      setErrorMsg(err instanceof Error ? err.message : tr("Falha ao conectar no Bridge", "Failed to connect to the Bridge"));
     } finally {
       setConnecting(false);
     }
@@ -205,7 +207,7 @@ export function BridgeDeployPanel({
       writeBridgeStorage(BRIDGE_URL_KEY, null);
       notifyBridgeUpdated();
     } catch {
-      setErrorMsg("Bridge local embutido indisponível neste servidor.");
+      setErrorMsg(tr("Bridge local embutido indisponível neste servidor.", "Built-in local Bridge is unavailable on this server."));
     }
   };
 
@@ -218,7 +220,7 @@ export function BridgeDeployPanel({
   const handleSaveTeam = () => {
     const parsed = Number.parseInt(teamDraft, 10);
     if (!Number.isFinite(parsed) || parsed < 1 || parsed > 99999) {
-      setErrorMsg("Informe um número de equipe válido (1 a 99999).");
+      setErrorMsg(tr("Informe um número de equipe válido (1 a 99999).", "Enter a valid team number (1 to 99999)."));
       return;
     }
     setErrorMsg(null);
@@ -234,7 +236,7 @@ export function BridgeDeployPanel({
   const handleRunTask = async (task: GradleTask) => {
     if (!token || runningTask) return;
     if (task === "deploy" && project.project.teamNumber <= 0) {
-      setErrorMsg("Defina o Número da Equipe (> 0) antes de enviar código via Ethernet/USB.");
+      setErrorMsg(tr("Defina o Número da Equipe (> 0) antes de enviar código via Ethernet/USB.", "Set the Team Number (> 0) before deploying code over Ethernet/USB."));
       return;
     }
 
@@ -257,10 +259,12 @@ export function BridgeDeployPanel({
           task === "deploy"
             ? [
                 rioStatus?.reachable
-                  ? `> Bridge detectou roboRIO em ${rioStatus.address}${
+                  ? tr(`> Bridge detectou roboRIO em ${rioStatus.address}${
                       rioStatus.resolvedIp ? ` (${rioStatus.resolvedIp})` : ""
-                    }${rioStatus.port ? ` :${rioStatus.port}` : ""}`
-                  : "> Bridge: roboRIO não respondeu ao teste rápido; iniciando gradlew deploy...",
+                    }${rioStatus.port ? ` :${rioStatus.port}` : ""}`, `> Bridge found roboRIO at ${rioStatus.address}${
+                      rioStatus.resolvedIp ? ` (${rioStatus.resolvedIp})` : ""
+                    }${rioStatus.port ? ` :${rioStatus.port}` : ""}`)
+                  : tr("> Bridge: roboRIO não respondeu ao teste rápido; iniciando gradlew deploy...", "> Bridge: roboRIO did not answer the quick check; starting gradlew deploy..."),
                 `Sincronizando arquivos (${project.project.name})...`,
               ]
             : [`Sincronizando arquivos (${project.project.name})...`];
@@ -282,7 +286,7 @@ export function BridgeDeployPanel({
           token,
           bridgeUrl,
         );
-        setLogs((prev) => [...prev, `Sincronizado (${syncRes.written} arquivos) em ${syncRes.folder}`]);
+        setLogs((prev) => [...prev, tr(`Sincronizado (${syncRes.written} arquivos) em ${syncRes.folder}`, `Synced (${syncRes.written} files) to ${syncRes.folder}`)]);
       }
 
       const jobId = await startGradleJob(task, project.project.name, token, bridgeUrl);
@@ -299,7 +303,7 @@ export function BridgeDeployPanel({
         bridgeUrl,
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro ao executar Gradle no Bridge";
+      const msg = err instanceof Error ? err.message : tr("Erro ao executar Gradle no Bridge", "Error running Gradle on the Bridge");
       setErrorMsg(msg);
       setLogs((prev) => [...prev, `ERROR: ${msg}`]);
       setLastExitCode(1);
@@ -332,7 +336,7 @@ export function BridgeDeployPanel({
         <div className="flex items-center gap-2 flex-wrap">
           <Terminal className="h-4 w-4 text-cyan-300" />
           <h3 className="font-headline text-sm font-semibold text-white">
-            Conexão com Robô (Ethernet / USB → Gradle &amp; roboRIO)
+            {tr("Conexão com Robô (Ethernet / USB → Gradle & roboRIO)", "Robot Connection (Ethernet / USB → Gradle & roboRIO)")}
           </h3>
           <Badge variant={token ? "success" : "outline"}>
             {usingBuiltin ? "Bridge Local Auto" : token ? "Pareado" : "Desconectado"}
@@ -347,7 +351,7 @@ export function BridgeDeployPanel({
         <div className="flex flex-wrap items-center gap-2">
           {usingBuiltin ? (
             <Button size="sm" variant="outline" onClick={() => void handleSwitchMode(true)}>
-              Usar Bridge Externo
+              {tr("Usar Bridge Externo", "Use External Bridge")}
             </Button>
           ) : (
             <>
@@ -361,7 +365,7 @@ export function BridgeDeployPanel({
                 value={pairCode}
                 onChange={(e) => setPairCode(e.target.value.toUpperCase())}
                 className="h-8 w-28 font-mono text-xs uppercase"
-                placeholder="Código (6)"
+                placeholder={tr("Código (6)", "Code (6)")}
                 maxLength={6}
               />
               <Button
@@ -371,11 +375,11 @@ export function BridgeDeployPanel({
                 onClick={() => void handleConnectExternal()}
               >
                 <Link2 className="h-3.5 w-3.5" />
-                {connecting ? "Conectando..." : "Conectar"}
+                {connecting ? "Conectando..." : tr("Conectar", "Connect")}
               </Button>
               {builtinAvailable && (
                 <Button size="sm" variant="ghost" onClick={() => void handleSwitchMode(false)}>
-                  Usar Local
+                  {tr("Usar Local", "Use Local")}
                 </Button>
               )}
             </>
@@ -385,11 +389,11 @@ export function BridgeDeployPanel({
 
       {!token && !usingBuiltin && (
         <p className="rounded border border-[#22304a] bg-[#0b0f17] px-3 py-2 font-mono text-[11px] text-slate-300">
-          Rode no notebook da Driver Station:{" "}
+          {tr("Rode no notebook da Driver Station:", "Run on the Driver Station laptop:")}{" "}
           <span className="text-[#93c5fd]">
             java -jar bridge/dist/first-studio-bridge.jar
           </span>{" "}
-          (ou use <span className="text-slate-400">bridge/build-bridge.ps1</span> para gerar o JAR) e cole o Pair Code acima.
+          {tr("(ou use", "(or use")}{" "}<span className="text-slate-400">bridge/build-bridge.ps1</span>{" "}{tr("para gerar o JAR) e cole o Pair Code acima.", "to build the JAR) and paste the Pair Code above.")}
         </p>
       )}
 
@@ -398,8 +402,8 @@ export function BridgeDeployPanel({
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
             <span>
-              Equipe <strong>#0</strong>: defina o número da equipe para descobrir{" "}
-              <code>10.TE.AM.2</code> / <code>roborio-TEAM-frc.local</code> via Ethernet e habilitar{" "}
+              {tr("Equipe", "Team")}{" "}<strong>#0</strong>{tr(": defina o número da equipe para descobrir", ": set the team number to discover")}{" "}
+              <code>10.TE.AM.2</code> / <code>roborio-TEAM-frc.local</code>{" "}{tr("via Ethernet e habilitar", "over Ethernet and enable")}{" "}
               <code>gradlew deploy</code>.
             </span>
           </div>
@@ -415,7 +419,7 @@ export function BridgeDeployPanel({
                 placeholder="Ex: 9460"
               />
               <Button size="sm" variant="outline" onClick={handleSaveTeam}>
-                Salvar Equipe
+                {tr("Salvar Equipe", "Save Team")}
               </Button>
             </div>
           )}
@@ -466,7 +470,7 @@ export function BridgeDeployPanel({
                 value={customHost}
                 onChange={(e) => handleSaveCustomHost(e.target.value)}
                 className="h-8 w-44 font-mono text-xs"
-                placeholder="IP manual (ex: 169.254.x.x)"
+                placeholder={tr("IP manual (ex: 169.254.x.x)", "Manual IP (e.g. 169.254.x.x)")}
               />
               <Button
                 size="sm"
@@ -490,17 +494,17 @@ export function BridgeDeployPanel({
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-center gap-1 text-cyan-300">
                 <Cable className="h-3.5 w-3.5" />
-                Alvos Ethernet:
+                {tr("Alvos Ethernet:", "Ethernet targets:")}
               </span>
-              {teamIp && <span>Rádio/Estático: {teamIp}</span>}
-              {team > 0 && <span>Cabo Direto (mDNS): roborio-{team}-frc.local</span>}
+              {teamIp && <span>{tr("Rádio/Estático:", "Radio/Static:")}{" "}{teamIp}</span>}
+              {team > 0 && <span>{tr("Cabo Direto (mDNS): roborio-", "Direct Cable (mDNS): roborio-")}{team}-frc.local</span>}
               <span>USB: 172.22.11.2</span>
               {customHost.trim() && <span className="text-sky-300">Manual: {customHost.trim()}</span>}
             </div>
             {rioStatus && (
               <>
                 <div className="text-slate-400">
-                  Interfaces PC:{" "}
+                  {tr("Interfaces PC:", "PC interfaces:")}{" "}
                   {ethernetAdapters.length > 0
                     ? ethernetAdapters
                         .map(
@@ -508,7 +512,7 @@ export function BridgeDeployPanel({
                             `${a.name}: ${a.address}${a.linkLocal ? " (Cabo Direto 169.254)" : ""}`,
                         )
                         .join(" · ")
-                    : "Nenhuma interface Ethernet/USB ativa encontrada (verifique o cabo RJ45)."}
+                    : tr("Nenhuma interface Ethernet/USB ativa encontrada (verifique o cabo RJ45).", "No active Ethernet/USB interface found (check the RJ45 cable).")}
                 </div>
                 {rioStatus.probeResults && rioStatus.probeResults.length > 0 && (
                   <div className="pt-1 space-y-0.5 border-t border-[#1e2c45]">
@@ -533,7 +537,7 @@ export function BridgeDeployPanel({
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
             <span>
-              {runningTask ? `Executando gradlew ${runningTask}...` : "Saída do Bridge"}
+              {runningTask ? `Executando gradlew ${runningTask}...` : tr("Saída do Bridge", "Bridge Output")}
             </span>
             {lastExitCode !== null && (
               <Badge variant={lastExitCode === 0 ? "success" : "destructive"}>

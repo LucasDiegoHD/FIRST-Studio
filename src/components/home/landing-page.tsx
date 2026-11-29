@@ -49,7 +49,7 @@ export function LandingPage() {
     resetToSkeleton,
     resetToCompetition,
     resetToBlank,
-    t,
+    t, tr,
   } = useProject();
 
   const [demoReq, setDemoReq] = useState<DemoRequest>("INTAKE");
@@ -313,7 +313,7 @@ export function LandingPage() {
                     <p className="font-headline text-[16px] font-semibold text-white">{t("home.tpl_blank")}</p>
                     <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400">
                       <FileCode2 className="h-3.5 w-3.5" />
-                      9 arquivos
+                      {tr("9 arquivos", "9 files")}
                     </span>
                   </div>
                   <p className="mt-1 text-[13px] text-slate-400">
@@ -341,7 +341,7 @@ export function LandingPage() {
                     <p className="font-headline text-[16px] font-semibold text-white">Skeleton · Roller</p>
                     <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#93c5fd]">
                       <FileCode2 className="h-3.5 w-3.5" />
-                      14 arquivos
+                      {tr("14 arquivos", "14 files")}
                     </span>
                   </div>
                   <p className="mt-1 text-[13px] text-slate-400">
@@ -369,7 +369,7 @@ export function LandingPage() {
                     <p className="font-headline text-[16px] font-semibold text-white">Competition</p>
                     <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#93c5fd]">
                       <FileCode2 className="h-3.5 w-3.5" />
-                      24 arquivos
+                      {tr("24 arquivos", "24 files")}
                     </span>
                   </div>
                   <p className="mt-1 text-[13px] text-slate-400">

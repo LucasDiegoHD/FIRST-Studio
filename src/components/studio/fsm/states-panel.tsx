@@ -63,11 +63,11 @@ function createActionForType(
   return { type: "percentOutput", constantName: `${stateName}_OUTPUT`, value: 0.5 };
 }
 
-function getActionMeta(action: SubsystemAction) {
+function getActionMeta(action: SubsystemAction, tr: (pt: string, en: string) => string) {
   switch (action.type) {
     case "velocityRpm":
       return {
-        label: "Velocidade",
+        label: tr("Velocidade", "Velocity"),
         unit: "RPM",
         min: -6000,
         max: 6000,
@@ -77,7 +77,7 @@ function getActionMeta(action: SubsystemAction) {
     case "positionDeg":
     case "smartPositionDeg":
       return {
-        label: "Ângulo",
+        label: tr("Ângulo", "Angle"),
         unit: "deg",
         min: -180,
         max: 360,
@@ -87,7 +87,7 @@ function getActionMeta(action: SubsystemAction) {
     case "positionRot":
     case "smartPositionRot":
       return {
-        label: "Rotações",
+        label: tr("Rotações", "Rotations"),
         unit: "rot",
         min: -20,
         max: 50,
@@ -96,12 +96,12 @@ function getActionMeta(action: SubsystemAction) {
       };
     case "percentOutput":
       return {
-        label: "Potência",
+        label: tr("Potência", "Power"),
         unit: "pct",
         min: -1,
         max: 1,
         step: 0.05,
-        badge: `${action.value >= 0 ? "Frente" : "Reverso"} ${Math.round(action.value * 100)}%`,
+        badge: `${action.value >= 0 ? tr("Frente", "Forward") : tr("Reverso", "Reverse")} ${Math.round(action.value * 100)}%`,
       };
     default:
       return null;
@@ -209,7 +209,7 @@ export function StatesPanel({
   selectedStateName: string | null;
   onSelectState: (name: string) => void;
 }) {
-  const { project, updateSubsystem, issues, focusRequest, locale, t } = useProject();
+  const { project, updateSubsystem, issues, focusRequest, locale, t, tr } = useProject();
   const ledSubsystems = project.subsystems.filter(isLedSubsystem);
   const sensors = subsystem.sensors ?? [];
 
@@ -349,7 +349,7 @@ export function StatesPanel({
               }));
             }}
           >
-            <option value="">(Desativado)</option>
+            <option value="">{tr("(Desativado)", "(Disabled)")}</option>
             {subsystem.fsm.states.map((s) => (
               <option key={s.name} value={s.name}>
                 {s.name}
@@ -395,7 +395,7 @@ export function StatesPanel({
           </Button>
         </div>
         <p className="text-[11px] text-slate-400">
-          Selecione um estado abaixo (ou no diagrama) para configurar motor, LEDs, tempos e transições.
+          {tr("Selecione um estado abaixo (ou no diagrama) para configurar motor, LEDs, tempos e transições.", "Select a state below (or in the diagram) to configure motor, LEDs, timing and transitions.")}
         </p>
       </div>
 
@@ -429,7 +429,7 @@ export function StatesPanel({
                 </span>
                 {isInit && (
                   <span className="shrink-0 rounded bg-[#142c4f] border border-[#3b6bb5]/70 px-1.5 py-0.2 font-mono text-[9px] uppercase text-[#93c5fd]">
-                    Inicial
+                    {tr("Inicial", "Initial")}
                   </span>
                 )}
                 {isSec && (
@@ -478,7 +478,7 @@ export function StatesPanel({
             />
           </Field>
           <Badge variant="outline" className="font-mono text-[10px] shrink-0">
-            {st.actions.length} {st.actions.length === 1 ? "ação" : "ações"}
+            {st.actions.length} {st.actions.length === 1 ? tr("ação", "action") : tr("ações", "actions")}
           </Badge>
           <Button
             size="icon"
@@ -516,7 +516,7 @@ export function StatesPanel({
                       <span className="truncate font-medium text-slate-100">{subsystem.name}</span>
                       <span
                         className="inline-flex shrink-0 items-center gap-1 rounded border border-[#2c3f61] bg-[#131d31] px-1.5 py-0.5 font-mono text-[10px] text-[#93c5fd]"
-                        title="Motor real configurado no Editor do Robô (fixo neste subsistema)"
+                        title={tr("Motor real configurado no Editor do Robô (fixo neste subsistema)", "Real motor configured in the Robot Editor (fixed for this subsystem)")}
                       >
                         <Lock className="h-2.5 w-2.5" />
                         {motorHw.shortTag}
@@ -567,7 +567,7 @@ export function StatesPanel({
               </div>
 
               {act.kind === "motor" && (() => {
-                const actionMeta = getActionMeta(act.action);
+                const actionMeta = getActionMeta(act.action, tr);
                 return (
                   <div className="space-y-2">
                     <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.type`}>
@@ -586,9 +586,9 @@ export function StatesPanel({
                       >
                         <option value="stop">{t("fsm.action_stop")}</option>
                         <option value="percentOutput">{t("fsm.action_percent")}</option>
-                        <option value="velocityRpm" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "velocityRpm"}>Velocidade (RPM)</option>
-                        <option value="positionDeg" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "positionDeg"}>Posição (°)</option>
-                        <option value="positionRot" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "positionRot"}>Posição (rot)</option>
+                        <option value="velocityRpm" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "velocityRpm"}>{tr("Velocidade (RPM)", "Velocity (RPM)")}</option>
+                        <option value="positionDeg" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "positionDeg"}>{tr("Posição (°)", "Position (°)")}</option>
+                        <option value="positionRot" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "positionRot"}>{tr("Posição (rot)", "Position (rot)")}</option>
                         <option value="smartPositionDeg" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "smartPositionDeg"}>SmartPos (°)</option>
                         <option value="smartPositionRot" disabled={!isClosedLoopMotorVendor(subsystem.motor.vendor) && act.action.type !== "smartPositionRot"}>SmartPos (rot)</option>
                       </Select>
@@ -672,7 +672,7 @@ export function StatesPanel({
                       }
                     >
                       {ledSubsystems.length === 0 ? (
-                        <option value={act.ledSubsystemId}>{act.ledSubsystemId} (adicione LEDs)</option>
+                        <option value={act.ledSubsystemId}>{act.ledSubsystemId}{" "}{tr("(adicione LEDs)", "(add LEDs)")}</option>
                       ) : (
                         ledSubsystems.map((l) => (
                           <option key={l.id} value={l.id}>
@@ -682,7 +682,7 @@ export function StatesPanel({
                       )}
                     </Select>
                   </Field>
-                  <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.pattern`} label="Padrão">
+                  <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.pattern`} label={tr("Padrão", "Pattern")}>
                     <Select
                       value={act.pattern}
                       className="h-8 py-0 font-mono text-xs"
@@ -701,7 +701,7 @@ export function StatesPanel({
                       <option value="alliance">Alliance</option>
                     </Select>
                   </Field>
-                  <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.colorHex`} label="Cor">
+                  <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.colorHex`} label={tr("Cor", "Color")}>
                     <div className="flex items-center gap-1.5">
                       <input
                         type="color"
@@ -721,7 +721,7 @@ export function StatesPanel({
                     </div>
                   </Field>
                   <div className="grid grid-cols-2 gap-1.5">
-                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.periodSec`} label="Período (s)">
+                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.periodSec`} label={tr("Período (s)", "Period (s)")}>
                       <Input
                         type="number"
                         step={0.1}
@@ -759,7 +759,7 @@ export function StatesPanel({
               {act.kind === "log" && (
                 <div className="space-y-2">
                   <div className="grid grid-cols-2 gap-2">
-                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.key`} label="Chave Log">
+                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.key`} label={tr("Chave Log", "Log Key")}>
                       <Input
                         value={act.key}
                         className="h-8 font-mono text-xs"
@@ -768,7 +768,7 @@ export function StatesPanel({
                         }
                       />
                     </Field>
-                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.level`} label="Nível">
+                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.level`} label={tr("Nível", "Level")}>
                       <Select
                         value={act.level}
                         className="h-8 py-0 font-mono text-xs"
@@ -785,7 +785,7 @@ export function StatesPanel({
                       </Select>
                     </Field>
                   </div>
-                  <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.message`} label="Mensagem">
+                  <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.message`} label={tr("Mensagem", "Message")}>
                     <Input
                       value={act.message}
                       className="h-8 text-xs"
@@ -805,7 +805,7 @@ export function StatesPanel({
                         })
                       }
                     />
-                    <span>Enviar PersistentAlert para Driver Station</span>
+                    <span>{tr("Enviar PersistentAlert para Driver Station", "Send PersistentAlert to Driver Station")}</span>
                   </label>
                 </div>
               )}
@@ -813,7 +813,7 @@ export function StatesPanel({
               {act.kind === "rumble" && (
                 <div className="space-y-2">
                   <div className="grid grid-cols-2 gap-2">
-                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.controller`} label="Controle">
+                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.controller`} label={tr("Controle", "Controller")}>
                       <Select
                         value={act.controller}
                         className="h-8 py-0 font-mono text-xs"
@@ -824,12 +824,12 @@ export function StatesPanel({
                           })
                         }
                       >
-                        <option value="pilot">Piloto (0)</option>
-                        <option value="copilot">Copiloto (1)</option>
-                        <option value="both">Ambos</option>
+                        <option value="pilot">{tr("Piloto (0)", "Driver (0)")}</option>
+                        <option value="copilot">{tr("Copiloto (1)", "Co-driver (1)")}</option>
+                        <option value="both">{tr("Ambos", "Both")}</option>
                       </Select>
                     </Field>
-                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.pattern`} label="Padrão">
+                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.pattern`} label={tr("Padrão", "Pattern")}>
                       <Select
                         value={act.pattern}
                         className="h-8 py-0 font-mono text-xs"
@@ -850,7 +850,7 @@ export function StatesPanel({
                     </Field>
                   </div>
                   <div className="grid grid-cols-3 gap-2">
-                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.intensity`} label="Força">
+                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.intensity`} label={tr("Força", "Strength")}>
                       <Input
                         type="number"
                         step={0.1}
@@ -866,7 +866,7 @@ export function StatesPanel({
                         }
                       />
                     </Field>
-                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.seconds`} label="Duração (s)">
+                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.seconds`} label={tr("Duração (s)", "Duration (s)")}>
                       <Input
                         type="number"
                         step={0.05}
@@ -899,7 +899,7 @@ export function StatesPanel({
                     </Field>
                   </div>
                   {act.pattern === "pulses" && (
-                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.pulseCount`} label="Pulsos">
+                    <Field path={`subsystems.${subsystem.id}.fsm.states.${st.name}.actions.${act.id}.pulseCount`} label={tr("Pulsos", "Pulses")}>
                       <Input
                         type="number"
                         min={1}
@@ -953,7 +953,7 @@ export function StatesPanel({
               className="h-7 px-2 text-[11px]"
               onClick={() => addActionToState(idx, st.name, "log")}
             >
-              + Log / Alerta
+              {tr("+ Log / Alerta", "+ Log / Alert")}
             </Button>
             <Button
               size="sm"
@@ -976,7 +976,7 @@ export function StatesPanel({
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-400 hover:text-slate-200">
               {showTiming ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
               <Clock className="h-3 w-3 text-slate-400" />
-              Tempos & Timeout
+              {tr("Tempos & Timeout", "Timing & Timeout")}
             </span>
             <span className="font-mono text-[10px] text-slate-400">
               {timingSummary || "opcional"}
@@ -1092,7 +1092,7 @@ export function StatesPanel({
                 <ChevronRight className="h-3 w-3" />
               )}
               <GitBranch className="h-3 w-3 text-cyan-400" />
-              Transições automáticas ({transitionsCount})
+              {tr("Transições automáticas (", "Automatic transitions (")}{transitionsCount})
             </button>
             <Button
               size="sm"
@@ -1118,7 +1118,7 @@ export function StatesPanel({
               }}
             >
               <Plus className="h-3 w-3" />
-              Nova
+              {tr("Nova", "New")}
             </Button>
           </div>
 

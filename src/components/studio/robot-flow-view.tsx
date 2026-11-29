@@ -202,6 +202,7 @@ type SubsystemNodeData = {
 };
 
 function XboxFlowNode({ data }: NodeProps<Node<XboxNodeData>>) {
+  const { tr } = useProject();
   return (
     <div className="w-[230px] overflow-hidden rounded-lg border border-[#2c3f61] bg-[#131c2e] text-left shadow-lg">
       <div className="flex items-center justify-between border-b border-[#22304a] bg-[#142c4f]/75 px-3 py-2">
@@ -214,12 +215,12 @@ function XboxFlowNode({ data }: NodeProps<Node<XboxNodeData>>) {
           onClick={data.onOpenControls}
           className="font-mono text-[11px] text-[#93c5fd] hover:text-white cursor-pointer"
         >
-          editar
+          {tr("editar", "edit")}
         </button>
       </div>
       <div className="p-3 flex flex-wrap gap-1.5">
         {data.buttons.length === 0 ? (
-          <span className="font-mono text-[11px] text-slate-400">sem botões</span>
+          <span className="font-mono text-[11px] text-slate-400">{tr("sem botões", "no buttons")}</span>
         ) : (
           data.buttons.map((b) => (
             <button
@@ -243,6 +244,7 @@ function XboxFlowNode({ data }: NodeProps<Node<XboxNodeData>>) {
 }
 
 function SuperNode({ data }: NodeProps<Node<SuperNodeData>>) {
+  const { tr } = useProject();
   return (
     <div className="w-[245px] overflow-hidden rounded-lg border border-[#3b6bb5] bg-[#131c2e] text-left shadow-lg">
       <Handle type="target" position={Position.Left} />
@@ -256,7 +258,7 @@ function SuperNode({ data }: NodeProps<Node<SuperNodeData>>) {
           onClick={data.onOpenStates}
           className="font-mono text-[11px] text-[#93c5fd] hover:text-white cursor-pointer"
         >
-          matriz
+          {tr("matriz", "matrix")}
         </button>
       </div>
       <div className="p-3 space-y-2">
@@ -421,7 +423,7 @@ export function RobotFlowView({
     updateSubsystem,
     removeSubsystem,
     reorderSubsystems,
-    t,
+    t, tr,
   } = useProject();
 
   const [canvasView, setCanvasView] = useState<"blocks" | "flow">("blocks");
@@ -753,29 +755,29 @@ export function RobotFlowView({
     items: { kind: SubsystemType; title: string; desc: string }[];
   }[] = [
     {
-      groupTitle: "Coleta & Disparo",
+      groupTitle: tr("Coleta & Disparo", "Intake & Shooting"),
       items: [
-        { kind: "roller", title: "Coletor (Roller / Intake)", desc: "Rolo para puxar ou soltar peças" },
-        { kind: "indexer", title: "Condutor (Indexer)", desc: "Leva a peça do coletor até o lançador" },
-        { kind: "shooter", title: "Lançador (Shooter)", desc: "Roda rápida para arremessar peças" },
+        { kind: "roller", title: tr("Coletor", "Intake"), desc: tr("Rolo para puxar ou soltar peças", "Roller that pulls in or ejects game pieces") },
+        { kind: "indexer", title: tr("Condutor", "Indexer"), desc: tr("Leva a peça do coletor até o lançador", "Moves the piece from the intake to the shooter") },
+        { kind: "shooter", title: tr("Lançador", "Shooter"), desc: tr("Roda rápida para arremessar peças", "Fast wheel that launches game pieces") },
       ],
     },
     {
-      groupTitle: "Braços & Elevação",
+      groupTitle: tr("Braços & Elevação", "Arms & Lifting"),
       items: [
-        { kind: "arm", title: "Braço (Arm)", desc: "Gira até ângulos definidos (ex.: guardar e pontuar)" },
-        { kind: "elevator", title: "Elevador (Elevator)", desc: "Sobe e desce em alturas fixas" },
-        { kind: "turret", title: "Torreta (Turret)", desc: "Base giratória para apontar o lançador" },
-        { kind: "wrist", title: "Pulso (Wrist)", desc: "Articulação na ponta do braço ou coletor" },
-        { kind: "hood", title: "Capô (Hood)", desc: "Ajusta a inclinação do disparo" },
+        { kind: "arm", title: tr("Braço", "Arm"), desc: tr("Gira até ângulos definidos (ex.: guardar e pontuar)", "Rotates to set angles (e.g. stow and score)") },
+        { kind: "elevator", title: tr("Elevador", "Elevator"), desc: tr("Sobe e desce em alturas fixas", "Moves up and down to fixed heights") },
+        { kind: "turret", title: tr("Torreta", "Turret"), desc: tr("Base giratória para apontar o lançador", "Rotating base that aims the shooter") },
+        { kind: "wrist", title: tr("Pulso", "Wrist"), desc: tr("Articulação na ponta do braço ou coletor", "Joint at the end of the arm or intake") },
+        { kind: "hood", title: tr("Capô", "Hood"), desc: tr("Ajusta a inclinação do disparo", "Adjusts the shot angle") },
       ],
     },
     {
-      groupTitle: "Escalada & Luzes",
+      groupTitle: tr("Escalada & Luzes", "Climbing & Lights"),
       items: [
-        { kind: "climber", title: "Escalador (Climber)", desc: "Gancho de força para subir no fim da partida" },
-        { kind: "leds", title: "Fita de LEDs", desc: "Luzes coloridas para sinalizar estados ao piloto" },
-        { kind: "generic", title: "Motor Simples", desc: "Qualquer outro motor básico liga/desliga" },
+        { kind: "climber", title: tr("Escalador", "Climber"), desc: tr("Gancho de força para subir no fim da partida", "Powered hook to climb at the end of the match") },
+        { kind: "leds", title: tr("Fita de LEDs", "LED Strip"), desc: tr("Luzes coloridas para sinalizar estados ao piloto", "Colored lights that signal states to the driver") },
+        { kind: "generic", title: tr("Motor Simples", "Simple Motor"), desc: tr("Qualquer outro motor básico liga/desliga", "Any other basic on/off motor") },
       ],
     },
   ];
@@ -783,21 +785,21 @@ export function RobotFlowView({
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Editor do Robô"
-        description="Arraste ou clique nos mecanismos à esquerda para montar seu robô."
+        title={tr("Editor do Robô", "Robot Editor")}
+        description={tr("Arraste ou clique nos mecanismos à esquerda para montar seu robô.", "Drag or click the mechanisms on the left to build your robot.")}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Zone 1: Left Component Library Sidebar */}
         <Card data-tour="subsystem-palette" className="lg:col-span-3 flex flex-col">
           <CardHeader>
-            <CardTitle>Componentes</CardTitle>
-            <CardDescription>Arraste para o quadro ou clique para adicionar</CardDescription>
+            <CardTitle>{tr("Componentes", "Components")}</CardTitle>
+            <CardDescription>{tr("Arraste para o quadro ou clique para adicionar", "Drag onto the board or click to add")}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="space-y-2.5">
               <p className="font-headline text-xs font-semibold uppercase tracking-wider text-sky-400">
-                Base / Tração
+                {tr("Base / Tração", "Base / Drivetrain")}
               </p>
               <button
                 type="button"
@@ -819,16 +821,16 @@ export function RobotFlowView({
                 <span className="h-8 w-1 shrink-0 rounded-full bg-sky-400" />
                 <Compass className="h-5 w-5 shrink-0 text-sky-400" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-headline text-sm font-semibold text-white">Tração (Rodas)</p>
+                  <p className="font-headline text-sm font-semibold text-white">{tr("Tração (Rodas)", "Drivetrain (Wheels)")}</p>
                   <p className="mt-0.5 text-[11px] text-slate-400">
                     {project.drivetrain?.enabled
                       ? `${project.drivetrain.type} · ${project.drivetrain.maxSpeedMps} m/s`
-                      : "Move o robô pela quadra (Tank, Swerve, Mecanum)"}
+                      : tr("Move o robô pela quadra (Tank, Swerve, Mecanum)", "Drives the robot around the field (Tank, Swerve, Mecanum)")}
                   </p>
                 </div>
                 {project.drivetrain?.enabled ? (
                   <Badge variant="success" className="text-[10px]">
-                    Ativo
+                    {tr("Ativo", "Active")}
                   </Badge>
                 ) : (
                   <Plus className="h-4 w-4 text-slate-500 group-hover:text-white shrink-0" />
@@ -888,10 +890,10 @@ export function RobotFlowView({
           <Card className="h-[400px] flex flex-col overflow-hidden">
             <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#22304a] py-4">
               <div className="flex items-center gap-3">
-                <CardTitle>Seu Robô</CardTitle>
+                <CardTitle>{tr("Seu Robô", "Your Robot")}</CardTitle>
                 <Badge variant="default">
                   {project.subsystems.length}{" "}
-                  {project.subsystems.length === 1 ? "subsistema" : "subsistemas"}
+                  {project.subsystems.length === 1 ? tr("subsistema", "subsystem") : tr("subsistemas", "subsystems")}
                 </Badge>
               </div>
 
@@ -907,7 +909,7 @@ export function RobotFlowView({
                   )}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
-                  Blocos
+                  {tr("Blocos", "Blocks")}
                 </button>
                 <button
                   type="button"
@@ -920,7 +922,7 @@ export function RobotFlowView({
                   )}
                 >
                   <Workflow className="h-3.5 w-3.5" />
-                  Fluxo SuperStructure
+                  {tr("Fluxo SuperStructure", "SuperStructure Flow")}
                 </button>
               </div>
             </CardHeader>
@@ -966,7 +968,7 @@ export function RobotFlowView({
                       <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
                         <Blocks className="h-12 w-12 text-slate-500" />
                         <p className="mt-3 font-headline text-lg font-medium text-slate-200">
-                          Arraste um mecanismo ou clique na barra à esquerda
+                          {tr("Arraste um mecanismo ou clique na barra à esquerda", "Drag a mechanism or click the bar on the left")}
                         </p>
                       </div>
                     ) : (
@@ -1012,7 +1014,7 @@ export function RobotFlowView({
                                 )}
                                 <Compass className="h-8 w-8 text-sky-400 transition-transform duration-200 group-hover:scale-110" />
                                 <p className="mt-2 w-full truncate font-headline text-sm font-bold text-white">
-                                  Tração
+                                  {tr("Tração", "Drivetrain")}
                                 </p>
                                 <div className="mt-1.5 flex items-center justify-center gap-1 font-mono text-[10px]">
                                   <span className="rounded bg-[#0b0f17] px-1.5 py-0.5 text-[#93c5fd] font-semibold">
@@ -1023,7 +1025,7 @@ export function RobotFlowView({
                               <div className="px-3 pb-2.5 space-y-1">
                                 <div className="flex items-center justify-between font-mono text-[10px] text-slate-400">
                                   <span className="truncate">
-                                    {dt.gyro.type === "none" ? "Sem IMU" : dt.gyro.type}
+                                    {dt.gyro.type === "none" ? tr("Sem IMU", "No IMU") : dt.gyro.type}
                                   </span>
                                   <span>{dt.maxSpeedMps} m/s</span>
                                 </div>
@@ -1122,7 +1124,7 @@ export function RobotFlowView({
                                       moveSubsystem(idx, -1);
                                     }}
                                     className="rounded p-0.5 text-slate-400 hover:bg-[#0b0f17] hover:text-white disabled:opacity-25 cursor-pointer"
-                                    title="Mover para esquerda"
+                                    title={tr("Mover para esquerda", "Move left")}
                                   >
                                     <ArrowLeft className="h-3 w-3" />
                                   </button>
@@ -1134,7 +1136,7 @@ export function RobotFlowView({
                                       moveSubsystem(idx, 1);
                                     }}
                                     className="rounded p-0.5 text-slate-400 hover:bg-[#0b0f17] hover:text-white disabled:opacity-25 cursor-pointer"
-                                    title="Mover para direita"
+                                    title={tr("Mover para direita", "Move right")}
                                   >
                                     <ArrowRight className="h-3 w-3" />
                                   </button>
@@ -1197,7 +1199,7 @@ export function RobotFlowView({
                         {isDragOver && (
                           <div className="aspect-square rounded-xl border-2 border-dashed border-[#60a5fa]/70 bg-[#142c4f]/25 flex flex-col items-center justify-center gap-2 text-[#93c5fd] animate-fade-in">
                             <Plus className="h-7 w-7" />
-                            <span className="font-headline text-xs font-medium">Soltar aqui</span>
+                            <span className="font-headline text-xs font-medium">{tr("Soltar aqui", "Drop here")}</span>
                           </div>
                         )}
                       </div>
@@ -1229,7 +1231,7 @@ export function RobotFlowView({
                     <Panel position="top-left">
                       <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#2c3f61] bg-[#0f1624]/95 px-3 py-2 shadow-lg">
                         <span className="font-mono text-[11px] uppercase text-[#93c5fd] mr-1">
-                          Simular:
+                          {tr("Simular:", "Simulate:")}
                         </span>
                         {project.superstructure.requests.map((req) => (
                           <button
@@ -1385,7 +1387,7 @@ export function RobotFlowView({
 
                         <Field
                           path={`subsystems.${selected.id}.leds.ledCount`}
-                          label="Quantidade de LEDs"
+                          label={tr("Quantidade de LEDs", "LED count")}
                           layout="row"
                           controlClassName="w-1/2"
                         >
@@ -1410,7 +1412,7 @@ export function RobotFlowView({
                         {selected.leds.driver === "addressableLed" ? (
                           <Field
                             path={`subsystems.${selected.id}.leds.pwmPort`}
-                            label="Porta PWM"
+                            label={tr("Porta PWM", "PWM port")}
                             layout="row"
                             controlClassName="w-1/2"
                           >
@@ -1458,7 +1460,7 @@ export function RobotFlowView({
                             </Field>
                             <Field
                               path={`subsystems.${selected.id}.leds.canBus`}
-                              label="Barramento CAN"
+                              label={tr("Barramento CAN", "CAN bus")}
                               layout="row"
                               controlClassName="w-1/2"
                             >
@@ -1584,14 +1586,14 @@ export function RobotFlowView({
                                 );
                               }}
                             >
-                              <optgroup label="Advanced (MotorIO — CAN c/ Encoder / PID)">
+                              <optgroup label="Advanced (MotorIO — CAN + Encoder / PID)">
                                 {MOTOR_VENDOR_GROUPS.canClosedLoop.map((id) => (
                                   <option key={id} value={id}>
                                     {MOTOR_VENDOR_META[id].label}
                                   </option>
                                 ))}
                               </optgroup>
-                              <optgroup label="Basic CAN (BasicMotorIO — Malha Aberta)">
+                              <optgroup label={tr("Basic CAN (BasicMotorIO — Malha Aberta)", "Basic CAN (BasicMotorIO — Open Loop)")}>
                                 {MOTOR_VENDOR_GROUPS.canOpenLoop.map((id) => (
                                   <option key={id} value={id}>
                                     {MOTOR_VENDOR_META[id].label}
@@ -1715,7 +1717,7 @@ export function RobotFlowView({
                                   className="space-y-2 rounded-lg border border-[#22304a] bg-[#0f1624] p-3"
                                 >
                                   <div className="flex items-end gap-2">
-                                    <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.name`} label="Nome (Java)" className="flex-1">
+                                    <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.name`} label={tr("Nome (Java)", "Name (Java)")} className="flex-1">
                                       <Input
                                         value={sensor.name}
                                         className="h-8 font-mono text-xs"
@@ -1727,7 +1729,7 @@ export function RobotFlowView({
                                         }
                                       />
                                     </Field>
-                                    <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.type`} label="Tipo" className="w-36">
+                                    <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.type`} label={tr("Tipo", "Type")} className="w-36">
                                       <Select
                                         value={sensor.type}
                                         className="h-8 font-mono text-xs"
@@ -1783,7 +1785,7 @@ export function RobotFlowView({
 
                                   {sensor.type === "dio" && (
                                     <div className="grid grid-cols-2 gap-2">
-                                      <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.channel`} label="Canal DIO">
+                                      <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.channel`} label={tr("Canal DIO", "DIO channel")}>
                                         <UnitInput
                                           unit="DIO"
                                           type="number"
@@ -1798,7 +1800,7 @@ export function RobotFlowView({
                                           }
                                         />
                                       </Field>
-                                      <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.inverted`} label="Invertido (NPN)">
+                                      <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.inverted`} label={tr("Invertido (NPN)", "Inverted (NPN)")}>
                                         <div className="flex h-9 items-center justify-between rounded-md border border-[#22304a] bg-[#0b0f17] px-3">
                                           <span className="text-xs text-slate-300">Active-low</span>
                                           <Switch
@@ -1839,7 +1841,7 @@ export function RobotFlowView({
                                           }
                                         />
                                       </Field>
-                                      <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.thresholdMeters`} label="Limiar (m)">
+                                      <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.thresholdMeters`} label={tr("Limiar (m)", "Threshold (m)")}>
                                         <Input
                                           type="number"
                                           step={0.01}
@@ -1875,7 +1877,7 @@ export function RobotFlowView({
                                           }
                                         />
                                       </Field>
-                                      <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.thresholdMm`} label="Limiar (mm)">
+                                      <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.thresholdMm`} label={tr("Limiar (mm)", "Threshold (mm)")}>
                                         <Input
                                           type="number"
                                           step={5}
@@ -1902,10 +1904,10 @@ export function RobotFlowView({
                     <div className="border-t border-[#22304a] pt-4 flex items-center justify-between">
                       <div>
                         <p className="text-sm font-medium text-white">
-                          Mostrar Configurações Avançadas
+                          {tr("Mostrar Configurações Avançadas", "Show Advanced Settings")}
                         </p>
                         <p className="text-xs text-slate-400">
-                          CAN, Neutro, Inversão, PID/SVAG, Física Sim e Pit Self-Test
+                          {tr("CAN, Neutro, Inversão, PID/SVAG, Física Sim e Pit Self-Test", "CAN, Neutral, Inversion, PID/SVAG, Sim Physics and Pit Self-Test")}
                         </p>
                       </div>
                       <Switch checked={showAdvanced} onCheckedChange={setShowAdvanced} />
@@ -2414,7 +2416,7 @@ export function RobotFlowView({
                                 label={t("subsystems.follower_inverted")}
                               >
                                 <div className="flex h-9 items-center justify-between rounded-md border border-[#22304a] bg-[#0b0f17] px-3">
-                                  <span className="text-xs text-slate-300">Invertido</span>
+                                  <span className="text-xs text-slate-300">{tr("Invertido", "Inverted")}</span>
                                   <Switch
                                     checked={Boolean(motorSub.motor.follower.inverted)}
                                     onCheckedChange={(checked) =>
@@ -2448,7 +2450,7 @@ export function RobotFlowView({
                             <>
                               <Field
                                 path={`subsystems.${selected.id}.protection.stallReversalEnabled`}
-                                label="Proteção & Stall Reversal"
+                                label={tr("Proteção & Stall Reversal", "Protection & Stall Reversal")}
                                 layout="row"
                               >
                                 <Switch
@@ -2690,11 +2692,11 @@ export function RobotFlowView({
 
                   <CardFooter className="border-t border-[#22304a] pt-4 flex-wrap">
                     <Button variant="secondary" size="md" onClick={onGoToStates}>
-                      Configurar Estados (FSM)
+                      {tr("Configurar Estados (FSM)", "Configure States (FSM)")}
                       <ArrowRight className="h-4 w-4" />
                     </Button>
                     <Button variant="outline" size="md" onClick={onGoToControls}>
-                      Configurar Controles
+                      {tr("Configurar Controles", "Configure Controls")}
                     </Button>
                   </CardFooter>
                 </>
@@ -2714,7 +2716,7 @@ export function RobotFlowView({
                       : "border-transparent text-slate-400 hover:text-white",
                   )}
                 >
-                  Código Java
+                  {tr("Código Java", "Java Code")}
                 </button>
                 <button
                   type="button"
@@ -2736,7 +2738,7 @@ export function RobotFlowView({
                     key="code-empty"
                     className="flex flex-1 items-center justify-center p-6 text-sm text-slate-400 animate-fade-in"
                   >
-                    Selecione um subsistema para visualizar os arquivos Java gerados.
+                    {tr("Selecione um subsistema para visualizar os arquivos Java gerados.", "Select a subsystem to view the generated Java files.")}
                   </div>
                 ) : (
                   <div key="code" className="flex flex-1 flex-col min-h-0 animate-fade-in">
@@ -2769,18 +2771,18 @@ export function RobotFlowView({
                 <div key="summary" className="flex-1 overflow-auto p-4 animate-fade-in">
                   {project.subsystems.length === 0 ? (
                     <p className="text-sm text-slate-400 text-center py-8">
-                      Nenhum subsistema configurado.
+                      {tr("Nenhum subsistema configurado.", "No subsystems configured.")}
                     </p>
                   ) : (
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-[#22304a] text-slate-400 font-mono">
                         <tr>
-                          <th className="py-2 pr-2">Nome</th>
-                          <th className="py-2 px-2">Tipo</th>
+                          <th className="py-2 pr-2">{tr("Nome", "Name")}</th>
+                          <th className="py-2 px-2">{tr("Tipo", "Type")}</th>
                           <th className="py-2 px-2">Vendor</th>
                           <th className="py-2 px-2">CAN</th>
-                          <th className="py-2 px-2">Limite</th>
-                          <th className="py-2 pl-2">Neutro</th>
+                          <th className="py-2 px-2">{tr("Limite", "Limit")}</th>
+                          <th className="py-2 pl-2">{tr("Neutro", "Neutral")}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#22304a] font-mono">
@@ -2796,7 +2798,7 @@ export function RobotFlowView({
                             </td>
                             <td className="py-2.5 px-2 text-[#93c5fd]">
                               {project.drivetrain.gyro.type === "none"
-                                ? "Sem IMU"
+                                ? tr("Sem IMU", "No IMU")
                                 : project.drivetrain.gyro.type === "pigeon2"
                                   ? `Pigeon ${project.drivetrain.gyro.canId}`
                                   : project.drivetrain.gyro.type}

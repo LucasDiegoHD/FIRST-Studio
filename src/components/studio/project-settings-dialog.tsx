@@ -16,7 +16,7 @@ export function ProjectSettingsDialog({
   onOpenChange: (open: boolean) => void;
   tutorialActive?: boolean;
 }) {
-  const { t } = useProject();
+  const { t, tr } = useProject();
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange} modal={!tutorialActive}>
@@ -42,7 +42,7 @@ export function ProjectSettingsDialog({
               <button
                 type="button"
                 className="rounded p-1.5 text-slate-400 hover:bg-[#19253d] hover:text-white cursor-pointer"
-                aria-label="Close"
+                aria-label={tr("Fechar", "Close")}
               >
                 <X className="h-4 w-4" />
               </button>

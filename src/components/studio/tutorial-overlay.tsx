@@ -69,7 +69,7 @@ export function TutorialOverlay({
     addSubsystem,
     updateSubsystem,
     updateProject,
-    t,
+    t, tr,
   } = useProject();
 
   const [cutout, setCutout] = useState<CutoutRect | null>(null);
@@ -332,7 +332,7 @@ export function TutorialOverlay({
               { kind: "arm", label: "Braço" },
             ]
           : [
-              { kind: "roller", label: "Roller" },
+              { kind: "roller", label: "Intake" },
               { kind: "arm", label: "Arm" },
             ];
       return (
@@ -687,7 +687,7 @@ export function TutorialOverlay({
                   type="button"
                   onClick={onClose}
                   className="rounded p-1.5 text-slate-400 hover:bg-[#19253d] hover:text-white cursor-pointer"
-                  aria-label="Close tutorial"
+                  aria-label={tr("Fechar tutorial", "Close tutorial")}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>

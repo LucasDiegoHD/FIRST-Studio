@@ -60,11 +60,11 @@ const XBOX_BUTTON_OPTIONS: { value: XboxButton; label: string }[] = [
   { value: "rightStick", label: "R-Stick" },
 ];
 
-const MODULE_CORNERS: { key: "fl" | "fr" | "bl" | "br"; label: string }[] = [
-  { key: "fl", label: "FL · Frente Esq." },
-  { key: "fr", label: "FR · Frente Dir." },
-  { key: "bl", label: "BL · Trás Esq." },
-  { key: "br", label: "BR · Trás Dir." },
+const MODULE_CORNERS: { key: "fl" | "fr" | "bl" | "br"; label: [pt: string, en: string] }[] = [
+  { key: "fl", label: ["FL · Frente Esq.", "FL · Front Left"] },
+  { key: "fr", label: ["FR · Frente Dir.", "FR · Front Right"] },
+  { key: "bl", label: ["BL · Trás Esq.", "BL · Back Left"] },
+  { key: "br", label: ["BR · Trás Dir.", "BR · Back Right"] },
 ];
 
 function classifyDtPath(path?: string): DrivetrainSubTab {
@@ -86,7 +86,7 @@ function classifyDtPath(path?: string): DrivetrainSubTab {
 }
 
 export function DrivetrainPanel() {
-  const { project, issues, focusRequest, updateProject, t } = useProject();
+  const { project, issues, focusRequest, updateProject, t, tr } = useProject();
   const tunerInputRef = useRef<HTMLInputElement>(null);
   const [subTab, setSubTab] = useState<DrivetrainSubTab>("base");
   const [tunerStatus, setTunerStatus] = useState<string | null>(null);
@@ -164,7 +164,7 @@ export function DrivetrainPanel() {
       parsed.driveGearRatio === undefined &&
       parsed.maxSpeedMps === undefined
     ) {
-      setTunerStatus("Nenhuma constante reconhecida em TunerConstants.java.");
+      setTunerStatus(tr("Nenhuma constante reconhecida em TunerConstants.java.", "No constants recognized in TunerConstants.java."));
       return;
     }
 
@@ -199,7 +199,7 @@ export function DrivetrainPanel() {
     }));
 
     setTunerStatus(
-      `Importado: ${modCount} módulos${parsed.pigeonId !== undefined ? ` · Pigeon ${parsed.pigeonId}` : ""}${parsed.canBus ? ` · CAN "${parsed.canBus}"` : ""}`,
+      tr(`Importado: ${modCount} módulos${parsed.pigeonId !== undefined ? ` · Pigeon ${parsed.pigeonId}` : ""}${parsed.canBus ? ` · CAN "${parsed.canBus}"` : ""}`, `Imported: ${modCount} modules${parsed.pigeonId !== undefined ? ` · Pigeon ${parsed.pigeonId}` : ""}${parsed.canBus ? ` · CAN "${parsed.canBus}"` : ""}`),
     );
   };
 
@@ -210,17 +210,17 @@ export function DrivetrainPanel() {
           <div className="flex items-center gap-3">
             <Compass className="h-5 w-5 text-sky-400" />
             <CardTitle>{t("drivetrain.title")}</CardTitle>
-            <Badge variant="outline">Opcional · Desativado</Badge>
+            <Badge variant="outline">{tr("Opcional · Desativado", "Optional · Disabled")}</Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-4 py-6">
           <p className="text-xs leading-relaxed text-slate-300">
-            Escolha como as rodas do seu robô se movem pela quadra para configurar direção no controle Xbox, ou deixe desativado se quiser programar apenas outros motores na bancada.
+            {tr("Escolha como as rodas do seu robô se movem pela quadra para configurar direção no controle Xbox, ou deixe desativado se quiser programar apenas outros motores na bancada.", "Choose how your robot's wheels move around the field to set up Xbox driving, or leave it disabled if you only want to program other motors on the bench.")}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" size="sm" onClick={() => handleEnableType("differential")}>
               <Sparkles className="h-3.5 w-3.5" />
-              Tank / Diferencial (Rodas Esq. / Dir.)
+              {tr("Tank / Diferencial (Rodas Esq. / Dir.)", "Tank / Differential (Left / Right Wheels)")}
             </Button>
             <Button variant="outline" size="sm" onClick={() => handleEnableWithPreset("mk4i_l2")}>
               Swerve MK4i
@@ -256,26 +256,26 @@ export function DrivetrainPanel() {
   }[] = [
     {
       id: "base",
-      label: "Base & Física",
+      label: tr("Base & Física", "Base & Physics"),
       icon: <Compass className="h-3.5 w-3.5" />,
       errors: tabErrors.base,
     },
     {
       id: "modules",
-      label: dt.type === "differential" ? "Motores" : "Módulos",
+      label: dt.type === "differential" ? "Motores" : tr("Módulos", "Modules"),
       icon: <Cpu className="h-3.5 w-3.5" />,
       badge: dt.type === "differential" ? "Tank" : "4×",
       errors: tabErrors.modules,
     },
     {
       id: "assistants",
-      label: "Assistentes",
+      label: tr("Assistentes", "Assists"),
       icon: <SlidersHorizontal className="h-3.5 w-3.5" />,
       errors: tabErrors.assistants,
     },
     {
       id: "vision",
-      label: "Visão",
+      label: tr("Visão", "Vision"),
       icon: <Eye className="h-3.5 w-3.5" />,
       badge: dt.vision.enabled ? String(dt.vision.cameras.length) : "OFF",
       errors: tabErrors.vision,
@@ -289,40 +289,44 @@ export function DrivetrainPanel() {
           <Compass className="h-4 w-4 text-sky-400 shrink-0" />
           <CardTitle className="text-base">{t("drivetrain.title")}</CardTitle>
           <Badge variant={dt.enabled ? "success" : "outline"} className="text-[10px]">
-            {dt.enabled ? "Ativo" : "Desativado"}
+            {dt.enabled ? tr("Ativo", "Active") : tr("Desativado", "Disabled")}
           </Badge>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Field path="drivetrain.enabled" label="Usar Tração" layout="row">
+          <Field path="drivetrain.enabled" label={tr("Usar Tração", "Use Drivetrain")} layout="row">
             <Switch
               checked={dt.enabled}
               onCheckedChange={(checked) => setDrivetrain((curr) => ({ ...curr, enabled: checked }))}
             />
           </Field>
-          <input
-            ref={tunerInputRef}
-            type="file"
-            accept=".java,.txt"
-            className="hidden"
-            onChange={handleTunerUpload}
-          />
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 px-2.5 text-xs"
-            onClick={() => tunerInputRef.current?.click()}
-            title="Importar IDs CAN, offsets e reduções direto do Phoenix Tuner X"
-          >
-            <FileUp className="h-3.5 w-3.5" />
-            TunerConstants
-          </Button>
+          {isSwerve && (
+            <>
+              <input
+                ref={tunerInputRef}
+                type="file"
+                accept=".java,.txt"
+                className="hidden"
+                onChange={handleTunerUpload}
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-7 px-2.5 text-xs"
+                onClick={() => tunerInputRef.current?.click()}
+                title={tr("Importar IDs CAN, offsets e reduções direto do Phoenix Tuner X", "Import CAN IDs, offsets and gear ratios straight from Phoenix Tuner X")}
+              >
+                <FileUp className="h-3.5 w-3.5" />
+                TunerConstants
+              </Button>
+            </>
+          )}
           <Button
             size="icon"
             variant={guideOpen ? "secondary" : "ghost"}
             className="h-7 w-7"
             onClick={() => setGuideOpen((v) => !v)}
-            title="De onde tirar esses dados?"
+            title={tr("De onde tirar esses dados?", "Where do I get this data?")}
           >
             <HelpCircle className="h-3.5 w-3.5 text-sky-400" />
           </Button>
@@ -338,20 +342,19 @@ export function DrivetrainPanel() {
 
         {guideOpen && (
           <div className="rounded-xl border border-[#22304a] bg-[#0b0f17] px-3.5 py-2.5 text-xs text-slate-400 space-y-1">
+            {isSwerve && <p>
+              <strong className="text-slate-200">CTRE Swerve:</strong>{" "}{tr("gere o", "generate")}{" "}
+              <span className="font-mono">TunerConstants.java</span>{" "}{tr("no Phoenix Tuner X e clique em", "in Phoenix Tuner X and click")}{" "}
+              <em>TunerConstants</em>{" "}{tr("acima para preencher módulos, offsets e Pigeon ID.", "above to fill in modules, offsets and Pigeon ID.")}
+            </p>}
             <p>
-              <strong className="text-slate-200">CTRE Swerve:</strong> gere o{" "}
-              <span className="font-mono">TunerConstants.java</span> no Phoenix Tuner X e clique em{" "}
-              <em>TunerConstants</em> acima para preencher módulos, offsets e Pigeon ID.
-            </p>
-            <p>
-              <strong className="text-slate-200">Reduções:</strong> SDS MK4i L2 usa{" "}
+              <strong className="text-slate-200">{tr("Reduções:", "Gear ratios:")}</strong>{" "}{tr("SDS MK4i L2 usa", "SDS MK4i L2 uses")}{" "}
               <span className="font-mono">6.75:1</span> / <span className="font-mono">21.43:1</span>{" "}
-              (roda <span className="font-mono">0.1016 m</span>). REV MAXSwerve 3&quot; usa{" "}
+              {tr("(roda", "(wheel")}{" "}<span className="font-mono">0.1016 m</span>{tr("). REV MAXSwerve 3&quot; usa", "). REV MAXSwerve 3\" uses")}{" "}
               <span className="font-mono">4.71:1</span> (<span className="font-mono">0.0762 m</span>).
             </p>
             <p>
-              <strong className="text-slate-200">Limelight:</strong> informe na aba <em>Visão</em> o
-              mesmo hostname NetworkTables configurado em <span className="font-mono">limelight.local:5801</span>.
+              <strong className="text-slate-200">Limelight:</strong>{" "}{tr("informe na aba", "enter in the")}{" "}<em>{tr("Visão", "Vision")}</em>{" "}{tr("o mesmo hostname NetworkTables configurado em", "tab the same NetworkTables hostname configured at")}{" "}<span className="font-mono">limelight.local:5801</span>.
             </p>
           </div>
         )}
@@ -379,9 +382,8 @@ export function DrivetrainPanel() {
 
         {!dt.enabled ? (
           <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] p-4 text-center text-xs text-slate-400">
-            Modo Stub ativo: apenas o marcador de <span className="font-mono">DriveContext</span> é
-            gerado no <span className="font-mono">RobotContainer</span>. Ative <em>Gerar Drive</em>{" "}
-            acima ou clique em um preset.
+            {tr("Modo Stub ativo: apenas o marcador de", "Stub mode active: only the")}{" "}<span className="font-mono">DriveContext</span>{" "}{tr("é gerado no", "marker is generated in")}{" "}<span className="font-mono">RobotContainer</span>{tr(". Ative", ". Enable")}{" "}<em>Gerar Drive</em>{" "}
+            {tr("acima ou clique em um preset.", "above or click a preset.")}
           </p>
         ) : (
           <>
@@ -420,7 +422,7 @@ export function DrivetrainPanel() {
             {subTab === "base" && (
               <div className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <Field path="drivetrain.type" label="Base / Arquitetura">
+                  <Field path="drivetrain.type" label={tr("Base / Arquitetura", "Base / Architecture")}>
                     <Select
                       className="h-8 text-xs"
                       value={dt.type}
@@ -430,7 +432,7 @@ export function DrivetrainPanel() {
                         setDrivetrain((curr) => coerceDrivetrainHardware(curr, nextType).config);
                         setTunerStatus(
                           adjustments.length > 0
-                            ? `Compatibilidade ajustada ao trocar base: ${adjustments.join(" · ")}`
+                            ? tr(`Compatibilidade ajustada ao trocar base: ${adjustments.join(" · ")}`, `Compatibility adjusted after changing base: ${adjustments.join(" · ")}`)
                             : null,
                         );
                       }}
@@ -439,11 +441,11 @@ export function DrivetrainPanel() {
                       <option value="yagsl">YAGSL Swerve (JSON + Studio)</option>
                       <option value="akit_swerve">AdvantageKit Swerve</option>
                       <option value="differential">Differential / Tank</option>
-                      <option value="mecanum">Mecanum 4 Rodas</option>
+                      <option value="mecanum">{tr("Mecanum 4 Rodas", "Mecanum 4 Wheels")}</option>
                     </Select>
                   </Field>
 
-                  <Field path="drivetrain.motorVendor" label="Controlador de Motor">
+                  <Field path="drivetrain.motorVendor" label={tr("Controlador de Motor", "Motor Controller")}>
                     <Select
                       className="h-8 text-xs"
                       value={dt.motorVendor}
@@ -495,7 +497,7 @@ export function DrivetrainPanel() {
                         return (
                           <>
                             {advList.length > 0 && (
-                              <optgroup label="Advanced (MotorIO — CAN c/ Encoder / PID)">
+                              <optgroup label="Advanced (MotorIO — CAN + Encoder / PID)">
                                 {advList.map((id) => (
                                   <option key={id} value={id}>
                                     {MOTOR_VENDOR_META[id].label}
@@ -527,10 +529,10 @@ export function DrivetrainPanel() {
                     </Select>
                   </Field>
 
-                  <Field path="drivetrain.canBus" label="Barramento CAN">
+                  <Field path="drivetrain.canBus" label={tr("Barramento CAN", "CAN bus")}>
                     <Input
                       value={dt.canBus}
-                      placeholder="rio ou canivore"
+                      placeholder={tr("rio ou canivore", "rio or canivore")}
                       className="h-8 font-mono text-xs"
                       onChange={(e) =>
                         setDrivetrain((curr) => ({ ...curr, canBus: e.target.value.trim() }))
@@ -538,7 +540,7 @@ export function DrivetrainPanel() {
                     />
                   </Field>
 
-                  <Field path="drivetrain.currentLimitAmps" label="Limite de Corrente">
+                  <Field path="drivetrain.currentLimitAmps" label={tr("Limite de Corrente", "Current Limit")}>
                     <UnitInput
                       type="number"
                       unit="A"
@@ -556,7 +558,7 @@ export function DrivetrainPanel() {
                     />
                   </Field>
 
-                  <Field path="drivetrain.gyro.type" label="Giroscópio">
+                  <Field path="drivetrain.gyro.type" label={tr("Giroscópio", "Gyroscope")}>
                     <Select
                       className="h-8 text-xs"
                       value={dt.gyro.type}
@@ -568,7 +570,7 @@ export function DrivetrainPanel() {
                       }
                     >
                       {DRIVETRAIN_COMPAT[dt.type].gyros.includes("none") && (
-                        <option value="none">Sem IMU (apenas encoders)</option>
+                        <option value="none">{tr("Sem IMU (apenas encoders)", "No IMU (encoders only)")}</option>
                       )}
                       {DRIVETRAIN_COMPAT[dt.type].gyros.includes("pigeon2") && (
                         <option value="pigeon2">CTRE Pigeon 2 (CAN)</option>
@@ -584,7 +586,7 @@ export function DrivetrainPanel() {
 
                   {dt.type === "ctre_swerve" && (
                     <p className="sm:col-span-2 text-[11px] text-slate-400">
-                      CTRE Phoenix Swerve aceita apenas Talon FX / Talon FXS, CANcoder e giroscópio Pigeon 2.
+                      {tr("CTRE Phoenix Swerve aceita apenas Talon FX / Talon FXS, CANcoder e giroscópio Pigeon 2.", "CTRE Phoenix Swerve only supports Talon FX / Talon FXS, CANcoder and the Pigeon 2 gyro.")}
                     </p>
                   )}
 
@@ -630,7 +632,7 @@ export function DrivetrainPanel() {
                 <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                      Cinemática &amp; Limites Físicos
+                      {tr("Cinemática & Limites Físicos", "Kinematics & Physical Limits")}
                     </p>
                     <Field
                       path="drivetrain.fieldOrientedDefault"
@@ -646,7 +648,7 @@ export function DrivetrainPanel() {
                     </Field>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                    <Field path="drivetrain.maxSpeedMps" label="Vel. Máx">
+                    <Field path="drivetrain.maxSpeedMps" label={tr("Vel. Máx", "Max Speed")}>
                       <UnitInput
                         type="number"
                         unit="m/s"
@@ -663,7 +665,7 @@ export function DrivetrainPanel() {
                         }}
                       />
                     </Field>
-                    <Field path="drivetrain.maxAngularSpeedRadPerSec" label="Giro Máx">
+                    <Field path="drivetrain.maxAngularSpeedRadPerSec" label={tr("Giro Máx", "Max Turn")}>
                       <UnitInput
                         type="number"
                         unit="rad/s"
@@ -680,7 +682,7 @@ export function DrivetrainPanel() {
                         }}
                       />
                     </Field>
-                    <Field path="drivetrain.wheelDiameterMeters" label="Diâm. Roda">
+                    <Field path="drivetrain.wheelDiameterMeters" label={tr("Diâm. Roda", "Wheel Diam.")}>
                       <UnitInput
                         type="number"
                         unit="m"
@@ -697,7 +699,7 @@ export function DrivetrainPanel() {
                         }}
                       />
                     </Field>
-                    <Field path="drivetrain.driveGearRatio" label="Redução Tração">
+                    <Field path="drivetrain.driveGearRatio" label={tr("Redução Tração", "Drive Ratio")}>
                       <UnitInput
                         type="number"
                         unit=":1"
@@ -715,7 +717,7 @@ export function DrivetrainPanel() {
                       />
                     </Field>
                     {isSwerve && (
-                      <Field path="drivetrain.steerGearRatio" label="Redução Direção">
+                      <Field path="drivetrain.steerGearRatio" label={tr("Redução Direção", "Steer Ratio")}>
                         <UnitInput
                           type="number"
                           unit=":1"
@@ -750,7 +752,7 @@ export function DrivetrainPanel() {
                         }}
                       />
                     </Field>
-                    <Field path="drivetrain.wheelBaseMeters" label="Entre-Eixos">
+                    <Field path="drivetrain.wheelBaseMeters" label={tr("Entre-Eixos", "Wheelbase")}>
                       <UnitInput
                         type="number"
                         unit="m"
@@ -767,7 +769,7 @@ export function DrivetrainPanel() {
                         }}
                       />
                     </Field>
-                    <Field path="drivetrain.maxLinearAccelMps2" label="Acel. Linear">
+                    <Field path="drivetrain.maxLinearAccelMps2" label={tr("Acel. Linear", "Linear Accel.")}>
                       <UnitInput
                         type="number"
                         unit="m/s²"
@@ -784,7 +786,7 @@ export function DrivetrainPanel() {
                         }}
                       />
                     </Field>
-                    <Field path="drivetrain.maxAngularAccelRadPerSec2" label="Acel. Angular">
+                    <Field path="drivetrain.maxAngularAccelRadPerSec2" label={tr("Acel. Angular", "Angular Accel.")}>
                       <UnitInput
                         type="number"
                         unit="rad/s²"
@@ -816,10 +818,10 @@ export function DrivetrainPanel() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
                     <p className="font-mono text-xs font-semibold text-[#93c5fd]">
-                      Lado Esquerdo {diffIsPwm ? "(PWM 0–9)" : ""}
+                      {tr("Lado Esquerdo", "Left Side")}{" "}{diffIsPwm ? "(PWM 0–9)" : ""}
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
-                      <Field path="drivetrain.differential.leftLeaderId" label="Líder">
+                      <Field path="drivetrain.differential.leftLeaderId" label={tr("Líder", "Leader")}>
                         <UnitInput
                           type="number"
                           unit={diffUnit}
@@ -847,7 +849,7 @@ export function DrivetrainPanel() {
                           type="number"
                           min={0}
                           max={diffMax}
-                          placeholder="Opc."
+                          placeholder={tr("Opc.", "Opt.")}
                           value={dt.differential.leftFollowerId ?? ""}
                           className="h-8 font-mono text-xs"
                           onChange={(e) => {
@@ -867,7 +869,7 @@ export function DrivetrainPanel() {
                     </div>
                     <Field
                       path="drivetrain.differential.leftInverted"
-                      label="Inverter Esquerda"
+                      label={tr("Inverter Esquerda", "Invert Left")}
                       layout="row"
                     >
                       <Switch
@@ -884,10 +886,10 @@ export function DrivetrainPanel() {
 
                   <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
                     <p className="font-mono text-xs font-semibold text-[#93c5fd]">
-                      Lado Direito {diffIsPwm ? "(PWM 0–9)" : ""}
+                      {tr("Lado Direito", "Right Side")}{" "}{diffIsPwm ? "(PWM 0–9)" : ""}
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
-                      <Field path="drivetrain.differential.rightLeaderId" label="Líder">
+                      <Field path="drivetrain.differential.rightLeaderId" label={tr("Líder", "Leader")}>
                         <UnitInput
                           type="number"
                           unit={diffUnit}
@@ -915,7 +917,7 @@ export function DrivetrainPanel() {
                           type="number"
                           min={0}
                           max={diffMax}
-                          placeholder="Opc."
+                          placeholder={tr("Opc.", "Opt.")}
                           value={dt.differential.rightFollowerId ?? ""}
                           className="h-8 font-mono text-xs"
                           onChange={(e) => {
@@ -935,7 +937,7 @@ export function DrivetrainPanel() {
                     </div>
                     <Field
                       path="drivetrain.differential.rightInverted"
-                      label="Inverter Direita"
+                      label={tr("Inverter Direita", "Invert Right")}
                       layout="row"
                     >
                       <Switch
@@ -955,7 +957,7 @@ export function DrivetrainPanel() {
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-center">
                     <span className="rounded-full border border-[#22304a] bg-[#0b0f17] px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider text-sky-400">
-                      ↑ Frente do Robô
+                      {tr("↑ Frente do Robô", "↑ Robot Front")}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -966,7 +968,7 @@ export function DrivetrainPanel() {
                           key={key}
                           className="rounded-lg border border-[#253552] bg-[#0f1624] p-3 space-y-2"
                         >
-                          <p className="font-mono text-xs font-semibold text-[#93c5fd]">{label}</p>
+                          <p className="font-mono text-xs font-semibold text-[#93c5fd]">{tr(...label)}</p>
                           <div className="grid grid-cols-3 gap-2">
                             <Field path={`drivetrain.modules.${key}.driveCanId`} label="Drive">
                               <Input
@@ -1116,7 +1118,7 @@ export function DrivetrainPanel() {
               <div className="space-y-4">
                 <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#93c5fd]">
-                    Assistentes Ciprix (org.ciprix.util.drivetrain)
+                    {tr("Assistentes Ciprix (org.ciprix.util.drivetrain)", "Ciprix Assists (org.ciprix.util.drivetrain)")}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <Field
@@ -1241,7 +1243,7 @@ export function DrivetrainPanel() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <Field
                     path="drivetrain.controls.resetGyroButton"
-                    label="Botão Piloto: Zerar Gyro"
+                    label={tr("Botão Piloto: Zerar Gyro", "Driver Button: Zero Gyro")}
                   >
                     <Select
                       className="h-8 text-xs font-mono"
@@ -1258,7 +1260,7 @@ export function DrivetrainPanel() {
                         }))
                       }
                     >
-                      <option value="">(Nenhum)</option>
+                      <option value="">{tr("(Nenhum)", "(None)")}</option>
                       {XBOX_BUTTON_OPTIONS.map((b) => (
                         <option key={b.value} value={b.value}>
                           {b.label}
@@ -1268,7 +1270,7 @@ export function DrivetrainPanel() {
                   </Field>
                   <Field
                     path="drivetrain.controls.toggleFieldOrientedButton"
-                    label="Botão Piloto: Field/Robot"
+                    label={tr("Botão Piloto: Field/Robot", "Driver Button: Field/Robot")}
                   >
                     <Select
                       className="h-8 text-xs font-mono"
@@ -1285,7 +1287,7 @@ export function DrivetrainPanel() {
                         }))
                       }
                     >
-                      <option value="">(Nenhum)</option>
+                      <option value="">{tr("(Nenhum)", "(None)")}</option>
                       {XBOX_BUTTON_OPTIONS.map((b) => (
                         <option key={b.value} value={b.value}>
                           {b.label}
@@ -1304,7 +1306,7 @@ export function DrivetrainPanel() {
                         Anti-Tipping Ciprix (org.ciprix.util.security.antitipping)
                       </p>
                     </div>
-                    <Field path="drivetrain.antiTipping.enabled" label="Ativar" layout="row">
+                    <Field path="drivetrain.antiTipping.enabled" label={tr("Ativar", "Enable")} layout="row">
                       <Switch
                         checked={Boolean(dt.antiTipping?.enabled)}
                         onCheckedChange={(checked) =>
@@ -1329,12 +1331,10 @@ export function DrivetrainPanel() {
                     <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
                     <div className="space-y-0.5 leading-relaxed">
                       <p className="font-semibold text-amber-100">
-                        Recomendação: programe e teste o robô primeiro!
+                        {tr("Recomendação: programe e teste o robô primeiro!", "Recommendation: program and test the robot first!")}
                       </p>
                       <p className="text-[11px] text-amber-200/90">
-                        Deixe o Anti-Tipping <strong>desativado</strong> enquanto calibra módulos, reduzões,
-                        PIDs e valida a direção normal em quadra. Confira no AdvantageScope se o Pitch/Roll
-                        do IMU apontam para o lado correto e só ative depois que o robô já estiver estável.
+                        {tr("Deixe o Anti-Tipping", "Keep Anti-Tipping")}{" "}<strong>{tr("desativado", "disabled")}</strong>{" "}{tr("enquanto calibra módulos, reduções, PIDs e valida a direção normal em quadra. Confira no AdvantageScope se o Pitch/Roll do IMU apontam para o lado correto e só ative depois que o robô já estiver estável.", "while you calibrate modules, gear ratios and PIDs and validate normal driving on the field. Check in AdvantageScope that the IMU Pitch/Roll point the right way, and only enable it once the robot is stable.")}
                       </p>
                     </div>
                   </div>
@@ -1361,7 +1361,7 @@ export function DrivetrainPanel() {
                     return (
                       <div className="space-y-3 pt-1">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <Field path="drivetrain.antiTipping.mode" label="Algoritmo Ciprix">
+                          <Field path="drivetrain.antiTipping.mode" label={tr("Algoritmo Ciprix", "Ciprix Algorithm")}>
                             <Select
                               className="h-8 text-xs font-mono"
                               value={at.mode}
@@ -1369,13 +1369,13 @@ export function DrivetrainPanel() {
                                 patchAt({ mode: e.target.value as "accel" | "simple" })
                               }
                             >
-                              <option value="accel">AntiTippingAccel (Preventivo + IMU Accel)</option>
-                              <option value="simple">AntiTipping (Proporcional Simples)</option>
+                              <option value="accel">{tr("AntiTippingAccel (Preventivo + IMU Accel)", "AntiTippingAccel (Preventive + IMU Accel)")}</option>
+                              <option value="simple">{tr("AntiTipping (Proporcional Simples)", "AntiTipping (Simple Proportional)")}</option>
                             </Select>
                           </Field>
                           <Field
                             path="drivetrain.antiTipping.tippingThresholdDeg"
-                            label="Limiar de inclinação (°)"
+                            label={tr("Limiar de inclinação (°)", "Tilt threshold (°)")}
                           >
                             <Input
                               type="number"
@@ -1396,7 +1396,7 @@ export function DrivetrainPanel() {
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                           <Field
                             path="drivetrain.antiTipping.maxCorrectionSpeedMps"
-                            label="Vel. Corr. (m/s)"
+                            label={tr("Vel. Corr. (m/s)", "Corr. Speed (m/s)")}
                           >
                             <Input
                               type="number"
@@ -1412,7 +1412,7 @@ export function DrivetrainPanel() {
                               }
                             />
                           </Field>
-                          <Field path="drivetrain.antiTipping.kP" label="Ganho kP">
+                          <Field path="drivetrain.antiTipping.kP" label={tr("Ganho kP", "kP Gain")}>
                             <Input
                               type="number"
                               step="0.02"
@@ -1429,7 +1429,7 @@ export function DrivetrainPanel() {
                             <>
                               <Field
                                 path="drivetrain.antiTipping.comHeightMeters"
-                                label="Altura CG (m)"
+                                label={tr("Altura CG (m)", "CG Height (m)")}
                               >
                                 <Input
                                   type="number"
@@ -1447,7 +1447,7 @@ export function DrivetrainPanel() {
                               </Field>
                               <Field
                                 path="drivetrain.antiTipping.dynamicAccelLimits"
-                                label="Limitar Acel."
+                                label={tr("Limitar Acel.", "Limit Accel.")}
                                 layout="row"
                               >
                                 <Switch
@@ -1474,10 +1474,10 @@ export function DrivetrainPanel() {
                   <div className="flex items-center gap-2">
                     <Eye className="h-4 w-4 text-emerald-400" />
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-                      Visão AprilTag (Limelight · k2026RebuiltWelded)
+                      {tr("Visão AprilTag (Limelight · k2026RebuiltWelded)", "AprilTag Vision (Limelight · k2026RebuiltWelded)")}
                     </p>
                   </div>
-                  <Field path="drivetrain.vision.enabled" label="Ativar" layout="row">
+                  <Field path="drivetrain.vision.enabled" label={tr("Ativar", "Enable")} layout="row">
                     <Switch
                       checked={dt.vision.enabled}
                       onCheckedChange={(checked) =>
@@ -1492,7 +1492,7 @@ export function DrivetrainPanel() {
 
                 {!dt.vision.enabled ? (
                   <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] p-4 text-center text-xs text-slate-400">
-                    Ative acima para adicionar câmeras Limelight com fusão automática de pose via{" "}
+                    {tr("Ative acima para adicionar câmeras Limelight com fusão automática de pose via", "Enable above to add Limelight cameras with automatic pose fusion via")}{" "}
                     <span className="font-mono">AprilTagVision</span>.
                   </p>
                 ) : (
@@ -1503,7 +1503,7 @@ export function DrivetrainPanel() {
                         className="grid grid-cols-12 gap-2 items-end rounded-lg border border-[#253552] bg-[#0b0f17] p-2.5"
                       >
                         <div className="col-span-4">
-                          <Field path={`drivetrain.vision.cameras.${cam.id}.name`} label="Nome">
+                          <Field path={`drivetrain.vision.cameras.${cam.id}.name`} label={tr("Nome", "Name")}>
                             <Input
                               value={cam.name}
                               className="h-8 text-xs font-mono"
@@ -1546,7 +1546,7 @@ export function DrivetrainPanel() {
                         <div className="col-span-2">
                           <Field
                             path={`drivetrain.vision.cameras.${cam.id}.stdDevFactor`}
-                            label="Peso"
+                            label={tr("Peso", "Weight")}
                           >
                             <Input
                               type="number"
@@ -1617,7 +1617,7 @@ export function DrivetrainPanel() {
                     >
                       <Camera className="h-3.5 w-3.5" />
                       <Plus className="h-3.5 w-3.5" />
-                      Adicionar Limelight
+                      {tr("Adicionar Limelight", "Add Limelight")}
                     </Button>
                   </div>
                 )}

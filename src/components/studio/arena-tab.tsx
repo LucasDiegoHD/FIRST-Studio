@@ -192,7 +192,7 @@ function formatMirrorLabel(mirror: ZoneMirror, locale: "pt" | "en"): string {
 }
 
 export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolean }) {
-  const { project, generatedFiles, updateProject, setActiveTab, locale } = useProject();
+  const { project, generatedFiles, updateProject, setActiveTab, locale, tr } = useProject();
   const fieldL = project.project.fieldLengthMeters;
   const fieldW = project.project.fieldWidthMeters;
   const userZones = useMemo(() => project.zones ?? [], [project.zones]);
@@ -371,7 +371,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
         if (!matchEdge) continue;
         if (eff.kind === "subsystemRequest") {
           const subName =
-            project.subsystems.find((s) => s.id === eff.subsystemId)?.name ?? "Subsistema";
+            project.subsystems.find((s) => s.id === eff.subsystemId)?.name ?? tr("Subsistema", "Subsystem");
           labels.push(`${subName}.${eff.request}`);
         } else if (eff.kind === "leds") {
           labels.push(`LED ${eff.pattern}`);
@@ -383,7 +383,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
       }
       return labels;
     },
-    [project.controls.pilotPriority, project.superstructure.transitions, project.subsystems],
+    [project.controls.pilotPriority, project.superstructure.transitions, project.subsystems, tr],
   );
 
   useEffect(() => {
@@ -459,7 +459,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
             const actionDesc = actionLabels.length > 0 ? ` · ⚡ ${actionLabels.join(", ")}` : "";
             events.push({
               id: `in-${az.id}-${now}`,
-              text: `Entrou em ${az.name}${actionDesc}`,
+              text: tr(`Entrou em ${az.name}${actionDesc}`, `Entered ${az.name}${actionDesc}`),
               tone: az.type === "forbidden" ? "alert" : "info",
             });
             if (actionLabels.length > 0) {
@@ -473,7 +473,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
             const leftLabels = zObj ? describeZoneActions(zObj, "leftZone") : [];
             events.push({
               id: `out-${oldId}-${now}`,
-              text: `Saiu de ${zObj?.name ?? oldId}${leftLabels.length > 0 ? ` · ⚡ ${leftLabels.join(", ")}` : ""}`,
+              text: tr(`Saiu de ${zObj?.name ?? oldId}${leftLabels.length > 0 ? ` · ⚡ ${leftLabels.join(", ")}` : ""}`, `Left ${zObj?.name ?? oldId}${leftLabels.length > 0 ? ` · ⚡ ${leftLabels.join(", ")}` : ""}`),
               tone: "info",
             });
           }
@@ -603,19 +603,19 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
               az.type === "speedLimit"
                 ? ` · Freio ${Math.round((az.speedFactor ?? 0.5) * 100)}%`
                 : az.type === "suction"
-                  ? " · Puxando ao eixo"
+                  ? tr(" · Puxando ao eixo", " · Pulling to axis")
                   : az.type === "magnet"
-                    ? ` · Ímã (${az.magnetSide ?? "any"})`
+                    ? tr(` · Ímã (${az.magnetSide ?? "any"})`, ` · Magnet (${az.magnetSide ?? "any"})`)
                     : az.type === "repulsion"
-                      ? " · Repulsão ativa"
+                      ? tr(" · Repulsão ativa", " · Repulsion active")
                       : az.type === "forbidden"
                         ? " · ALERTA PROIBIDA"
                         : actionLabels.length > 0
                           ? ` · ⚡ ${actionLabels.join(", ")}`
-                          : " · Gatilho ativo";
+                          : tr(" · Gatilho ativo", " · Trigger active");
             events.push({
               id: `in-${az.id}-${now}`,
-              text: `Entrou em ${az.name}${effect}`,
+              text: tr(`Entrou em ${az.name}${effect}`, `Entered ${az.name}${effect}`),
               tone: az.type === "forbidden" ? "alert" : az.type === "speedLimit" || az.type === "repulsion" ? "warn" : "info",
             });
             if (actionLabels.length > 0 || az.type === "trigger") {
@@ -632,7 +632,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
             const leftLabels = zObj ? describeZoneActions(zObj, "leftZone") : [];
             events.push({
               id: `out-${oldId}-${now}`,
-              text: `Saiu de ${zObj?.name ?? oldId}${leftLabels.length > 0 ? ` · ⚡ ${leftLabels.join(", ")}` : ""}`,
+              text: tr(`Saiu de ${zObj?.name ?? oldId}${leftLabels.length > 0 ? ` · ⚡ ${leftLabels.join(", ")}` : ""}`, `Left ${zObj?.name ?? oldId}${leftLabels.length > 0 ? ` · ⚡ ${leftLabels.join(", ")}` : ""}`),
               tone: "info",
             });
           }
@@ -661,6 +661,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
     return () => cancelAnimationFrame(rafId);
   }, [
     mode,
+    tr,
     zones,
     simAlliance,
     fieldL,
@@ -1251,10 +1252,10 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 <div className="inline-flex items-center gap-0.5 rounded-lg border border-[#22304a] bg-[#0b0f17] p-0.5">
                   {(
                     [
-                      { id: "select", label: "Mover", icon: <MousePointer className="h-3.5 w-3.5" /> },
-                      { id: "rectangle", label: "Retângulo", icon: <Square className="h-3.5 w-3.5" /> },
-                      { id: "circle", label: "Círculo", icon: <Circle className="h-3.5 w-3.5" /> },
-                      { id: "polygon", label: "Polígono", icon: <Hexagon className="h-3.5 w-3.5" /> },
+                      { id: "select", label: tr("Mover", "Move"), icon: <MousePointer className="h-3.5 w-3.5" /> },
+                      { id: "rectangle", label: tr("Retângulo", "Rectangle"), icon: <Square className="h-3.5 w-3.5" /> },
+                      { id: "circle", label: tr("Círculo", "Circle"), icon: <Circle className="h-3.5 w-3.5" /> },
+                      { id: "polygon", label: tr("Polígono", "Polygon"), icon: <Hexagon className="h-3.5 w-3.5" /> },
                     ] as const
                   ).map((item) => (
                     <button
@@ -1283,7 +1284,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                     onClick={() => finishPolygon(polyDraft)}
                   >
                     <Check className="h-3.5 w-3.5" />
-                    Fechar ({polyDraft.length})
+                    {tr("Fechar (", "Close (")}{polyDraft.length})
                   </Button>
                 )}
               </div>
@@ -1306,7 +1307,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Aliança Azul
+                    {tr("Aliança Azul", "Blue Alliance")}
                   </button>
                   <button
                     type="button"
@@ -1324,7 +1325,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Aliança Vermelha
+                    {tr("Aliança Vermelha", "Red Alliance")}
                   </button>
                 </div>
                 <Button
@@ -1338,7 +1339,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                   }}
                 >
                   <Play className="h-3 w-3" />
-                  {autoPatrol ? "Parar Teste" : "Testar Zonas"}
+                  {autoPatrol ? tr("Parar Teste", "Stop Test") : "Testar Zonas"}
                 </Button>
                 {autoRoutines.length > 0 && (
                   <div className="flex items-center gap-1">
@@ -1370,7 +1371,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                       }}
                     >
                       <Route className="h-3 w-3 text-sky-400" />
-                      {arenaAutoPlay ? "Parar Auto" : "Rodar Auto"}
+                      {arenaAutoPlay ? tr("Parar Auto", "Stop Auto") : tr("Rodar Auto", "Run Auto")}
                     </Button>
                   </div>
                 )}
@@ -1398,7 +1399,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                   }}
                 >
                   <RotateCcw className="h-3 w-3" />
-                  Resetar
+                  {tr("Resetar", "Reset")}
                 </Button>
               </div>
             )}
@@ -1438,7 +1439,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 }`}
               >
                 <Eye className="h-3 w-3" />
-                Espelho
+                {tr("Espelho", "Mirror")}
               </button>
               <input
                 ref={bgInputRef}
@@ -1459,7 +1460,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-2 text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60 transition-colors cursor-pointer"
               >
                 <ImagePlus className="h-3 w-3" />
-                Imagem
+                {tr("Imagem", "Image")}
               </button>
               {bgImageUrl && (
                 <>
@@ -1471,7 +1472,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                     value={Math.round(bgOpacity * 100)}
                     onChange={(e) => setBgOpacity(Number(e.target.value) / 100)}
                     className="w-12"
-                    title="Opacidade da imagem"
+                    title={tr("Opacidade da imagem", "Image opacity")}
                   />
                   <Button
                     size="icon"
@@ -2565,7 +2566,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
               </div>
               <span className="font-mono tabular-nums text-slate-300">
                 {mode === "simulate"
-                  ? `Pose: (${robotPose.x.toFixed(2)}m, ${robotPose.y.toFixed(2)}m) · Clique no campo para dirigir · WASD/Setas + Q/E`
+                  ? tr(`Pose: (${robotPose.x.toFixed(2)}m, ${robotPose.y.toFixed(2)}m) · Clique no campo para dirigir · WASD/Setas + Q/E`, `Pose: (${robotPose.x.toFixed(2)}m, ${robotPose.y.toFixed(2)}m) · Click the field to drive · WASD/Arrows + Q/E`)
                   : cursorField
                     ? `${
                         tool === "polygon" && polyDraft.length >= 3
@@ -2602,11 +2603,11 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 return (
                   <div className="rounded-lg border border-[#22304a] bg-[#0f1624] p-3 space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-300 font-medium">Velocidade atual</span>
+                      <span className="text-slate-300 font-medium">{tr("Velocidade atual", "Current speed")}</span>
                       <div className="flex items-center gap-2">
                         {simEval.speedFactor < 1 && (
                           <span className="rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
-                            Freio {Math.round(simEval.speedFactor * 100)}%
+                            {tr("Freio", "Brake")}{" "}{Math.round(simEval.speedFactor * 100)}%
                           </span>
                         )}
                         <span className="font-mono text-white font-semibold">
@@ -2630,7 +2631,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                    Zonas Ativas & SuperStructure
+                    {tr("Zonas Ativas & SuperStructure", "Active Zones & SuperStructure")}
                   </span>
                   <span className="font-mono text-[10px] text-slate-300 truncate">
                     Zones/Current: {simEval.currentZone?.name ?? "NONE"}
@@ -2638,7 +2639,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 </div>
                 {simEval.activeZones.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] px-3 py-2.5 text-[11px] text-slate-400">
-                    Fora de qualquer zona. Clique em uma zona abaixo ou no campo para dirigir o robô até ela.
+                    {tr("Fora de qualquer zona. Clique em uma zona abaixo ou no campo para dirigir o robô até ela.", "Outside every zone. Click a zone below or on the field to drive the robot to it.")}
                   </p>
                 ) : (
                   <div className="space-y-1.5">
@@ -2681,7 +2682,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                     <div className="rounded-lg border border-sky-500/40 bg-sky-950/30 p-2.5 space-y-1 text-[11px]">
                       {firedPilot.map((fp) => (
                         <div key={fp.id} className="flex items-center justify-between text-sky-200">
-                          <span>Regra Piloto:</span>
+                          <span>{tr("Regra Piloto:", "Driver Rule:")}</span>
                           <span className="font-mono font-semibold text-white">→ {fp.request}</span>
                         </div>
                       ))}
@@ -2716,7 +2717,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
               {zones.length > 0 && (
                 <div className="space-y-1.5">
                   <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                    Dirigir até zona (1 clique)
+                    {tr("Dirigir até zona (1 clique)", "Drive to zone (1 click)")}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
                     {zones.map((z) => (
@@ -2741,11 +2742,11 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
               {/* Live Event Log */}
               <div className="space-y-1.5 border-t border-[#22304a] pt-3">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                  Eventos em Campo
+                  {tr("Eventos em Campo", "Field Events")}
                 </span>
                 {simLogs.length === 0 ? (
                   <p className="text-[11px] text-slate-500">
-                    Nenhum evento ainda. Clique em &quot;Testar Zonas&quot; acima!
+                    {tr("Nenhum evento ainda. Clique em \"Testar Zonas\" acima!", "No events yet. Click \"Test Zones\" above!")}
                   </p>
                 ) : (
                   <div className="space-y-1 max-h-32 overflow-y-auto">
@@ -2781,7 +2782,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                   },
                   {
                     id: "presets",
-                    label: "Modelos 2026",
+                    label: tr("Modelos 2026", "2026 Templates"),
                     count: REBUILT_ZONE_PRESETS.length,
                   },
                 ] as const
@@ -2842,7 +2843,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                       variant="primary"
                       onClick={() => setInnerTab("presets")}
                     >
-                      Ver Modelos 2026
+                      {tr("Ver Modelos 2026", "View 2026 Templates")}
                     </Button>
                   </div>
                 ) : (
@@ -2897,7 +2898,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           ? `${Math.abs(selectedZone.shape.x2 - selectedZone.shape.x1).toFixed(2)} × ${Math.abs(selectedZone.shape.y2 - selectedZone.shape.y1).toFixed(2)} m`
                           : selectedZone.shape.kind === "circle"
                             ? `R = ${selectedZone.shape.radius.toFixed(2)} m`
-                            : `${selectedZone.shape.vertices.length} vértices`;
+                            : tr(`${selectedZone.shape.vertices.length} vértices`, `${selectedZone.shape.vertices.length} vertices`);
                       const strengthVal =
                         selectedZone.strength ??
                         (selectedZone.type === "suction"
@@ -3231,7 +3232,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                               <div className="space-y-2.5 rounded-lg border border-sky-500/35 bg-sky-950/15 p-2.5">
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="font-mono text-[10px] uppercase tracking-wider text-sky-300 font-semibold">
-                                    O que esta zona faz ({totalCount})
+                                    {tr("O que esta zona faz (", "What this zone does (")}{totalCount})
                                   </span>
                                 </div>
 
@@ -3260,7 +3261,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                     }
                                   >
                                     <Plus className="h-2.5 w-2.5 text-sky-400" />
-                                    Pedido Robô
+                                    {tr("Pedido Robô", "Robot Request")}
                                   </Button>
                                   <Button
                                     size="sm"
@@ -3293,7 +3294,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                     }
                                   >
                                     <Plus className="h-2.5 w-2.5 text-cyan-400" />
-                                    Transição
+                                    {tr("Transição", "Transition")}
                                   </Button>
                                   {motorSubs.length > 0 && (
                                     <Button
@@ -3318,7 +3319,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                       }}
                                     >
                                       <Plus className="h-2.5 w-2.5 text-emerald-400" />
-                                      Subsistema
+                                      {tr("Subsistema", "Subsystem")}
                                     </Button>
                                   )}
                                   {ledSubs.length > 0 && (
@@ -3373,7 +3374,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                     }
                                   >
                                     <Plus className="h-2.5 w-2.5 text-purple-300" />
-                                    Vibrar
+                                    {tr("Vibrar", "Rumble")}
                                   </Button>
                                   <Button
                                     size="sm"
@@ -3404,7 +3405,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
 
                                 {totalCount === 0 ? (
                                   <p className="text-[11px] text-amber-200/90">
-                                    Nenhuma ação configurada ainda. Escolha acima o que o robô deve fazer nessa área.
+                                    {tr("Nenhuma ação configurada ainda. Escolha acima o que o robô deve fazer nessa área.", "No actions configured yet. Choose above what the robot should do in this area.")}
                                   </p>
                                 ) : (
                                   <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
@@ -3420,7 +3421,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                         >
                                           <div className="flex items-center justify-between gap-1.5">
                                             <span className="font-mono text-[10px] font-semibold text-sky-300">
-                                              Pedido ao Robô (Piloto)
+                                              {tr("Pedido ao Robô (Piloto)", "Robot Request (Driver)")}
                                             </span>
                                             <Button
                                               size="icon"
@@ -3454,9 +3455,9 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                               }
                                               className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-[11px] text-white"
                                             >
-                                              <option value="enteredZone">Ao entrar</option>
-                                              <option value="inZone">Enquanto dentro</option>
-                                              <option value="leftZone">Ao sair</option>
+                                              <option value="enteredZone">{tr("Ao entrar", "On enter")}</option>
+                                              <option value="inZone">{tr("Enquanto dentro", "While inside")}</option>
+                                              <option value="leftZone">{tr("Ao sair", "On exit")}</option>
                                             </select>
                                             <select
                                               value={pb.request}
@@ -3482,9 +3483,9 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                               }
                                               className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-slate-300"
                                             >
-                                              <option value="any">Modo: Qualquer</option>
-                                              <option value="teleop">Só no Teleop</option>
-                                              <option value="auto">Só no Autônomo</option>
+                                              <option value="any">{tr("Modo: Qualquer", "Mode: Any")}</option>
+                                              <option value="teleop">{tr("Só no Teleop", "Teleop only")}</option>
+                                              <option value="auto">{tr("Só no Autônomo", "Auto only")}</option>
                                             </select>
                                             <select
                                               value={pb.allianceFilter ?? "any"}
@@ -3498,9 +3499,9 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                               }
                                               className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-slate-300"
                                             >
-                                              <option value="any">Aliança: Ambas</option>
-                                              <option value="Blue">Só Azul</option>
-                                              <option value="Red">Só Vermelha</option>
+                                              <option value="any">{tr("Aliança: Ambas", "Alliance: Both")}</option>
+                                              <option value="Blue">{tr("Só Azul", "Blue only")}</option>
+                                              <option value="Red">{tr("Só Vermelha", "Red only")}</option>
                                             </select>
                                           </div>
                                           {sensorOptions.length > 0 && (
@@ -3533,10 +3534,10 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                 }}
                                                 className="flex-1 h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-slate-300"
                                               >
-                                                <option value="">Sem condição de sensor</option>
+                                                <option value="">{tr("Sem condição de sensor", "No sensor condition")}</option>
                                                 {sensorOptions.map((o) => (
                                                   <option key={o.key} value={o.key}>
-                                                    E sensor {o.label}
+                                                    {tr("E sensor", "AND sensor")}{" "}{o.label}
                                                   </option>
                                                 ))}
                                               </select>
@@ -3556,7 +3557,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       })
                                                     }
                                                   />
-                                                  Sem peça
+                                                  {tr("Sem peça", "No piece")}
                                                 </label>
                                               )}
                                             </div>
@@ -3565,14 +3566,14 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                       );
                                     })}
 
-                                    {superActions.map((tr) => (
+                                    {superActions.map((sa) => (
                                       <div
-                                        key={tr.id}
+                                        key={sa.id}
                                         className="rounded border border-cyan-500/40 bg-[#0b111c] p-2 space-y-1.5 text-[11px]"
                                       >
                                         <div className="flex items-center justify-between gap-1.5">
                                           <span className="font-mono text-[10px] font-semibold text-cyan-300">
-                                            Transição SuperStructure
+                                            {tr("Transição SuperStructure", "SuperStructure Transition")}
                                           </span>
                                           <Button
                                             size="icon"
@@ -3585,7 +3586,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                   ...prev.superstructure,
                                                   transitions: (
                                                     prev.superstructure.transitions ?? []
-                                                  ).filter((x) => x.id !== tr.id),
+                                                  ).filter((x) => x.id !== sa.id),
                                                 },
                                               }))
                                             }
@@ -3595,7 +3596,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                         </div>
                                         <div className="grid grid-cols-3 gap-1">
                                           <select
-                                            value={tr.condition}
+                                            value={sa.condition}
                                             onChange={(e) =>
                                               updateProject((prev) => ({
                                                 ...prev,
@@ -3604,7 +3605,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                   transitions: (
                                                     prev.superstructure.transitions ?? []
                                                   ).map((x) =>
-                                                    x.id === tr.id
+                                                    x.id === sa.id
                                                       ? {
                                                           ...x,
                                                           condition: e.target.value as
@@ -3618,11 +3619,11 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                             }
                                             className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-white"
                                           >
-                                            <option value="inZone">Dentro</option>
-                                            <option value="outOfZone">Fora</option>
+                                            <option value="inZone">{tr("Dentro", "Inside")}</option>
+                                            <option value="outOfZone">{tr("Fora", "Outside")}</option>
                                           </select>
                                           <select
-                                            value={tr.fromState}
+                                            value={sa.fromState}
                                             onChange={(e) =>
                                               updateProject((prev) => ({
                                                 ...prev,
@@ -3631,7 +3632,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                   transitions: (
                                                     prev.superstructure.transitions ?? []
                                                   ).map((x) =>
-                                                    x.id === tr.id
+                                                    x.id === sa.id
                                                       ? { ...x, fromState: e.target.value }
                                                       : x,
                                                   ),
@@ -3647,7 +3648,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                             ))}
                                           </select>
                                           <select
-                                            value={tr.toState}
+                                            value={sa.toState}
                                             onChange={(e) =>
                                               updateProject((prev) => ({
                                                 ...prev,
@@ -3656,7 +3657,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                   transitions: (
                                                     prev.superstructure.transitions ?? []
                                                   ).map((x) =>
-                                                    x.id === tr.id
+                                                    x.id === sa.id
                                                       ? { ...x, toState: e.target.value }
                                                       : x,
                                                   ),
@@ -3687,12 +3688,12 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                           <div className="flex items-center justify-between gap-1.5">
                                             <span className="font-mono text-[10px] font-semibold text-emerald-300">
                                               {eff.kind === "subsystemRequest"
-                                                ? "Subsistema Direto"
+                                                ? tr("Subsistema Direto", "Direct Subsystem")
                                                 : eff.kind === "leds"
                                                   ? "LEDs"
                                                   : eff.kind === "rumble"
-                                                    ? "Vibração Controle"
-                                                    : "Log / Alerta"}
+                                                    ? tr("Vibração Controle", "Controller Rumble")
+                                                    : tr("Log / Alerta", "Log / Alert")}
                                             </span>
                                             <Button
                                               size="icon"
@@ -3718,9 +3719,9 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                               }
                                               className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-white"
                                             >
-                                              <option value="enteredZone">Ao entrar</option>
-                                              <option value="inZone">Enquanto dentro</option>
-                                              <option value="leftZone">Ao sair</option>
+                                              <option value="enteredZone">{tr("Ao entrar", "On enter")}</option>
+                                              <option value="inZone">{tr("Enquanto dentro", "While inside")}</option>
+                                              <option value="leftZone">{tr("Ao sair", "On exit")}</option>
                                             </select>
                                             <select
                                               value={eff.modeFilter ?? "any"}
@@ -3735,7 +3736,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                               }
                                               className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-slate-300"
                                             >
-                                              <option value="any">Modo: Tudo</option>
+                                              <option value="any">{tr("Modo: Tudo", "Mode: All")}</option>
                                               <option value="teleop">Teleop</option>
                                               <option value="auto">Auto</option>
                                             </select>
@@ -3752,9 +3753,9 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                               }
                                               className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-slate-300"
                                             >
-                                              <option value="any">Aliança: Ambas</option>
-                                              <option value="Blue">Azul</option>
-                                              <option value="Red">Vermelha</option>
+                                              <option value="any">{tr("Aliança: Ambas", "Alliance: Both")}</option>
+                                              <option value="Blue">{tr("Azul", "Blue")}</option>
+                                              <option value="Red">{tr("Vermelha", "Red")}</option>
                                             </select>
                                           </div>
 
@@ -3842,11 +3843,11 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                 }
                                                 className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-slate-200"
                                               >
-                                                <option value="solid">Sólido</option>
-                                                <option value="blink">Piscar</option>
-                                                <option value="breathe">Respirar</option>
-                                                <option value="rainbow">Arco-íris</option>
-                                                <option value="alliance">Aliança</option>
+                                                <option value="solid">{tr("Sólido", "Solid")}</option>
+                                                <option value="blink">{tr("Piscar", "Blink")}</option>
+                                                <option value="breathe">{tr("Respirar", "Breathe")}</option>
+                                                <option value="rainbow">{tr("Arco-íris", "Rainbow")}</option>
+                                                <option value="alliance">{tr("Aliança", "Alliance")}</option>
                                               </select>
                                               <input
                                                 type="color"
@@ -3882,9 +3883,9 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                 }
                                                 className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-white"
                                               >
-                                                <option value="pilot">Piloto</option>
-                                                <option value="copilot">Operador</option>
-                                                <option value="both">Ambos</option>
+                                                <option value="pilot">{tr("Piloto", "Driver")}</option>
+                                                <option value="copilot">{tr("Operador", "Operator")}</option>
+                                                <option value="both">{tr("Ambos", "Both")}</option>
                                               </select>
                                               <select
                                                 value={eff.pattern}
@@ -3900,10 +3901,10 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                 }
                                                 className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-purple-200"
                                               >
-                                                <option value="lightConfirm">Confirmação leve</option>
-                                                <option value="pulses">Pulsos</option>
-                                                <option value="continuous">Contínuo</option>
-                                                <option value="heavyWarning">Aviso forte</option>
+                                                <option value="lightConfirm">{tr("Confirmação leve", "Light confirmation")}</option>
+                                                <option value="pulses">{tr("Pulsos", "Pulses")}</option>
+                                                <option value="continuous">{tr("Contínuo", "Continuous")}</option>
+                                                <option value="heavyWarning">{tr("Aviso forte", "Strong warning")}</option>
                                               </select>
                                             </div>
                                           )}
@@ -3913,7 +3914,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                               <Input
                                                 className="h-6 px-1.5 text-[10px]"
                                                 value={eff.message}
-                                                placeholder="Mensagem no log..."
+                                                placeholder={tr("Mensagem no log...", "Log message...")}
                                                 onChange={(e) =>
                                                   updateDirectEffect(eff.id, (prev) =>
                                                     prev.kind === "log"
@@ -3937,7 +3938,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                     )
                                                   }
                                                 />
-                                                Alertar no Driver Station
+                                                {tr("Alertar no Driver Station", "Alert on Driver Station")}
                                               </label>
                                             </div>
                                           )}
@@ -3964,7 +3965,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                 }}
                                                 className="flex-1 h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-slate-300"
                                               >
-                                                <option value="">Sem sensor E</option>
+                                                <option value="">{tr("Sem sensor E", "No AND sensor")}</option>
                                                 {sensorOptions.map((o) => (
                                                   <option key={o.key} value={o.key}>
                                                     E {o.label}
@@ -3990,7 +3991,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       )
                                                     }
                                                   />
-                                                  Sem peça
+                                                  {tr("Sem peça", "No piece")}
                                                 </label>
                                               )}
                                             </div>
@@ -4174,7 +4175,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                               <div className="space-y-2 pt-1">
                                 <div className="flex items-center justify-between">
                                   <span className="font-mono text-[11px] uppercase text-slate-400">
-                                    Vértices ({selectedZone.shape.vertices.length})
+                                    {tr("Vértices (", "Vertices (")}{selectedZone.shape.vertices.length})
                                   </span>
                                   <Button
                                     size="sm"
@@ -4204,7 +4205,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                     }
                                   >
                                     <Plus className="h-3 w-3" />
-                                    Vértice
+                                    {tr("Vértice", "Vertex")}
                                   </Button>
                                 </div>
                                 <div className="space-y-1.5 max-h-40 overflow-y-auto">

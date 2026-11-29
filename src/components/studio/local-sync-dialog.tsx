@@ -10,6 +10,7 @@ import type {
   FolderSyncPlan,
   PlannedSyncEntry,
 } from "@/lib/local-folder";
+import { useProject } from "@/context/project-context";
 
 interface LocalSyncDialogProps {
   open: boolean;
@@ -28,6 +29,7 @@ export function LocalSyncDialog({
   applying,
   onConfirm,
 }: LocalSyncDialogProps) {
+  const { tr } = useProject();
   const [resolutions, setResolutions] = useState<Record<string, ConflictResolution>>({});
   const [expandedPaths, setExpandedPaths] = useState<Record<string, boolean>>({});
 
@@ -61,18 +63,18 @@ export function LocalSyncDialog({
           <div className="flex items-start justify-between gap-3 border-b border-[#22304a] px-5 py-4">
             <div>
               <Dialog.Title className="font-headline text-base font-semibold text-white">
-                Sincronizar com pasta local: {folderName}
+                {tr("Sincronizar com pasta local:", "Sync with local folder:")}{" "}{folderName}
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-xs text-slate-400">
-                Revise os diffs antes de gravar. Blocos{" "}
+                {tr("Revise os diffs antes de gravar. Blocos", "Review the diffs before writing.")}{" "}
                 <code className="font-mono text-[#93c5fd]">FIRST-STUDIO:BEGIN custom ...</code>{" "}
-                do disco são preservados automaticamente.
+                {tr("do disco são preservados automaticamente.", "blocks on disk are preserved automatically.")}
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
               <button
                 type="button"
-                aria-label="Fechar"
+                aria-label={tr("Fechar", "Close")}
                 className="rounded p-1 text-slate-400 hover:bg-[#19253d] hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
@@ -84,22 +86,22 @@ export function LocalSyncDialog({
             {plan.initializedSkeleton && (
               <Badge variant="default" className="gap-1">
                 <Sparkles className="h-3 w-3" />
-                Projeto WPILib completo
+                {tr("Projeto WPILib completo", "Full WPILib project")}
               </Badge>
             )}
-            <Badge variant="success">{creates.length} novos</Badge>
-            <Badge variant="default">{updates.length} atualizados</Badge>
+            <Badge variant="success">{creates.length}{" "}{tr("novos", "new")}</Badge>
+            <Badge variant="default">{updates.length}{" "}{tr("atualizados", "updated")}</Badge>
             {conflicts.length > 0 && (
-              <Badge variant="destructive">{conflicts.length} conflitos</Badge>
+              <Badge variant="destructive">{conflicts.length}{" "}{tr("conflitos", "conflicts")}</Badge>
             )}
-            <Badge variant="outline">{unchanged.length} sem alterações</Badge>
+            <Badge variant="outline">{unchanged.length}{" "}{tr("sem alterações", "unchanged")}</Badge>
           </div>
 
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2.5">
             {visibleEntries.length === 0 ? (
               <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] py-10 text-xs text-emerald-300">
                 <FileCheck2 className="h-4 w-4" />
-                Todos os arquivos da pasta já estão idênticos ao projeto gerado.
+                {tr("Todos os arquivos da pasta já estão idênticos ao projeto gerado.", "Every file in the folder already matches the generated project.")}
               </div>
             ) : (
               visibleEntries.map((entry) => {
@@ -172,7 +174,7 @@ export function LocalSyncDialog({
                                   : "text-slate-300 hover:text-white"
                               }`}
                             >
-                              Manter disco
+                              {tr("Manter disco", "Keep disk")}
                             </button>
                             <button
                               type="button"
@@ -188,7 +190,7 @@ export function LocalSyncDialog({
                                   : "text-slate-300 hover:text-white"
                               }`}
                             >
-                              Sobrescrever
+                              {tr("Sobrescrever", "Overwrite")}
                             </button>
                           </div>
                         )}
@@ -198,8 +200,8 @@ export function LocalSyncDialog({
                     {isConflict && (
                       <p className="px-9 pb-1 text-[11px] text-amber-200/90">
                         {entry.reason === "modified_outside_studio"
-                          ? "Editado manualmente fora dos blocos custom no VS Code."
-                          : "Arquivo já existia na pasta sem registro anterior no manifesto."}
+                          ? tr("Editado manualmente fora dos blocos custom no VS Code.", "Edited manually outside the custom blocks in VS Code.")
+                          : tr("Arquivo já existia na pasta sem registro anterior no manifesto.", "File already existed in the folder with no prior manifest entry.")}
                       </p>
                     )}
 
@@ -234,7 +236,7 @@ export function LocalSyncDialog({
               disabled={applying}
               onClick={() => onOpenChange(false)}
             >
-              Cancelar
+              {tr("Cancelar", "Cancel")}
             </Button>
             <Button
               variant="primary"
@@ -242,7 +244,7 @@ export function LocalSyncDialog({
               disabled={applying || (visibleEntries.length === 0 && !plan.initializedSkeleton)}
               onClick={() => void onConfirm(resolutions)}
             >
-              {applying ? "Gravando..." : "Gravar na pasta"}
+              {applying ? "Gravando..." : tr("Gravar na pasta", "Write to folder")}
             </Button>
           </div>
         </Dialog.Content>

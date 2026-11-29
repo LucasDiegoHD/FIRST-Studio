@@ -71,7 +71,7 @@ const XBOX_BUTTONS: { value: XboxButton; label: string; fullName: string }[] = [
 ];
 
 export function ControlsTab() {
-  const { project, generatedFiles, updateProject, setActiveTab, t } = useProject();
+  const { project, generatedFiles, updateProject, setActiveTab, t, tr } = useProject();
   const [port, setPort] = useState<"pilot" | "copilot">("pilot");
   const [selectedButton, setSelectedButton] = useState<XboxButton>("rightBumper");
   const [hoveredButton, setHoveredButton] = useState<XboxButton | null>(null);
@@ -120,7 +120,7 @@ export function ControlsTab() {
 
       ctx.fillStyle = "#f8fafc";
       ctx.font = "bold 30px sans-serif";
-      const roleLabel = port === "pilot" ? "PILOTO (XBOX 0)" : "COPILOTO (XBOX 1)";
+      const roleLabel = port === "pilot" ? tr("PILOTO (XBOX 0)", "DRIVER (XBOX 0)") : "COPILOTO (XBOX 1)";
       ctx.fillText(
         `${project.project.name || "FIRST Studio"} #${project.project.teamNumber} · ${roleLabel}`,
         48,
@@ -152,7 +152,7 @@ export function ControlsTab() {
 
       ctx.fillStyle = "#cbd5e1";
       ctx.font = "16px monospace";
-      ctx.fillText(summary || "Sem botões mapeados", 48, 950, canvas.width - 96);
+      ctx.fillText(summary || tr("Sem botões mapeados", "No buttons mapped"), 48, 950, canvas.width - 96);
 
       const pngUrl = canvas.toDataURL("image/png");
       const a = document.createElement("a");
@@ -437,8 +437,8 @@ export function ControlsTab() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Controles do Xbox"
-        description="Clique nos botões do controle para mapear comandos do piloto e overrides do copiloto."
+        title={tr("Controles do Xbox", "Xbox Controls")}
+        description={tr("Clique nos botões do controle para mapear comandos do piloto e overrides do copiloto.", "Click the controller buttons to map driver commands and co-driver overrides.")}
         actions={portSwitcher}
       />
 
@@ -447,7 +447,7 @@ export function ControlsTab() {
         <Card data-tour="controls-editor" className="xl:col-span-7 overflow-hidden bg-studio-glow">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-[#22304a] bg-[#0f1624]/80 py-4">
             <CardTitle className="text-lg">
-              {port === "pilot" ? "Controle do Piloto (Port 0)" : "Controle do Copiloto (Port 1)"}
+              {port === "pilot" ? tr("Controle do Piloto (Port 0)", "Driver Controller (Port 0)") : tr("Controle do Copiloto (Port 1)", "Co-driver Controller (Port 1)")}
             </CardTitle>
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1.5">
@@ -506,7 +506,7 @@ export function ControlsTab() {
                   </div>
                 ) : (
                   <span className="text-xs text-slate-400">
-                    Clique num comando abaixo para vincular
+                    {tr("Clique num comando abaixo para vincular", "Click a command below to bind it")}
                   </span>
                 )}
               </div>
@@ -563,7 +563,7 @@ export function ControlsTab() {
               <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[#22304a] pb-3">
                 <div className="flex items-center gap-2">
                   <Compass className="h-4 w-4 text-sky-400" />
-                  <CardTitle className="text-base">Tração (Sticks do Piloto)</CardTitle>
+                  <CardTitle className="text-base">{tr("Tração (Sticks do Piloto)", "Drivetrain (Driver Sticks)")}</CardTitle>
                 </div>
                 <Badge variant="outline">{project.drivetrain.type}</Badge>
               </CardHeader>
@@ -571,19 +571,19 @@ export function ControlsTab() {
                 <div className="grid grid-cols-2 gap-2 rounded-lg border border-[#22304a] bg-[#0f1624] p-2.5 font-mono">
                   <div>
                     <p className="text-[10px] text-slate-400">LEFT STICK</p>
-                    <p className="text-slate-200">Translação X/Y</p>
+                    <p className="text-slate-200">{tr("Translação X/Y", "X/Y Translation")}</p>
                   </div>
                   <div>
                     <p className="text-[10px] text-slate-400">RIGHT STICK</p>
                     <p className="text-slate-200">
                       {project.drivetrain.assistants.headingStickRotation
                         ? "HeadingStick"
-                        : "Rotação Omega"}
+                        : tr("Rotação Omega", "Omega Rotation")}
                     </p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <Field path="drivetrain.controls.resetGyroButton" label="Zerar Gyro">
+                  <Field path="drivetrain.controls.resetGyroButton" label={tr("Zerar Gyro", "Zero Gyro")}>
                     <Select
                       className="h-8 text-xs font-mono"
                       value={project.drivetrain.controls.resetGyroButton ?? ""}
@@ -606,7 +606,7 @@ export function ControlsTab() {
                         )
                       }
                     >
-                      <option value="">(Nenhum)</option>
+                      <option value="">{tr("(Nenhum)", "(None)")}</option>
                       {XBOX_BUTTONS.map((btn) => (
                         <option key={btn.value} value={btn.value}>
                           {btn.label}
@@ -640,7 +640,7 @@ export function ControlsTab() {
                         )
                       }
                     >
-                      <option value="">(Nenhum)</option>
+                      <option value="">{tr("(Nenhum)", "(None)")}</option>
                       {XBOX_BUTTONS.map((btn) => (
                         <option key={btn.value} value={btn.value}>
                           {btn.label}
@@ -719,7 +719,7 @@ export function ControlsTab() {
                     }}
                   >
                     <Plus className="h-3.5 w-3.5 text-emerald-300" />
-                    Zona
+                    {tr("Zona", "Zone")}
                   </Button>
                 )}
                 <Badge variant="outline">
@@ -732,7 +732,7 @@ export function ControlsTab() {
                   className="h-8 px-2.5 text-xs"
                 >
                   <Code2 className="h-3.5 w-3.5" />
-                  {showJava ? "Ocultar Java" : "Ver Java"}
+                  {showJava ? "Ocultar Java" : tr("Ver Java", "View Java")}
                 </Button>
               </div>
             </CardHeader>
@@ -741,7 +741,7 @@ export function ControlsTab() {
               {port === "pilot" ? (
                 project.controls.pilotPriority.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-[#253552] bg-[#0f1624] p-6 text-center text-[13px] text-slate-400">
-                    Selecione um botão no controle e clique num request para mapear.
+                    {tr("Selecione um botão no controle e clique num request para mapear.", "Select a controller button and click a request to map it.")}
                   </p>
                 ) : (
                   <div className="space-y-2.5">
@@ -998,7 +998,7 @@ export function ControlsTab() {
                             size="sm"
                             variant="outline"
                             className="h-7 px-1.5 font-mono text-[10px]"
-                            title="Adicionar condição E"
+                            title={tr("Adicionar condição E", "Add AND condition")}
                             onClick={(e) => {
                               e.stopPropagation();
                               const firstOwner = sensorOwners[0];
@@ -1040,7 +1040,7 @@ export function ControlsTab() {
                               }));
                             }}
                           >
-                            + E
+                            + {tr("E", "AND")}
                           </Button>
                           <Button
                             size="icon"
@@ -1107,7 +1107,7 @@ export function ControlsTab() {
                                           : "border-[#253552] bg-[#0b0f17] text-slate-400"
                                       }`}
                                     >
-                                      {cond.negated ? "NÃO (!)" : "SIM"}
+                                      {cond.negated ? tr("NÃO (!)", "NOT (!)") : tr("SIM", "YES")}
                                     </button>
                                     <Select
                                       className="h-7 w-24 font-mono text-[11px]"
@@ -1157,11 +1157,11 @@ export function ControlsTab() {
                                         }));
                                       }}
                                     >
-                                      <option value="button">Botão</option>
+                                      <option value="button">{tr("Botão", "Button")}</option>
                                       {sensorOwners.length > 0 && (
                                         <option value="sensor">Sensor</option>
                                       )}
-                                      {zones.length > 0 && <option value="zone">Zona</option>}
+                                      {zones.length > 0 && <option value="zone">{tr("Zona", "Zone")}</option>}
                                     </Select>
 
                                     {cond.kind === "button" && (
@@ -1356,7 +1356,7 @@ export function ControlsTab() {
                               className="flex basis-full items-center gap-2 border-t border-[#22304a]/70 pt-2 mt-0.5 text-[11px] text-slate-300"
                             >
                               <span className="font-mono text-[10px] uppercase text-slate-400 shrink-0">
-                                Gatilho ≥
+                                {tr("Gatilho ≥", "Trigger ≥")}
                               </span>
                               <input
                                 type="range"
@@ -1391,7 +1391,7 @@ export function ControlsTab() {
                 )
               ) : project.controls.copilotOverrides.length === 0 ? (
                 <p className="rounded-lg border border-dashed border-[#253552] bg-[#0f1624] p-6 text-center text-[13px] text-slate-400">
-                  Selecione um botão no controle e clique num comando de subsistema para mapear.
+                  {tr("Selecione um botão no controle e clique num comando de subsistema para mapear.", "Select a controller button and click a subsystem command to map it.")}
                 </p>
               ) : (
                 <div className="space-y-2.5">
@@ -1553,7 +1553,7 @@ export function ControlsTab() {
                           <div className="flex-1 min-w-[160px]">
                             <Field
                               path={`controls.copilotOverrides.${ov.id}.invertedRequest`}
-                              label="Ao segurar Inverter:"
+                              label={tr("Ao segurar Inverter:", "While holding Invert:")}
                             >
                               <Select
                                 className="h-7 font-mono text-[11px]"
@@ -1575,7 +1575,7 @@ export function ControlsTab() {
                                   }))
                                 }
                               >
-                                <option value="">(Não inverter)</option>
+                                <option value="">{tr("(Não inverter)", "(Don't invert)")}</option>
                                 {(sub?.fsm.requests ?? [])
                                   .filter((r) => r !== ov.request)
                                   .map((r) => (
@@ -1614,7 +1614,7 @@ export function ControlsTab() {
                                 })
                               }
                             >
-                              + Criar REVERSE
+                              {tr("+ Criar REVERSE", "+ Create REVERSE")}
                             </Button>
                           )}
                         </div>
@@ -1625,7 +1625,7 @@ export function ControlsTab() {
                               variant="outline"
                               className="text-[10px] border-amber-500/60 bg-amber-950/40 text-amber-300"
                             >
-                              Sem par de inversão
+                              {tr("Sem par de inversão", "No inversion pair")}
                             </Badge>
                           )}
                         </div>
@@ -1635,7 +1635,7 @@ export function ControlsTab() {
                             className="flex items-center gap-2 border-t border-[#22304a]/70 pt-2 text-[11px] text-slate-300"
                           >
                             <span className="font-mono text-[10px] uppercase text-slate-400 shrink-0">
-                              Gatilho ≥
+                              {tr("Gatilho ≥", "Trigger ≥")}
                             </span>
                             <input
                               type="range"
@@ -1704,7 +1704,7 @@ export function ControlsTab() {
                   <div className="flex items-center gap-2">
                     <ArrowLeftRight className="h-4 w-4 text-amber-400" />
                     <CardTitle className="text-base">
-                      Botão de Inverter Subsistemas (Shift)
+                      {tr("Botão de Inverter Subsistemas (Shift)", "Subsystem Invert Button (Shift)")}
                     </CardTitle>
                   </div>
                   <Button
@@ -1713,17 +1713,17 @@ export function ControlsTab() {
                     className="h-7 px-2.5 text-xs"
                     onClick={() => applyInvertButton(port, selectedButton)}
                   >
-                    Usar {selectedBtnMeta?.label ?? selectedButton} ({port === "pilot" ? "Piloto" : "Copiloto"})
+                    {tr("Usar", "Use")}{" "}{selectedBtnMeta?.label ?? selectedButton} ({port === "pilot" ? tr("Piloto", "Driver") : tr("Copiloto", "Co-driver")})
                   </Button>
                 </CardHeader>
                 <CardContent className="space-y-3 pt-4 text-xs">
                   <p className="text-[11px] text-slate-400">
-                    Enquanto segurar este botão, os botões do Copiloto executam a ação oposta (ex.:{" "}
+                    {tr("Enquanto segurar este botão, os botões do Copiloto executam a ação oposta (ex.:", "While this button is held, the co-driver buttons run the opposite action (e.g.")}{" "}
                     <span className="font-mono text-slate-200">INTAKE ⇄ EJECT</span>,{" "}
                     <span className="font-mono text-slate-200">SHOOT ⇄ REVERSE</span>).
                   </p>
                   <div className="grid grid-cols-2 gap-3">
-                    <Field path="controls.subsystemInvert.controller" label="Controle">
+                    <Field path="controls.subsystemInvert.controller" label={tr("Controle", "Controller")}>
                       <Select
                         className="h-8 text-xs"
                         value={invertCtrl}
@@ -1742,11 +1742,11 @@ export function ControlsTab() {
                           }));
                         }}
                       >
-                        <option value="copilot">Copiloto (Port 1)</option>
-                        <option value="pilot">Piloto (Port 0)</option>
+                        <option value="copilot">{tr("Copiloto (Port 1)", "Co-driver (Port 1)")}</option>
+                        <option value="pilot">{tr("Piloto (Port 0)", "Driver (Port 0)")}</option>
                       </Select>
                     </Field>
-                    <Field path="controls.subsystemInvert.button" label="Botão de Inverter">
+                    <Field path="controls.subsystemInvert.button" label={tr("Botão de Inverter", "Invert Button")}>
                       <Select
                         className="h-8 text-xs font-mono"
                         value={invertBtn ?? ""}
@@ -1757,7 +1757,7 @@ export function ControlsTab() {
                           )
                         }
                       >
-                        <option value="">(Desativado)</option>
+                        <option value="">{tr("(Desativado)", "(Disabled)")}</option>
                         {XBOX_BUTTONS.map((btn) => (
                           <option key={btn.value} value={btn.value}>
                             {btn.label}
@@ -1767,7 +1767,7 @@ export function ControlsTab() {
                     </Field>
                   </div>
                   {invertBtn && isAnalogTrigger(invertBtn) && (
-                    <Field path="controls.subsystemInvert.triggerThreshold" label="Gatilho ≥">
+                    <Field path="controls.subsystemInvert.triggerThreshold" label={tr("Gatilho ≥", "Trigger ≥")}>
                       <div className="flex items-center gap-2">
                         <input
                           type="range"
@@ -1863,14 +1863,14 @@ export function ControlsTab() {
                 rotationDeg: 180,
               },
               {
-                label: "+ Disparo Hub",
+                label: tr("+ Disparo Hub", "+ Hub Shot"),
                 name: "Alinhar Hub",
                 x: lm.blueHub.x1 - 1.25,
                 y: (lm.blueHub.y1 + lm.blueHub.y2) / 2,
                 rotationDeg: 0,
               },
               {
-                label: "+ Torre",
+                label: tr("+ Torre", "+ Tower"),
                 name: "Ir Torre",
                 x: lm.blueTower.x2 + 0.55,
                 y: (lm.blueTower.y1 + lm.blueTower.y2) / 2,
@@ -1884,7 +1884,7 @@ export function ControlsTab() {
                   <div className="flex items-center gap-2">
                     <Navigation className="h-4 w-4 text-cyan-400" />
                     <CardTitle className="text-base">
-                      Rotas AD* em Tempo Real (Ciprix LocalADStarAK)
+                      {tr("Rotas AD* em Tempo Real (Ciprix LocalADStarAK)", "Real-Time AD* Routes (Ciprix LocalADStarAK)")}
                     </CardTitle>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -1895,7 +1895,7 @@ export function ControlsTab() {
                       onClick={() => setActiveTab("autonomous")}
                     >
                       <Grid3X3 className="h-3.5 w-3.5 text-sky-400" />
-                      Grade NavGrid
+                      {tr("Grade NavGrid", "NavGrid")}
                     </Button>
                     <Button
                       size="sm"
@@ -1903,7 +1903,7 @@ export function ControlsTab() {
                       className="h-7 px-2.5 text-xs"
                       onClick={() =>
                         addAdStarTarget({
-                          name: `Ponto ${list.length + 1}`,
+                          name: tr(`Ponto ${list.length + 1}`, `Point ${list.length + 1}`),
                           x: round2(lm.blueAllianceLineX - 0.8),
                           y: round2(fieldW * 0.5),
                           rotationDeg: 0,
@@ -1911,7 +1911,7 @@ export function ControlsTab() {
                       }
                     >
                       <Plus className="h-3.5 w-3.5 text-cyan-400" />
-                      Nova Rota
+                      {tr("Nova Rota", "New Route")}
                     </Button>
                   </div>
                 </CardHeader>
@@ -1919,7 +1919,7 @@ export function ControlsTab() {
                 <CardContent className="space-y-3 pt-4 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] text-slate-400 mr-1">
-                      Mapear em <strong className="font-mono text-white">{selectedBtnMeta?.label ?? selectedButton}</strong> ({port === "pilot" ? "Piloto" : "Copiloto"}):
+                      {tr("Mapear em", "Map to")}{" "}<strong className="font-mono text-white">{selectedBtnMeta?.label ?? selectedButton}</strong> ({port === "pilot" ? tr("Piloto", "Driver") : tr("Copiloto", "Co-driver")}):
                     </span>
                     {quickPresets.map((qp) => (
                       <Button
@@ -1936,8 +1936,7 @@ export function ControlsTab() {
 
                   {list.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-[#253552] bg-[#0f1624] p-4 text-center text-xs text-slate-400">
-                      Clique em um botão no Xbox e escolha um destino acima para dirigir até lá com o
-                      AD* desviando dos obstáculos (<span className="font-mono">navgrid.json</span>).
+                      {tr("Clique em um botão no Xbox e escolha um destino acima para dirigir até lá com o AD* desviando dos obstáculos (", "Click an Xbox button and pick a destination above to drive there with AD* avoiding obstacles (")}<span className="font-mono">navgrid.json</span>).
                     </p>
                   ) : (
                     <div className="space-y-2.5">
@@ -1974,8 +1973,8 @@ export function ControlsTab() {
                                 )
                               }
                             >
-                              <option value="pilot">Piloto</option>
-                              <option value="copilot">Copiloto</option>
+                              <option value="pilot">{tr("Piloto", "Driver")}</option>
+                              <option value="copilot">{tr("Copiloto", "Co-driver")}</option>
                             </Select>
                             <Select
                               className="h-7 w-20 font-mono text-[11px]"
@@ -2016,8 +2015,8 @@ export function ControlsTab() {
                                 )
                               }
                             >
-                              <option value="whileTrue">Segurar (whileTrue)</option>
-                              <option value="onTrue">1 toque (onTrue)</option>
+                              <option value="whileTrue">{tr("Segurar (whileTrue)", "Hold (whileTrue)")}</option>
+                              <option value="onTrue">{tr("1 toque (onTrue)", "1 press (onTrue)")}</option>
                             </Select>
                             <Button
                               size="icon"
@@ -2034,7 +2033,7 @@ export function ControlsTab() {
 
                           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 items-center">
                             <div className="flex items-center gap-1">
-                              <span className="font-mono text-[10px] text-slate-400">Modo</span>
+                              <span className="font-mono text-[10px] text-slate-400">{tr("Modo", "Mode")}</span>
                               <Select
                                 className="h-7 flex-1 text-[11px] font-mono"
                                 value={tp.mode}
@@ -2053,7 +2052,7 @@ export function ControlsTab() {
                                 }
                               >
                                 <option value="pose">Pose 2D</option>
-                                <option value="path">Ir até .path</option>
+                                <option value="path">{tr("Ir até .path", "Go to .path")}</option>
                               </Select>
                             </div>
 
@@ -2134,7 +2133,7 @@ export function ControlsTab() {
                                   >
                                     {!autoPaths.some((p) => p.name === tp.pathName) && (
                                       <option value={tp.pathName ?? ""}>
-                                        {tp.pathName || "(Selecione .path)"}
+                                        {tp.pathName || tr("(Selecione .path)", "(Select .path)")}
                                       </option>
                                     )}
                                     {autoPaths.map((p) => (
@@ -2163,7 +2162,7 @@ export function ControlsTab() {
 
                           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 border-t border-[#22304a]/70 pt-2">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono text-[10px] text-slate-400">Vel Máx</span>
+                              <span className="font-mono text-[10px] text-slate-400">{tr("Vel Máx", "Max Vel")}</span>
                               <Input
                                 type="number"
                                 step="0.2"
@@ -2202,13 +2201,13 @@ export function ControlsTab() {
                                       )
                                     }
                                   />
-                                  Flip aliança
+                                  {tr("Flip aliança", "Alliance flip")}
                                 </label>
                               )}
                             </div>
 
                             <div className="flex items-center gap-1.5">
-                              <span className="font-mono text-[10px] text-emerald-300">Ao chegar:</span>
+                              <span className="font-mono text-[10px] text-emerald-300">{tr("Ao chegar:", "On arrival:")}</span>
                               <Select
                                 className="h-6 w-32 text-[10px] font-mono"
                                 value={tp.onArrivalRequest ?? ""}
@@ -2222,7 +2221,7 @@ export function ControlsTab() {
                                   )
                                 }
                               >
-                                <option value="">(Só dirigir)</option>
+                                <option value="">{tr("(Só dirigir)", "(Drive only)")}</option>
                                 {project.superstructure.requests.map((req) => (
                                   <option key={req} value={req}>
                                     {req}

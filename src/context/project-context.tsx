@@ -53,6 +53,8 @@ interface ProjectContextValue {
   hoverHintsEnabled: boolean;
   setHoverHintsEnabled: (enabled: boolean) => void;
   t: (key: TranslationKey) => string;
+  /** Inline bilingual text: returns the string for the active locale. */
+  tr: (pt: string, en: string) => string;
   activeTab: StudioTab;
   setActiveTab: (tab: StudioTab) => void;
   selectedSubsystemId: string | null;
@@ -298,6 +300,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const t = useCallback((key: TranslationKey) => translate(locale, key), [locale]);
+  const tr = useCallback((pt: string, en: string) => (locale === "pt" ? pt : en), [locale]);
   const issues = useMemo(() => validateProject(project, locale), [project, locale]);
   const generatedFiles = useMemo(() => generateProjectFiles(project), [project]);
 
@@ -309,6 +312,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     hoverHintsEnabled,
     setHoverHintsEnabled,
     t,
+    tr,
     activeTab,
     setActiveTab,
     selectedSubsystemId,

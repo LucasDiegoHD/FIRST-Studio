@@ -21,7 +21,7 @@ import {
 import { RumblePreview } from "./fsm/rumble-preview";
 
 export function SuperStructureTab() {
-  const { project, updateProject, locale, t } = useProject();
+  const { project, updateProject, locale, t, tr: tx } = useProject();
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [effectState, setEffectState] = useState(
     project.superstructure.states[0] ?? "IDLE",
@@ -206,10 +206,10 @@ export function SuperStructureTab() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-                Interlocks &amp; Sequenciamento (atGoal)
+                {tx("Interlocks & Sequenciamento (atGoal)", "Interlocks & Sequencing (atGoal)")}
               </h3>
               <p className="text-[11px] text-slate-400">
-                Transições automáticas da SuperStructure via <code className="font-mono text-[#93c5fd]">transitionTo / transitionAfter</code>.
+                {tx("Transições automáticas da SuperStructure via", "Automatic SuperStructure transitions via")}{" "}<code className="font-mono text-[#93c5fd]">transitionTo / transitionAfter</code>.
               </p>
             </div>
             <Button
@@ -235,13 +235,13 @@ export function SuperStructureTab() {
               }}
             >
               <Plus className="h-3.5 w-3.5" />
-              Adicionar Interlock
+              {tx("Adicionar Interlock", "Add Interlock")}
             </Button>
           </div>
 
           {(sup.transitions ?? []).length === 0 ? (
             <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] px-3 py-2.5 text-xs text-slate-400">
-              Nenhum interlock configurado. Use <code className="font-mono text-slate-300">allAtGoal</code> para exigir que todos os subsistemas atinjam o alvo antes de disparar.
+              {tx("Nenhum interlock configurado. Use", "No interlocks configured. Use")}{" "}<code className="font-mono text-slate-300">allAtGoal</code>{" "}{tx("para exigir que todos os subsistemas atinjam o alvo antes de disparar.", "to require every subsystem to reach its goal before firing.")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -510,10 +510,10 @@ export function SuperStructureTab() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-                Efeitos Globais por RobotState (LEDs · Log · Rumble)
+                {tx("Efeitos Globais por RobotState (LEDs · Log · Rumble)", "Global Effects per RobotState (LEDs · Log · Rumble)")}
               </h3>
               <p className="text-[11px] text-slate-400">
-                Conectados no RobotContainer via <code className="font-mono text-[#93c5fd]">superStructure.inState(...)</code> sem acoplar subsistemas.
+                {tx("Conectados no RobotContainer via", "Wired in RobotContainer via")}{" "}<code className="font-mono text-[#93c5fd]">superStructure.inState(...)</code>{" "}{tx("sem acoplar subsistemas.", "without coupling subsystems.")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -599,7 +599,7 @@ export function SuperStructureTab() {
 
           {currentEffects.length === 0 ? (
             <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] px-3 py-2 text-xs text-slate-400">
-              Nenhum efeito global em <span className="font-mono text-slate-200">{activeEffectState}</span>.
+              {tx("Nenhum efeito global em", "No global effects in")}{" "}<span className="font-mono text-slate-200">{activeEffectState}</span>.
             </p>
           ) : (
             <div className="space-y-2">
@@ -787,9 +787,9 @@ export function SuperStructureTab() {
                             )
                           }
                         >
-                          <option value="pilot">Piloto</option>
-                          <option value="copilot">Copiloto</option>
-                          <option value="both">Ambos</option>
+                          <option value="pilot">{tx("Piloto", "Driver")}</option>
+                          <option value="copilot">{tx("Copiloto", "Co-driver")}</option>
+                          <option value="both">{tx("Ambos", "Both")}</option>
                         </Select>
                         <Select
                           value={eff.pattern}
@@ -870,7 +870,7 @@ export function SuperStructureTab() {
             onClick={() => setShowAdvanced((v) => !v)}
             className="flex w-full items-center justify-between rounded-lg border border-[#22304a] bg-[#0f1624] px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:border-[#3b6bb5] cursor-pointer"
           >
-            <span>Avançado (Request → State &amp; Mermaid)</span>
+            <span>{tx("Avançado (Request → State & Mermaid)", "Advanced (Request → State & Mermaid)")}</span>
             <ChevronDown
               className={`h-4 w-4 text-slate-400 transition-transform ${
                 showAdvanced ? "rotate-180" : ""

@@ -132,7 +132,7 @@ export function CodeTab({
     loadProject,
     updateProject,
     issues,
-    t,
+    t, tr,
   } = useProject();
 
   const [fsSupported, setFsSupported] = useState(false);
@@ -186,7 +186,7 @@ export function CodeTab({
     const target = dirHandle ?? (await pickLocalDirectory());
     const ok = await ensureReadWritePermission(target, true);
     if (!ok) {
-      setFolderFeedback("Permissão de leitura/escrita negada para a pasta.");
+      setFolderFeedback(tr("Permissão de leitura/escrita negada para a pasta.", "Read/write permission denied for the folder."));
       return null;
     }
     await saveDirectoryHandle(target);
@@ -202,7 +202,7 @@ export function CodeTab({
         dirHandle && needsReconnect ? dirHandle : await pickLocalDirectory();
       const ok = await ensureReadWritePermission(picked, true);
       if (!ok) {
-        setFolderFeedback("Permissão negada pelo navegador.");
+        setFolderFeedback(tr("Permissão negada pelo navegador.", "Permission denied by the browser."));
         return;
       }
       await saveDirectoryHandle(picked);
@@ -212,11 +212,11 @@ export function CodeTab({
       const jsonText = await readTextFile(picked, "ciprix-project.json");
       if (jsonText) {
         setFolderFeedback(
-          `Pasta "${picked.name}" conectada (contém ciprix-project.json — clique em Abrir ou Salvar).`,
+          tr(`Pasta "${picked.name}" conectada (contém ciprix-project.json — clique em Abrir ou Salvar).`, `Folder "${picked.name}" connected (contains ciprix-project.json — click Open or Save).`),
         );
       } else {
         setFolderFeedback(
-          `Pasta "${picked.name}" conectada. Clique em "Salvar na pasta" para gravar o projeto.`,
+          tr(`Pasta "${picked.name}" conectada. Clique em "Salvar na pasta" para gravar o projeto.`, `Folder "${picked.name}" connected. Click "Save to folder" to write the project.`),
         );
       }
     } catch {
@@ -231,19 +231,19 @@ export function CodeTab({
       if (!handle) return;
       const jsonText = await readTextFile(handle, "ciprix-project.json");
       if (!jsonText) {
-        setFolderFeedback(`Nenhum ciprix-project.json encontrado em "${handle.name}".`);
+        setFolderFeedback(tr(`Nenhum ciprix-project.json encontrado em "${handle.name}".`, `No ciprix-project.json found in "${handle.name}".`));
         return;
       }
       const parsed = parseProjectWithMigration(JSON.parse(jsonText));
       if (!parsed.ok) {
-        setFolderFeedback("Arquivo ciprix-project.json inválido nesta pasta.");
+        setFolderFeedback(tr("Arquivo ciprix-project.json inválido nesta pasta.", "Invalid ciprix-project.json file in this folder."));
         return;
       }
       loadProject(parsed.data);
-      setFolderFeedback(`Projeto carregado de "${handle.name}".`);
+      setFolderFeedback(tr(`Projeto carregado de "${handle.name}".`, `Project loaded from "${handle.name}".`));
     } catch (err) {
       setFolderFeedback(
-        err instanceof Error ? err.message : "Falha ao abrir projeto da pasta.",
+        err instanceof Error ? err.message : tr("Falha ao abrir projeto da pasta.", "Failed to open project from folder."),
       );
     }
   };
@@ -258,7 +258,7 @@ export function CodeTab({
       setSyncDialogOpen(true);
     } catch (err) {
       setFolderFeedback(
-        err instanceof Error ? err.message : "Falha ao preparar sincronização.",
+        err instanceof Error ? err.message : tr("Falha ao preparar sincronização.", "Failed to prepare sync."),
       );
     }
   };
@@ -277,14 +277,14 @@ export function CodeTab({
       );
       setSyncDialogOpen(false);
       setFolderFeedback(
-        `Sincronizado em "${dirHandle.name}": ${res.writtenCount} gravados` +
+        tr(`Sincronizado em "${dirHandle.name}": ${res.writtenCount} gravados`, `Synced to "${dirHandle.name}": ${res.writtenCount} written`) +
           (res.preservedCustomFileCount > 0
-            ? `, ${res.preservedCustomFileCount} com blocos custom preservados`
+            ? tr(`, ${res.preservedCustomFileCount} com blocos custom preservados`, `, ${res.preservedCustomFileCount} with custom blocks preserved`)
             : "") +
-          (res.skippedConflicts > 0 ? `, ${res.skippedConflicts} mantidos do disco.` : "."),
+          (res.skippedConflicts > 0 ? tr(`, ${res.skippedConflicts} mantidos do disco.`, `, ${res.skippedConflicts} kept from disk.`) : "."),
       );
     } catch (err) {
-      setFolderFeedback(err instanceof Error ? err.message : "Erro ao gravar na pasta.");
+      setFolderFeedback(err instanceof Error ? err.message : tr("Erro ao gravar na pasta.", "Error writing to folder."));
     } finally {
       setSyncing(false);
     }
@@ -314,8 +314,8 @@ export function CodeTab({
     <div className="space-y-6">
       <Card data-tour="export-actions" className="p-5">
         <PageHeader
-          title="Exportar Projeto"
-          description="Revise os arquivos Ciprix 2026.3.0 gerados e baixe o projeto pronto para WPILib."
+          title={tr("Exportar Projeto", "Export Project")}
+          description={tr("Revise os arquivos Ciprix 2026.3.0 gerados e baixe o projeto pronto para WPILib.", "Review the generated Ciprix 2026.3.0 files and download the WPILib-ready project.")}
           actions={
             <div className="flex flex-wrap items-center gap-2">
             {fsSupported && (
@@ -325,13 +325,13 @@ export function CodeTab({
                     <FolderOpen className="h-4 w-4 text-[#60a5fa]" />
                     {dirHandle && needsReconnect
                       ? `Reconectar ${dirHandle.name}`
-                      : "Conectar pasta local"}
+                      : tr("Conectar pasta local", "Connect local folder")}
                   </Button>
                 ) : (
                   <>
                     <Button size="sm" variant="outline" onClick={() => void handleLoadFromFolder()}>
                       <FolderOpen className="h-4 w-4 text-slate-300" />
-                      Abrir ({dirHandle.name})
+                      {tr("Abrir (", "Open (")}{dirHandle.name})
                     </Button>
                     <Button
                       size="sm"
@@ -340,12 +340,12 @@ export function CodeTab({
                       onClick={() => void handleOpenSyncDialog()}
                     >
                       <FolderSync className="h-4 w-4 text-emerald-300" />
-                      Salvar na pasta
+                      {tr("Salvar na pasta", "Save to folder")}
                     </Button>
                     <Button
                       size="icon"
                       variant="ghost"
-                      title="Desconectar pasta local"
+                      title={tr("Desconectar pasta local", "Disconnect local folder")}
                       onClick={() => void handleDisconnectFolder()}
                     >
                       <Unlink className="h-4 w-4 text-slate-400" />
@@ -362,7 +362,7 @@ export function CodeTab({
               onClick={() => setShowBridge((v) => !v)}
             >
               <Rocket className="h-4 w-4 text-cyan-300" />
-              Enviar ao Robô (Bridge)
+              {tr("Enviar ao Robô (Bridge)", "Deploy to Robot (Bridge)")}
             </Button>
 
             <Button
@@ -405,11 +405,11 @@ export function CodeTab({
         <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-xs">
           <div className="flex flex-wrap items-center gap-6">
             <div>
-              <span className="text-slate-400">Equipe: </span>
+              <span className="text-slate-400">{tr("Equipe:", "Team:")}{" "}</span>
               <strong className="text-white">#{project.project.teamNumber}</strong>
             </div>
             <div>
-              <span className="text-slate-400">Arquivos: </span>
+              <span className="text-slate-400">{tr("Arquivos:", "Files:")}{" "}</span>
               <strong className="text-white">{generatedFiles.length}</strong>
             </div>
             <div>
@@ -421,7 +421,7 @@ export function CodeTab({
           </div>
 
           <Badge variant={errorCount === 0 ? "success" : "destructive"}>
-            {errorCount === 0 ? "Validação OK" : `${errorCount} erros`}
+            {errorCount === 0 ? tr("Validação OK", "Validation OK") : `${errorCount} erros`}
           </Badge>
         </div>
       </Card>
