@@ -449,7 +449,10 @@ export function RobotFlowView({
 
   const dragCounter = useRef(0);
   const dragPayloadRef = useRef<
-    { kind: "new"; type: SubsystemType } | { kind: "reorder"; id: string } | null
+    | { kind: "new"; type: SubsystemType }
+    | { kind: "drivetrain" }
+    | { kind: "reorder"; id: string }
+    | null
   >(null);
   const prevCountRef = useRef(project.subsystems.length);
   const positionsRef = useRef<Record<string, { x: number; y: number }>>({});
@@ -713,6 +716,10 @@ export function RobotFlowView({
       addSubsystem(activePayload.type);
       return;
     }
+    if (activePayload?.kind === "drivetrain") {
+      openDrivetrain();
+      return;
+    }
 
     const kind = raw as SubsystemType;
     if (VALID_TYPES.has(kind)) {
@@ -794,9 +801,16 @@ export function RobotFlowView({
               </p>
               <button
                 type="button"
+                draggable
+                onDragStart={(e) => {
+                  dragPayloadRef.current = { kind: "drivetrain" };
+                  e.dataTransfer.setData("text/plain", "drivetrain");
+                  e.dataTransfer.effectAllowed = "copy";
+                }}
+                onDragEnd={clearDragState}
                 onClick={openDrivetrain}
                 className={cn(
-                  "group w-full select-none flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:scale-[1.02] hover:border-[#60a5fa] hover:bg-[#19253d] cursor-pointer",
+                  "group w-full select-none flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:scale-[1.02] hover:border-[#60a5fa] hover:bg-[#19253d] active:scale-[0.98] cursor-grab active:cursor-grabbing",
                   isDrivetrainSelected
                     ? "border-sky-400 bg-[#19253d]"
                     : "border-[#2c3f61] bg-[#0f1624]",
