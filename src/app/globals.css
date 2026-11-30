@@ -270,7 +270,10 @@ body {
   .animate-motor-cw,
   .animate-motor-ccw,
   .animate-flow-dash,
-  .animate-error-pulse {
+  .animate-error-pulse,
+  [data-radix-popper-content-wrapper] > [data-state],
+  [role="dialog"][data-state="open"],
+  [role="alertdialog"][data-state="open"] {
     animation: none !important;
   }
 }
@@ -325,4 +328,22 @@ input[type="range"]::-moz-range-thumb {
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--color-accent-border);
+}
+
+/* Micro-polish: consistent enter motion for every Radix layer (dialogs, popovers, menus, tooltips) */
+[data-radix-popper-content-wrapper] > [data-state="open"],
+[data-radix-popper-content-wrapper] > [data-state="delayed-open"],
+[data-radix-popper-content-wrapper] > [data-state="instant-open"] {
+  animation: fade-in 0.14s ease-out backwards;
+}
+
+[role="dialog"][data-state="open"]:not([data-radix-popper-content-wrapper] *),
+[role="alertdialog"][data-state="open"] {
+  animation: pop-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* Themed keyboard focus; :where() keeps specificity 0 so component focus styles still win */
+:where(a, button, summary, [role="button"], [role="tab"], [role="menuitem"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--color-accent-bright);
+  outline-offset: 2px;
 }
