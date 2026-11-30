@@ -171,8 +171,8 @@ function RequestFlowNode({ data }: NodeProps<Node<RequestNodeData>>) {
         !data.isBound
           ? "border-dashed border-amber-500/75 bg-amber-950/20 hover:border-amber-400"
           : data.isActive
-            ? "border-[#60a5fa] bg-[#142c4f] shadow-[0_0_22px_-6px_rgba(59,130,246,0.75)]"
-            : "border-[#2b3f63] bg-[#11192b] hover:border-[#60a5fa]/70"
+            ? "border-accent-bright bg-accent shadow-[0_0_22px_-6px_rgba(59,130,246,0.75)]"
+            : "border-[#2b3f63] bg-[#11192b] hover:border-accent-bright/70"
       }`}
     >
       <div className="flex items-center justify-between gap-1.5">
@@ -188,7 +188,7 @@ function RequestFlowNode({ data }: NodeProps<Node<RequestNodeData>>) {
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {data.isInitial && (
-            <span className="rounded bg-[#142c4f] border border-[#3b6bb5]/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#93c5fd]">
+            <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-accent-fg">
               {tx("padrão", "default")}
             </span>
           )}
@@ -213,7 +213,7 @@ function RequestFlowNode({ data }: NodeProps<Node<RequestNodeData>>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-3 !w-3 !border-2 !border-[#0b0f17] !bg-sky-400 hover:!scale-125 transition-transform"
+        className="!h-3 !w-3 !border-2 !border-void !bg-sky-400 hover:!scale-125 transition-transform"
       />
     </div>
   );
@@ -277,10 +277,10 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
         data.errorCount > 0
           ? "border-rose-500 ring-1 ring-rose-500/60 bg-[#1c1624]"
           : data.isActive
-            ? "border-[#60a5fa] bg-[#142c4f] shadow-[0_0_24px_-6px_rgba(59,130,246,0.7)]"
+            ? "border-accent-bright bg-accent shadow-[0_0_24px_-6px_rgba(59,130,246,0.7)]"
             : data.isSelected
-              ? "border-[#60a5fa]/80 ring-1 ring-[#60a5fa]/35 bg-[#18233a]"
-              : "border-[#253552] bg-[#131c2e] hover:border-[#3b6bb5]"
+              ? "border-accent-bright/80 ring-1 ring-accent-bright/35 bg-[#18233a]"
+              : "border-line-strong bg-surface hover:border-accent-border"
       }`}
     >
       <div
@@ -291,7 +291,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-3 !w-3 !border-2 !border-[#0b0f17] !bg-slate-400 hover:!bg-sky-400"
+        className="!h-3 !w-3 !border-2 !border-void !bg-slate-400 hover:!bg-sky-400"
       />
 
       <div className="pl-3.5 pr-3 py-2.5 space-y-2">
@@ -308,7 +308,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
               </span>
             )}
             {data.isInitial && (
-              <span className="rounded bg-[#142c4f] border border-[#3b6bb5]/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-[#93c5fd]">
+              <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-accent-fg">
                 {tx("Inicial", "Initial")}
               </span>
             )}
@@ -321,7 +321,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
         </div>
 
         {/* Visual Action Box */}
-        <div className="rounded-lg border border-[#22304a]/80 bg-[#0b111c]/90 px-2.5 py-2 space-y-1.5">
+        <div className="rounded-lg border border-hairline/80 bg-sunken/90 px-2.5 py-2 space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               {renderPrimaryIcon(data.primaryKind, data.powerPercent, data.accent)}
@@ -385,7 +385,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
             </div>
             <div className="flex items-center gap-1.5 shrink-0 font-mono text-[9px] uppercase tracking-wider">
               {data.isActive && <span className="text-sky-300">{tx("Ativo", "Active")}</span>}
-              {data.isSelected && <span className="text-[#93c5fd]">{tx("Editando", "Editing")}</span>}
+              {data.isSelected && <span className="text-accent-fg">{tx("Editando", "Editing")}</span>}
             </div>
           </div>
         )}
@@ -394,7 +394,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
       <Handle
         type="source"
         position={Position.Right}
-        className={`!h-3 !w-3 !border-2 !border-[#0b0f17] !bg-cyan-400 hover:!scale-125 transition-all ${
+        className={`!h-3 !w-3 !border-2 !border-void !bg-cyan-400 hover:!scale-125 transition-all ${
           data.transitionCount > 0 || data.timeoutSec !== null
             ? "opacity-100"
             : "opacity-30 group-hover:opacity-100"
@@ -879,7 +879,7 @@ export function StatesView({
 
   const selectorActions = (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#22304a] bg-[#0f1624] p-1">
+      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-hairline bg-panel p-1">
         {motorSubsystems.map((sub) => (
           <button
             key={sub.id}
@@ -892,7 +892,7 @@ export function StatesView({
             }}
             className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-all cursor-pointer ${
               target === "subsystem" && activeSub?.id === sub.id
-                ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white"
+                ? "bg-accent border border-accent-bright/70 text-white"
                 : "border border-transparent text-slate-300 hover:text-white"
             }`}
           >
@@ -904,7 +904,7 @@ export function StatesView({
           onClick={() => setTarget("superstructure")}
           className={`rounded-md px-3 py-1.5 text-[13px] font-medium transition-all cursor-pointer ${
             target === "superstructure"
-              ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white"
+              ? "bg-accent border border-accent-bright/70 text-white"
               : "border border-transparent text-slate-300 hover:text-white"
           }`}
         >
@@ -971,7 +971,7 @@ export function StatesView({
           {/* Left Interactive Visual Logic Builder or Mermaid */}
           <Card className="xl:col-span-7 h-[620px] flex flex-col overflow-hidden">
             {/* Top Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#22304a] bg-[#0f1624] px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-panel px-3.5 py-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <Button
                   size="sm"
@@ -1036,7 +1036,7 @@ export function StatesView({
               <div className="flex items-center gap-2">
                 {motorHw && (
                   <span
-                    className="hidden md:inline-flex items-center gap-1 rounded-md border border-[#2c3f61] bg-[#131d31] px-2 py-0.5 font-mono text-[10px] text-[#93c5fd]"
+                    className="hidden md:inline-flex items-center gap-1 rounded-md border border-line-hover bg-[#131d31] px-2 py-0.5 font-mono text-[10px] text-accent-fg"
                     title={tx("Motor configurado no Editor do Robô (fixo neste subsistema)", "Motor configured in the Robot Editor (fixed for this subsystem)")}
                   >
                     <Lock className="h-2.5 w-2.5 shrink-0" />
@@ -1044,7 +1044,7 @@ export function StatesView({
                   </span>
                 )}
                 {activeSimState && (
-                  <span className="hidden sm:inline-flex items-center gap-1 rounded-md border border-[#22304a] bg-[#0b111c] px-2 py-0.5 font-mono text-[11px] text-slate-300">
+                  <span className="hidden sm:inline-flex items-center gap-1 rounded-md border border-hairline bg-sunken px-2 py-0.5 font-mono text-[11px] text-slate-300">
                     <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
                     {activeSimState}
                   </span>
@@ -1072,7 +1072,7 @@ export function StatesView({
 
             {/* Interactive Simulation Step Strip */}
             {!showMermaid && (simTransitions.length > 0 || simTimeoutTarget || validOverride) && (
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-[#22304a] bg-[#0d1526] px-3.5 py-1.5 text-[11px]">
+              <div className="flex flex-wrap items-center gap-1.5 border-b border-hairline bg-[#0d1526] px-3.5 py-1.5 text-[11px]">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400 mr-1">
                   {tx("Simular em", "Simulate in")}{" "}{activeSimState}:
                 </span>
@@ -1099,7 +1099,7 @@ export function StatesView({
                   <button
                     type="button"
                     onClick={() => setSimStateOverride(null)}
-                    className="ml-auto rounded border border-[#253552] bg-[#131c2e] px-2 py-0.5 text-slate-300 hover:text-white cursor-pointer"
+                    className="ml-auto rounded border border-line-strong bg-surface px-2 py-0.5 text-slate-300 hover:text-white cursor-pointer"
                   >
                     {tx("Voltar ao comando", "Return to command")}
                   </button>
@@ -1108,13 +1108,13 @@ export function StatesView({
             )}
 
             {showMermaid ? (
-              <div className="flex flex-1 flex-col overflow-auto p-5 bg-[#0b0f17] animate-fade-in">
-                <pre className="rounded-lg border border-[#22304a] bg-[#131c2e] p-4 font-mono text-xs text-slate-200">
+              <div className="flex flex-1 flex-col overflow-auto p-5 bg-void animate-fade-in">
+                <pre className="rounded-lg border border-hairline bg-surface p-4 font-mono text-xs text-slate-200">
                   {generateSubsystemMermaid(activeSub)}
                 </pre>
               </div>
             ) : (
-              <div className="flex-1 min-h-0 h-full w-full bg-[#0b0f17]">
+              <div className="flex-1 min-h-0 h-full w-full bg-void">
                 <ReactFlow
                   nodes={nodes}
                   edges={edges}
@@ -1147,7 +1147,7 @@ export function StatesView({
 
             {/* Inline Quick-Edit Rule Bar for Selected Edge */}
             {!showMermaid && selectedBindingObj && (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#3b6bb5]/60 bg-[#121e33] px-3.5 py-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-accent-border/60 bg-[#121e33] px-3.5 py-2 text-xs">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-[11px] font-semibold text-sky-300">
                     {selectedBindingObj.request}
@@ -1365,10 +1365,10 @@ export function StatesView({
               )}
 
             {/* Bottom Legend Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#22304a] bg-[#0f1624] px-3.5 py-2 text-[11px] text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-panel px-3.5 py-2 text-[11px] text-slate-400">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2 w-3 rounded-full bg-[#60a5fa]" />
+                  <span className="h-2 w-3 rounded-full bg-accent-bright" />
                   {tx("Comando → Estado", "Command → State")}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -1388,8 +1388,8 @@ export function StatesView({
 
           {/* Right Split 3-Tab FSM Editor */}
           <Card data-tour="fsm-editor" className="xl:col-span-5">
-            <CardHeader className="border-b border-[#22304a] p-2">
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#0b0f17] p-1">
+            <CardHeader className="border-b border-hairline p-2">
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-void p-1">
                 {(
                   [
                     {
@@ -1418,12 +1418,12 @@ export function StatesView({
                     onClick={() => setInnerTab(tab.id)}
                     className={`flex items-center justify-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-medium transition-all cursor-pointer ${
                       innerTab === tab.id
-                        ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white"
+                        ? "bg-accent border border-accent-bright/70 text-white"
                         : "border border-transparent text-slate-400 hover:text-white"
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span className="font-mono text-[10px] text-[#93c5fd]">{tab.count}</span>
+                    <span className="font-mono text-[10px] text-accent-fg">{tab.count}</span>
                     {tab.errors > 0 && (
                       <span className="rounded-full bg-rose-600 px-1.5 py-0.2 font-mono text-[10px] font-bold text-white">
                         {tab.errors}

@@ -64,7 +64,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
             key={`${binding.request}-${idx}`}
             path={`subsystems.${subsystem.id}.fsm.bindings.${binding.request}`}
           >
-            <div className="space-y-2 rounded-lg border border-[#22304a] bg-[#0f1624] p-2.5">
+            <div className="space-y-2 rounded-lg border border-hairline bg-panel p-2.5">
               <div className="grid grid-cols-12 gap-1.5 items-end">
                 <div className="col-span-4 space-y-1">
                   <span className="block font-mono text-[10px] uppercase text-slate-400">
@@ -158,7 +158,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5 border-t border-[#22304a]/70 pt-2">
+              <div className="flex flex-wrap items-center gap-1.5 border-t border-hairline/70 pt-2">
                 <span className="font-mono text-[10px] uppercase text-slate-400 mr-1">
                   {t("fsm.col_intermediate")}:
                 </span>
@@ -168,7 +168,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
                 {binding.intermediateStates.map((inter, interIdx) => (
                   <span
                     key={`${inter}-${interIdx}`}
-                    className="inline-flex items-center gap-1 rounded border border-[#3b6bb5]/60 bg-[#142c4f]/60 px-2 py-0.5 font-mono text-[11px] text-slate-100"
+                    className="inline-flex items-center gap-1 rounded border border-accent-border/60 bg-accent/60 px-2 py-0.5 font-mono text-[11px] text-slate-100"
                   >
                     {inter}
                     <button

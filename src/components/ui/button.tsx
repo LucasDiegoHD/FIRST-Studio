@@ -11,13 +11,13 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "bg-white text-[#0b0f17] border border-white hover:bg-slate-200 shadow-sm font-semibold",
+    "bg-white text-void border border-white hover:bg-slate-200 shadow-sm font-semibold",
   secondary:
-    "bg-[#142c4f] text-white border border-[#3b6bb5]/70 hover:bg-[#1a3a68] hover:border-[#60a5fa] font-medium",
+    "bg-accent text-white border border-accent-border/70 hover:bg-accent-hover hover:border-accent-bright font-medium",
   outline:
-    "bg-[#131c2e] text-slate-100 border border-[#253552] hover:border-[#3b6bb5] hover:bg-[#19253d]",
+    "bg-surface text-slate-100 border border-line-strong hover:border-accent-border hover:bg-elevated",
   ghost:
-    "bg-transparent text-slate-400 border border-transparent hover:text-white hover:bg-[#131c2e]",
+    "bg-transparent text-slate-400 border border-transparent hover:text-white hover:bg-surface",
   destructive:
     "bg-transparent text-rose-400 border border-rose-900/60 hover:bg-rose-950/50 hover:border-rose-700/70",
 };

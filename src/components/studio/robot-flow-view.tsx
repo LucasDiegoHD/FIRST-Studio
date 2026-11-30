@@ -204,16 +204,16 @@ type SubsystemNodeData = {
 function XboxFlowNode({ data }: NodeProps<Node<XboxNodeData>>) {
   const { tr } = useProject();
   return (
-    <div className="w-[230px] overflow-hidden rounded-lg border border-[#2c3f61] bg-[#131c2e] text-left shadow-lg">
-      <div className="flex items-center justify-between border-b border-[#22304a] bg-[#142c4f]/75 px-3 py-2">
+    <div className="w-[230px] overflow-hidden rounded-lg border border-line-hover bg-surface text-left shadow-lg">
+      <div className="flex items-center justify-between border-b border-hairline bg-accent/75 px-3 py-2">
         <span className="flex items-center gap-1.5 font-headline text-[13px] font-semibold text-white">
-          <Gamepad2 className="h-3.5 w-3.5 text-[#93c5fd]" />
+          <Gamepad2 className="h-3.5 w-3.5 text-accent-fg" />
           Xbox 0 / 1
         </span>
         <button
           type="button"
           onClick={data.onOpenControls}
-          className="font-mono text-[11px] text-[#93c5fd] hover:text-white cursor-pointer"
+          className="font-mono text-[11px] text-accent-fg hover:text-white cursor-pointer"
         >
           {tr("editar", "edit")}
         </button>
@@ -229,8 +229,8 @@ function XboxFlowNode({ data }: NodeProps<Node<XboxNodeData>>) {
               onClick={() => data.onSimulate(b.request)}
               className={`rounded border px-2 py-0.5 font-mono text-[11px] transition-all cursor-pointer ${
                 data.simRequest === b.request
-                  ? "border-[#60a5fa] bg-[#142c4f] text-white shadow-[0_0_12px_-3px_rgba(59,130,246,0.65)]"
-                  : "border-[#253552] bg-[#0b0f17] text-slate-300 hover:text-white"
+                  ? "border-accent-bright bg-accent text-white shadow-[0_0_12px_-3px_rgba(59,130,246,0.65)]"
+                  : "border-line-strong bg-void text-slate-300 hover:text-white"
               }`}
             >
               {b.label} → {b.request}
@@ -246,23 +246,23 @@ function XboxFlowNode({ data }: NodeProps<Node<XboxNodeData>>) {
 function SuperNode({ data }: NodeProps<Node<SuperNodeData>>) {
   const { tr } = useProject();
   return (
-    <div className="w-[245px] overflow-hidden rounded-lg border border-[#3b6bb5] bg-[#131c2e] text-left shadow-lg">
+    <div className="w-[245px] overflow-hidden rounded-lg border border-accent-border bg-surface text-left shadow-lg">
       <Handle type="target" position={Position.Left} />
-      <div className="flex items-center justify-between border-b border-[#22304a] bg-[#142c4f]/90 px-3 py-2">
+      <div className="flex items-center justify-between border-b border-hairline bg-accent/90 px-3 py-2">
         <span className="flex items-center gap-1.5 font-headline text-[13px] font-semibold text-white">
-          <Layers className="h-3.5 w-3.5 text-[#93c5fd]" />
+          <Layers className="h-3.5 w-3.5 text-accent-fg" />
           SuperStructure
         </span>
         <button
           type="button"
           onClick={data.onOpenStates}
-          className="font-mono text-[11px] text-[#93c5fd] hover:text-white cursor-pointer"
+          className="font-mono text-[11px] text-accent-fg hover:text-white cursor-pointer"
         >
           {tr("matriz", "matrix")}
         </button>
       </div>
       <div className="p-3 space-y-2">
-        <div className="font-mono text-[11px] text-[#93c5fd]">
+        <div className="font-mono text-[11px] text-accent-fg">
           State: <strong className="text-white">{data.activeRobotState}</strong>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -273,8 +273,8 @@ function SuperNode({ data }: NodeProps<Node<SuperNodeData>>) {
               onClick={() => data.onSimulate(req)}
               className={`rounded border px-2 py-0.5 font-mono text-[11px] transition-all cursor-pointer ${
                 data.simRequest === req
-                  ? "border-[#60a5fa] bg-[#142c4f] text-white"
-                  : "border-[#253552] bg-[#0b0f17] text-slate-300 hover:text-white"
+                  ? "border-accent-bright bg-accent text-white"
+                  : "border-line-strong bg-void text-slate-300 hover:text-white"
               }`}
             >
               {req}
@@ -325,15 +325,15 @@ function SubsystemFlowNode({ data }: NodeProps<Node<SubsystemNodeData>>) {
         errorCount > 0
           ? "border-rose-500 ring-1 ring-rose-500/60 bg-[#1c1624] shadow-[0_0_24px_-6px_rgba(244,63,94,0.45)]"
           : selected
-            ? "border-[#60a5fa] bg-[#19253d] shadow-[0_0_24px_-6px_rgba(59,130,246,0.55)]"
+            ? "border-accent-bright bg-elevated shadow-[0_0_24px_-6px_rgba(59,130,246,0.55)]"
             : activeDir !== 0
-              ? "border-[#3b6bb5] bg-[#152036] shadow-lg"
-              : "border-[#253552] bg-[#131c2e] hover:border-[#3b6bb5]"
+              ? "border-accent-border bg-[#152036] shadow-lg"
+              : "border-line-strong bg-surface hover:border-accent-border"
       }`}
     >
       <div className={`h-1 w-full ${errorCount > 0 ? "bg-rose-500" : theme.barBg}`} />
       <Handle type="target" position={Position.Left} />
-      <div className="flex items-center justify-between border-b border-[#22304a] bg-[#142c4f]/75 px-3 py-2">
+      <div className="flex items-center justify-between border-b border-hairline bg-accent/75 px-3 py-2">
         <div className="flex items-center gap-2 min-w-0">
           <SubsystemIcon
             type={subsystem.type}
@@ -361,7 +361,7 @@ function SubsystemFlowNode({ data }: NodeProps<Node<SubsystemNodeData>>) {
             {errorCount}
           </span>
         ) : (
-          <span className="font-mono text-[11px] text-[#93c5fd]">
+          <span className="font-mono text-[11px] text-accent-fg">
             {hwIdLabel}
           </span>
         )}
@@ -372,14 +372,14 @@ function SubsystemFlowNode({ data }: NodeProps<Node<SubsystemNodeData>>) {
           <span className="text-slate-300">
             {hwDetailLabel}
           </span>
-          <span className={activeDir !== 0 ? "text-[#93c5fd] font-semibold" : "text-slate-400"}>
+          <span className={activeDir !== 0 ? "text-accent-fg font-semibold" : "text-slate-400"}>
             {setpointLabel}
           </span>
         </div>
 
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#0b0f17] border border-[#22304a]">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-void border border-hairline">
           <div
-            className="h-full bg-[#60a5fa] transition-all duration-300"
+            className="h-full bg-accent-bright transition-all duration-300"
             style={{ width: `${barPct}%` }}
           />
         </div>
@@ -812,10 +812,10 @@ export function RobotFlowView({
                 onDragEnd={clearDragState}
                 onClick={openDrivetrain}
                 className={cn(
-                  "group w-full select-none flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:scale-[1.02] hover:border-[#60a5fa] hover:bg-[#19253d] active:scale-[0.98] cursor-grab active:cursor-grabbing",
+                  "group w-full select-none flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:scale-[1.02] hover:border-accent-bright hover:bg-elevated active:scale-[0.98] cursor-grab active:cursor-grabbing",
                   isDrivetrainSelected
-                    ? "border-sky-400 bg-[#19253d]"
-                    : "border-[#2c3f61] bg-[#0f1624]",
+                    ? "border-sky-400 bg-elevated"
+                    : "border-line-hover bg-panel",
                 )}
               >
                 <span className="h-8 w-1 shrink-0 rounded-full bg-sky-400" />
@@ -840,7 +840,7 @@ export function RobotFlowView({
 
             {paletteGroups.map((group) => (
               <div key={group.groupTitle} className="space-y-2.5">
-                <p className="font-headline text-xs font-semibold uppercase tracking-wider text-[#93c5fd]">
+                <p className="font-headline text-xs font-semibold uppercase tracking-wider text-accent-fg">
                   {group.groupTitle}
                 </p>
                 <div className="flex flex-col gap-2">
@@ -861,7 +861,7 @@ export function RobotFlowView({
                             addSubsystem(item.kind);
                           }
                         }}
-                        className="group select-none flex items-center gap-3 rounded-xl border border-[#2c3f61] bg-[#0f1624] p-3 text-left transition-all duration-150 hover:scale-[1.02] hover:border-[#60a5fa] hover:bg-[#19253d] active:scale-[0.98] cursor-grab active:cursor-grabbing"
+                        className="group select-none flex items-center gap-3 rounded-xl border border-line-hover bg-panel p-3 text-left transition-all duration-150 hover:scale-[1.02] hover:border-accent-bright hover:bg-elevated active:scale-[0.98] cursor-grab active:cursor-grabbing"
                       >
                         <span className={`h-8 w-1 shrink-0 rounded-full ${theme.barBg}`} />
                         <SubsystemIcon
@@ -888,7 +888,7 @@ export function RobotFlowView({
         <div className="lg:col-span-9 space-y-6">
           {/* Zone 2: Top Canvas Card ("Seu Robô") */}
           <Card className="h-[400px] flex flex-col overflow-hidden">
-            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#22304a] py-4">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-hairline py-4">
               <div className="flex items-center gap-3">
                 <CardTitle>{tr("Seu Robô", "Your Robot")}</CardTitle>
                 <Badge variant="default">
@@ -897,14 +897,14 @@ export function RobotFlowView({
                 </Badge>
               </div>
 
-              <div className="flex items-center gap-1 rounded-lg border border-[#22304a] bg-[#0b0f17] p-1">
+              <div className="flex items-center gap-1 rounded-lg border border-hairline bg-void p-1">
                 <button
                   type="button"
                   onClick={() => setCanvasView("blocks")}
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
                     canvasView === "blocks"
-                      ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white"
+                      ? "bg-accent border border-accent-bright/70 text-white"
                       : "border border-transparent text-slate-400 hover:text-white",
                   )}
                 >
@@ -917,7 +917,7 @@ export function RobotFlowView({
                   className={cn(
                     "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
                     canvasView === "flow"
-                      ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white"
+                      ? "bg-accent border border-accent-bright/70 text-white"
                       : "border border-transparent text-slate-400 hover:text-white",
                   )}
                 >
@@ -956,8 +956,8 @@ export function RobotFlowView({
                 <div
                   key="blocks"
                   className={cn(
-                    "relative h-full w-full overflow-y-auto bg-[#0b0f17] transition-colors animate-fade-in",
-                    isDragOver && "ring-2 ring-inset ring-[#60a5fa] bg-[#0f182a]",
+                    "relative h-full w-full overflow-y-auto bg-void transition-colors animate-fade-in",
+                    isDragOver && "ring-2 ring-inset ring-accent-bright bg-[#0f182a]",
                   )}
                 >
                   <div className="pointer-events-none absolute inset-0 bg-canvas-grid" />
@@ -992,10 +992,10 @@ export function RobotFlowView({
                             <div
                               onClick={openDrivetrain}
                               className={cn(
-                                "group relative select-none overflow-hidden aspect-square rounded-xl border-2 bg-[#142038] flex flex-col justify-between text-center transition-all duration-200 cursor-pointer hover:border-[#60a5fa] hover:bg-[#192844]",
+                                "group relative select-none overflow-hidden aspect-square rounded-xl border-2 bg-[#142038] flex flex-col justify-between text-center transition-all duration-200 cursor-pointer hover:border-accent-bright hover:bg-[#192844]",
                                 isDrivetrainSelected
                                   ? "border-sky-400 bg-[#1b2c4a] shadow-lg animate-select-bounce"
-                                  : "border-[#253552]",
+                                  : "border-line-strong",
                                 dtErrors > 0 && "border-rose-500 ring-1 ring-rose-500/60",
                               )}
                             >
@@ -1017,7 +1017,7 @@ export function RobotFlowView({
                                   {tr("Tração", "Drivetrain")}
                                 </p>
                                 <div className="mt-1.5 flex items-center justify-center gap-1 font-mono text-[10px]">
-                                  <span className="rounded bg-[#0b0f17] px-1.5 py-0.5 text-[#93c5fd] font-semibold">
+                                  <span className="rounded bg-void px-1.5 py-0.5 text-accent-fg font-semibold">
                                     {dtLabel}
                                   </span>
                                 </div>
@@ -1029,7 +1029,7 @@ export function RobotFlowView({
                                   </span>
                                   <span>{dt.maxSpeedMps} m/s</span>
                                 </div>
-                                <div className="h-1 w-full overflow-hidden rounded-full bg-[#0b0f17]">
+                                <div className="h-1 w-full overflow-hidden rounded-full bg-void">
                                   <div
                                     className="h-full bg-sky-400 transition-all"
                                     style={{ width: "100%" }}
@@ -1097,13 +1097,13 @@ export function RobotFlowView({
                               onDragEnd={clearDragState}
                               onClick={() => setSelectedSubsystemId(sub.id)}
                               className={cn(
-                                "group relative select-none overflow-hidden aspect-square rounded-xl border-2 bg-[#162238] flex flex-col justify-between text-center transition-all duration-200 cursor-grab active:cursor-grabbing hover:border-[#60a5fa] hover:bg-[#192844]",
+                                "group relative select-none overflow-hidden aspect-square rounded-xl border-2 bg-[#162238] flex flex-col justify-between text-center transition-all duration-200 cursor-grab active:cursor-grabbing hover:border-accent-bright hover:bg-[#192844]",
                                 isSelected
                                   ? `${theme.borderActive} bg-[#1b2c4a] shadow-lg animate-select-bounce`
-                                  : "border-[#253552]",
+                                  : "border-line-strong",
                                 isNewlyAdded && "animate-pop-in animate-pulse-ring",
                                 isDraggingThis && "opacity-45 scale-95",
-                                isDropTarget && "border-[#60a5fa] ring-2 ring-[#60a5fa]/40 scale-[1.03]",
+                                isDropTarget && "border-accent-bright ring-2 ring-accent-bright/40 scale-[1.03]",
                                 subErrors > 0 && "border-rose-500 ring-1 ring-rose-500/60",
                               )}
                             >
@@ -1123,7 +1123,7 @@ export function RobotFlowView({
                                       e.stopPropagation();
                                       moveSubsystem(idx, -1);
                                     }}
-                                    className="rounded p-0.5 text-slate-400 hover:bg-[#0b0f17] hover:text-white disabled:opacity-25 cursor-pointer"
+                                    className="rounded p-0.5 text-slate-400 hover:bg-void hover:text-white disabled:opacity-25 cursor-pointer"
                                     title={tr("Mover para esquerda", "Move left")}
                                   >
                                     <ArrowLeft className="h-3 w-3" />
@@ -1135,7 +1135,7 @@ export function RobotFlowView({
                                       e.stopPropagation();
                                       moveSubsystem(idx, 1);
                                     }}
-                                    className="rounded p-0.5 text-slate-400 hover:bg-[#0b0f17] hover:text-white disabled:opacity-25 cursor-pointer"
+                                    className="rounded p-0.5 text-slate-400 hover:bg-void hover:text-white disabled:opacity-25 cursor-pointer"
                                     title={tr("Mover para direita", "Move right")}
                                   >
                                     <ArrowRight className="h-3 w-3" />
@@ -1168,7 +1168,7 @@ export function RobotFlowView({
                                     {vendorLabel}
                                   </Badge>
                                   {!isLedSub && sub.motor && (
-                                    <span className="rounded border border-[#22304a] bg-[#0b0f17] px-1.5 py-0 font-mono text-[9px] uppercase text-slate-300">
+                                    <span className="rounded border border-hairline bg-void px-1.5 py-0 font-mono text-[9px] uppercase text-slate-300">
                                       {sub.motor.neutralMode}
                                     </span>
                                   )}
@@ -1180,12 +1180,12 @@ export function RobotFlowView({
                                 </div>
                               </div>
 
-                              <div className="border-t border-[#22304a]/80 bg-[#0f1624]/90 px-3 py-1.5">
+                              <div className="border-t border-hairline/80 bg-panel/90 px-3 py-1.5">
                                 <div className="flex items-center justify-between font-mono text-[10px] text-slate-400 tabular-nums mb-1">
                                   <span>{sub.type}</span>
                                   <span className="text-slate-200">{rightFootLabel}</span>
                                 </div>
-                                <div className="h-1 w-full overflow-hidden rounded-full bg-[#0b0f17]">
+                                <div className="h-1 w-full overflow-hidden rounded-full bg-void">
                                   <div
                                     className={cn("h-full transition-all duration-300", theme.barBg)}
                                     style={{ width: `${currentPct}%` }}
@@ -1197,7 +1197,7 @@ export function RobotFlowView({
                         })}
 
                         {isDragOver && (
-                          <div className="aspect-square rounded-xl border-2 border-dashed border-[#60a5fa]/70 bg-[#142c4f]/25 flex flex-col items-center justify-center gap-2 text-[#93c5fd] animate-fade-in">
+                          <div className="aspect-square rounded-xl border-2 border-dashed border-accent-bright/70 bg-accent/25 flex flex-col items-center justify-center gap-2 text-accent-fg animate-fade-in">
                             <Plus className="h-7 w-7" />
                             <span className="font-headline text-xs font-medium">{tr("Soltar aqui", "Drop here")}</span>
                           </div>
@@ -1207,7 +1207,7 @@ export function RobotFlowView({
                   </div>
                 </div>
               ) : (
-                <div key="flow" className="h-full w-full bg-[#0b0f17] animate-fade-in">
+                <div key="flow" className="h-full w-full bg-void animate-fade-in">
                   <ReactFlow
                     nodes={nodes}
                     edges={edges}
@@ -1229,8 +1229,8 @@ export function RobotFlowView({
                     <Controls showInteractive={false} />
 
                     <Panel position="top-left">
-                      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-[#2c3f61] bg-[#0f1624]/95 px-3 py-2 shadow-lg">
-                        <span className="font-mono text-[11px] uppercase text-[#93c5fd] mr-1">
+                      <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line-hover bg-panel/95 px-3 py-2 shadow-lg">
+                        <span className="font-mono text-[11px] uppercase text-accent-fg mr-1">
                           {tr("Simular:", "Simulate:")}
                         </span>
                         {project.superstructure.requests.map((req) => (
@@ -1240,8 +1240,8 @@ export function RobotFlowView({
                             onClick={() => handleManualSim(req)}
                             className={`rounded-md px-2.5 py-1 font-mono text-xs transition-all cursor-pointer ${
                               activeSimRequest === req
-                                ? "bg-[#142c4f] border border-[#60a5fa] text-white"
-                                : "border border-[#253552] bg-[#0b0f17] text-slate-300 hover:text-white"
+                                ? "bg-accent border border-accent-bright text-white"
+                                : "border border-line-strong bg-void text-slate-300 hover:text-white"
                             }`}
                           >
                             {req}
@@ -1252,8 +1252,8 @@ export function RobotFlowView({
                           onClick={() => setAutoSim((v) => !v)}
                           className={`ml-1 rounded-md border px-2.5 py-1 font-mono text-[11px] cursor-pointer ${
                             autoSim
-                              ? "border-[#60a5fa] bg-[#142c4f] text-white"
-                              : "border-[#253552] bg-[#0b0f17] text-slate-400 hover:text-white"
+                              ? "border-accent-bright bg-accent text-white"
+                              : "border-line-strong bg-void text-slate-400 hover:text-white"
                           }`}
                         >
                           {autoSim ? "AUTO ON" : "AUTO"}
@@ -1285,7 +1285,7 @@ export function RobotFlowView({
                 </CardContent>
               ) : (
                 <>
-                  <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[#22304a] pb-4">
+                  <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-hairline pb-4">
                     <div className="flex items-center gap-3 min-w-0">
                       <SubsystemIcon
                         type={selected.type}
@@ -1668,7 +1668,7 @@ export function RobotFlowView({
                           {/* Presence Sensors */}
                           <div
                             data-tour="subsystem-sensors"
-                            className="rounded-xl border border-[#22304a] bg-[#0b111e]/60 p-3.5 space-y-2.5"
+                            className="rounded-xl border border-hairline bg-[#0b111e]/60 p-3.5 space-y-2.5"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
@@ -1714,7 +1714,7 @@ export function RobotFlowView({
                               return (
                                 <div
                                   key={sensor.id}
-                                  className="space-y-2 rounded-lg border border-[#22304a] bg-[#0f1624] p-3"
+                                  className="space-y-2 rounded-lg border border-hairline bg-panel p-3"
                                 >
                                   <div className="flex items-end gap-2">
                                     <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.name`} label={tr("Nome (Java)", "Name (Java)")} className="flex-1">
@@ -1801,7 +1801,7 @@ export function RobotFlowView({
                                         />
                                       </Field>
                                       <Field path={`subsystems.${motorSub.id}.sensors.${sensor.id}.inverted`} label={tr("Invertido (NPN)", "Inverted (NPN)")}>
-                                        <div className="flex h-9 items-center justify-between rounded-md border border-[#22304a] bg-[#0b0f17] px-3">
+                                        <div className="flex h-9 items-center justify-between rounded-md border border-hairline bg-void px-3">
                                           <span className="text-xs text-slate-300">Active-low</span>
                                           <Switch
                                             checked={sensor.inverted}
@@ -1901,7 +1901,7 @@ export function RobotFlowView({
                           </div>
 
                     {/* FGCLib-style Show Advanced Switch */}
-                    <div className="border-t border-[#22304a] pt-4 flex items-center justify-between">
+                    <div className="border-t border-hairline pt-4 flex items-center justify-between">
                       <div>
                         <p className="text-sm font-medium text-white">
                           {tr("Mostrar Configurações Avançadas", "Show Advanced Settings")}
@@ -1914,7 +1914,7 @@ export function RobotFlowView({
                     </div>
 
                     {showAdvanced && (
-                      <div className="space-y-4 rounded-xl border border-[#22304a] bg-[#0f1624] p-4 animate-fade-in">
+                      <div className="space-y-4 rounded-xl border border-hairline bg-panel p-4 animate-fade-in">
                         {motorMeta.hasCanBus && (
                           <Field
                             path={`subsystems.${motorSub.id}.motor.canBus`}
@@ -1942,7 +1942,7 @@ export function RobotFlowView({
                           label={t("subsystems.neutral_mode")}
                           layout="row"
                         >
-                          <div className="flex rounded-md border border-[#253552] bg-[#0b0f17] p-0.5">
+                          <div className="flex rounded-md border border-line-strong bg-void p-0.5">
                             {(["coast", "brake"] as const).map((mode) => (
                               <button
                                 key={mode}
@@ -1956,7 +1956,7 @@ export function RobotFlowView({
                                 }
                                 className={`rounded px-3 py-1 text-xs capitalize cursor-pointer ${
                                   motorSub.motor.neutralMode === mode
-                                    ? "bg-[#142c4f] text-white"
+                                    ? "bg-accent text-white"
                                     : "text-slate-400"
                                 }`}
                               >
@@ -2044,7 +2044,7 @@ export function RobotFlowView({
 
                         {/* Physics parameters for Arm / Elevator / Climber */}
                         {selected.physics && (
-                          <div className="grid grid-cols-2 gap-3 border-t border-[#22304a] pt-3">
+                          <div className="grid grid-cols-2 gap-3 border-t border-hairline pt-3">
                             <Field
                               path={`subsystems.${selected.id}.physics.massKg`}
                               label={t("subsystems.mass_kg")}
@@ -2125,8 +2125,8 @@ export function RobotFlowView({
 
                         {/* Closed-Loop PID & SVAG + Soft Limits */}
                         {selected.closedLoop && isClosedLoopMotor && (
-                          <div className="space-y-3 border-t border-[#22304a] pt-3">
-                            <p className="font-mono text-[11px] uppercase tracking-wider text-[#93c5fd]">
+                          <div className="space-y-3 border-t border-hairline pt-3">
+                            <p className="font-mono text-[11px] uppercase tracking-wider text-accent-fg">
                               Closed-Loop PID / SVAG
                             </p>
                             <div className="grid grid-cols-3 gap-2">
@@ -2224,7 +2224,7 @@ export function RobotFlowView({
                               </div>
                             )}
 
-                            <div className="space-y-2.5 border-t border-[#22304a]/70 pt-2.5">
+                            <div className="space-y-2.5 border-t border-hairline/70 pt-2.5">
                               <Field
                                 path={`subsystems.${selected.id}.closedLoop.positionWrap`}
                                 label={t("subsystems.position_wrap")}
@@ -2352,7 +2352,7 @@ export function RobotFlowView({
 
                         {/* Dual-Motor Follower */}
                         {!isPwmMotor && (
-                        <div className="space-y-2.5 border-t border-[#22304a] pt-3">
+                        <div className="space-y-2.5 border-t border-hairline pt-3">
                           <Field
                             path={`subsystems.${motorSub.id}.motor.follower.enabled`}
                             label={t("subsystems.follower_enable")}
@@ -2415,7 +2415,7 @@ export function RobotFlowView({
                                 path={`subsystems.${motorSub.id}.motor.follower.inverted`}
                                 label={t("subsystems.follower_inverted")}
                               >
-                                <div className="flex h-9 items-center justify-between rounded-md border border-[#22304a] bg-[#0b0f17] px-3">
+                                <div className="flex h-9 items-center justify-between rounded-md border border-hairline bg-void px-3">
                                   <span className="text-xs text-slate-300">{tr("Invertido", "Inverted")}</span>
                                   <Switch
                                     checked={Boolean(motorSub.motor.follower.inverted)}
@@ -2445,7 +2445,7 @@ export function RobotFlowView({
                         )}
 
                         {/* Proteção & Un-Jam */}
-                        <div className="space-y-2.5 border-t border-[#22304a] pt-3">
+                        <div className="space-y-2.5 border-t border-hairline pt-3">
                           {isClosedLoopMotor && (
                             <>
                               <Field
@@ -2604,7 +2604,7 @@ export function RobotFlowView({
                           </div>
                         </div>
 
-                        <div className="space-y-2.5 border-t border-[#22304a] pt-3">
+                        <div className="space-y-2.5 border-t border-hairline pt-3">
                           <Field
                             path={`subsystems.${motorSub.id}.selfTest.enabled`}
                             label={t("subsystems.selftest_enable")}
@@ -2690,7 +2690,7 @@ export function RobotFlowView({
                     })() : null}
                   </CardContent>
 
-                  <CardFooter className="border-t border-[#22304a] pt-4 flex-wrap">
+                  <CardFooter className="border-t border-hairline pt-4 flex-wrap">
                     <Button variant="secondary" size="md" onClick={onGoToStates}>
                       {tr("Configurar Estados (FSM)", "Configure States (FSM)")}
                       <ArrowRight className="h-4 w-4" />
@@ -2705,14 +2705,14 @@ export function RobotFlowView({
 
             {/* Right: Tabbed Code / Hardware Summary Card */}
             <Card className="xl:col-span-5 h-[520px] flex flex-col overflow-hidden">
-              <div className="flex border-b border-[#22304a] bg-[#0f1624] px-4 shrink-0">
+              <div className="flex border-b border-hairline bg-panel px-4 shrink-0">
                 <button
                   type="button"
                   onClick={() => setRightTab("code")}
                   className={cn(
                     "border-b-2 px-4 py-3 text-sm font-medium transition-colors cursor-pointer",
                     rightTab === "code"
-                      ? "border-[#60a5fa] text-white bg-[#142c4f]/35"
+                      ? "border-accent-bright text-white bg-accent/35"
                       : "border-transparent text-slate-400 hover:text-white",
                   )}
                 >
@@ -2724,7 +2724,7 @@ export function RobotFlowView({
                   className={cn(
                     "border-b-2 px-4 py-3 text-sm font-medium transition-colors cursor-pointer",
                     rightTab === "summary"
-                      ? "border-[#60a5fa] text-white bg-[#142c4f]/35"
+                      ? "border-accent-bright text-white bg-accent/35"
                       : "border-transparent text-slate-400 hover:text-white",
                   )}
                 >
@@ -2742,7 +2742,7 @@ export function RobotFlowView({
                   </div>
                 ) : (
                   <div key="code" className="flex flex-1 flex-col min-h-0 animate-fade-in">
-                    <div className="flex items-center gap-1.5 overflow-x-auto border-b border-[#22304a] bg-[#0b0f17] px-3 py-2 shrink-0">
+                    <div className="flex items-center gap-1.5 overflow-x-auto border-b border-hairline bg-void px-3 py-2 shrink-0">
                       {subJavaFiles.map((f, idx) => (
                         <button
                           key={f.path}
@@ -2750,7 +2750,7 @@ export function RobotFlowView({
                           onClick={() => setSelectedJavaIdx(idx)}
                           className={`rounded px-2.5 py-1 font-mono text-[11px] whitespace-nowrap cursor-pointer ${
                             (subJavaFiles[selectedJavaIdx] ? selectedJavaIdx === idx : idx === 0)
-                              ? "bg-[#142c4f] text-white"
+                              ? "bg-accent text-white"
                               : "text-slate-400 hover:text-white"
                           }`}
                         >
@@ -2775,7 +2775,7 @@ export function RobotFlowView({
                     </p>
                   ) : (
                     <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#22304a] text-slate-400 font-mono">
+                      <thead className="border-b border-hairline text-slate-400 font-mono">
                         <tr>
                           <th className="py-2 pr-2">{tr("Nome", "Name")}</th>
                           <th className="py-2 px-2">{tr("Tipo", "Type")}</th>
@@ -2785,18 +2785,18 @@ export function RobotFlowView({
                           <th className="py-2 pl-2">{tr("Neutro", "Neutral")}</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#22304a] font-mono">
+                      <tbody className="divide-y divide-hairline font-mono">
                         {project.drivetrain?.enabled && (
                           <tr
                             onClick={() => setSelectedSubsystemId("drivetrain")}
-                            className="bg-sky-950/20 hover:bg-[#19253d] cursor-pointer"
+                            className="bg-sky-950/20 hover:bg-elevated cursor-pointer"
                           >
                             <td className="py-2.5 pr-2 font-sans font-medium text-sky-300">Drive</td>
                             <td className="py-2.5 px-2 text-slate-300">{project.drivetrain.type}</td>
                             <td className="py-2.5 px-2 text-slate-300">
                               {MOTOR_VENDOR_META[project.drivetrain.motorVendor]?.shortLabel ?? project.drivetrain.motorVendor}
                             </td>
-                            <td className="py-2.5 px-2 text-[#93c5fd]">
+                            <td className="py-2.5 px-2 text-accent-fg">
                               {project.drivetrain.gyro.type === "none"
                                 ? tr("Sem IMU", "No IMU")
                                 : project.drivetrain.gyro.type === "pigeon2"
@@ -2813,7 +2813,7 @@ export function RobotFlowView({
                           <tr
                             key={sub.id}
                             onClick={() => setSelectedSubsystemId(sub.id)}
-                            className="hover:bg-[#19253d] cursor-pointer"
+                            className="hover:bg-elevated cursor-pointer"
                           >
                             <td className="py-2.5 pr-2 font-sans font-medium text-white">
                               {sub.name}
@@ -2824,7 +2824,7 @@ export function RobotFlowView({
                                 ? sub.leds.driver
                                 : getMotorVendorMeta(sub.motor?.vendor).shortLabel}
                             </td>
-                            <td className="py-2.5 px-2 text-[#93c5fd]">
+                            <td className="py-2.5 px-2 text-accent-fg">
                               {isLedSubsystem(sub)
                                 ? sub.leds.driver === "candle"
                                   ? sub.leds.canId ?? 30

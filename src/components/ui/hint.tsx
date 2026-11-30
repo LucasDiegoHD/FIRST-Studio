@@ -29,7 +29,7 @@ export function Hint({
   const body = (
     <div className="space-y-1.5 text-left">
       <p className="text-xs leading-snug text-slate-100">
-        {!isWarning && <span className="font-semibold text-[#93c5fd]">{t("hint.what")}: </span>}
+        {!isWarning && <span className="font-semibold text-accent-fg">{t("hint.what")}: </span>}
         {entry.what}
       </p>
       <p className="text-[11px] leading-snug text-slate-300">
@@ -39,7 +39,7 @@ export function Hint({
       {entry.typical && (
         <p className="pt-0.5 text-[11px] text-slate-400">
           {t("hint.typical")}:{" "}
-          <span className="rounded border border-[#253552] bg-[#0b0f17] px-1.5 py-0.5 font-mono text-[10px] text-[#93c5fd]">
+          <span className="rounded border border-line-strong bg-void px-1.5 py-0.5 font-mono text-[10px] text-accent-fg">
             {entry.typical}
           </span>
         </p>
@@ -48,8 +48,8 @@ export function Hint({
   );
 
   const contentClass = cn(
-    "z-50 max-w-xs rounded-lg border bg-[#0f1624] p-3 shadow-2xl animate-fade-in",
-    isWarning ? "border-amber-500/70" : "border-[#3b6bb5]",
+    "z-50 max-w-xs rounded-lg border bg-panel p-3 shadow-2xl animate-fade-in",
+    isWarning ? "border-amber-500/70" : "border-accent-border",
   );
 
   return (
@@ -66,8 +66,8 @@ export function Hint({
                 !isWarning && "[@media(hover:hover)]:hidden",
                 isWarning
                   ? "text-amber-400 hover:text-amber-300 focus-visible:ring-amber-400"
-                  : "text-slate-400 hover:text-[#93c5fd] focus-visible:ring-[#60a5fa]",
-                pinned && (isWarning ? "text-amber-300" : "text-[#60a5fa]"),
+                  : "text-slate-400 hover:text-accent-fg focus-visible:ring-accent-bright",
+                pinned && (isWarning ? "text-amber-300" : "text-accent-bright"),
                 className,
               )}
             >
@@ -127,11 +127,11 @@ export function WithHint({
         <Tooltip.Content
           side="top"
           sideOffset={6}
-          className="z-50 max-w-xs rounded-lg border border-[#3b6bb5] bg-[#0f1624] p-3 shadow-2xl animate-fade-in"
+          className="z-50 max-w-xs rounded-lg border border-accent-border bg-panel p-3 shadow-2xl animate-fade-in"
         >
           <div className="space-y-1.5 text-left">
             <p className="text-xs leading-snug text-slate-100">
-              <span className="font-semibold text-[#93c5fd]">{t("hint.what")}: </span>
+              <span className="font-semibold text-accent-fg">{t("hint.what")}: </span>
               {entry.what}
             </p>
             <p className="text-[11px] leading-snug text-slate-300">
@@ -141,7 +141,7 @@ export function WithHint({
             {entry.typical && (
               <p className="pt-0.5 text-[11px] text-slate-400">
                 {t("hint.typical")}:{" "}
-                <span className="rounded border border-[#253552] bg-[#0b0f17] px-1.5 py-0.5 font-mono text-[10px] text-[#93c5fd]">
+                <span className="rounded border border-line-strong bg-void px-1.5 py-0.5 font-mono text-[10px] text-accent-fg">
                   {entry.typical}
                 </span>
               </p>

@@ -377,11 +377,11 @@ export function CommandPalette({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[#0b0f17]/80 pt-[12vh] px-4 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-void/80 pt-[12vh] px-4 animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-[#2c3f61] bg-[#131c2e] shadow-2xl animate-pop-in"
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-line-hover bg-surface shadow-2xl animate-pop-in"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
           if (e.key === "Escape") {
@@ -399,7 +399,7 @@ export function CommandPalette({
           }
         }}
       >
-        <div className="flex items-center gap-2.5 border-b border-[#22304a] px-4 py-3">
+        <div className="flex items-center gap-2.5 border-b border-hairline px-4 py-3">
           <Search className="h-4 w-4 text-slate-400" />
           <input
             ref={inputRef}
@@ -411,7 +411,7 @@ export function CommandPalette({
             placeholder={t("cmd.placeholder")}
             className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
           />
-          <span className="rounded border border-[#253552] px-1.5 py-0.5 font-mono text-[11px] text-slate-400">
+          <span className="rounded border border-line-strong px-1.5 py-0.5 font-mono text-[11px] text-slate-400">
             ESC
           </span>
         </div>
@@ -428,8 +428,8 @@ export function CommandPalette({
                 onClick={() => execute(item)}
                 className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13px] transition-colors cursor-pointer ${
                   idx === activeIdx
-                    ? "bg-[#142c4f] text-white"
-                    : "text-slate-200 hover:bg-[#19253d]"
+                    ? "bg-accent text-white"
+                    : "text-slate-200 hover:bg-elevated"
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">

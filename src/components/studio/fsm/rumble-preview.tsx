@@ -182,7 +182,7 @@ export function RumblePreview({
   };
 
   return (
-    <div className="rounded border border-[#22304a] bg-[#0b111c] p-2">
+    <div className="rounded border border-hairline bg-sunken p-2">
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
           {locale === "pt" ? "Prévia de Vibração" : "Rumble Preview"}

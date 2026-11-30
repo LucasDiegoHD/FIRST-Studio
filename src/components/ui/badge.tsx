@@ -8,9 +8,9 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const variantClasses: Record<BadgeVariant, string> = {
-  default: "bg-[#142c4f] text-[#dbeafe] border-[#3b6bb5]/70",
-  secondary: "bg-[#19253d] text-slate-200 border-[#253552]",
-  outline: "bg-transparent text-slate-300 border-[#2c3f61]",
+  default: "bg-accent text-[#dbeafe] border-accent-border/70",
+  secondary: "bg-elevated text-slate-200 border-line-strong",
+  outline: "bg-transparent text-slate-300 border-line-hover",
   destructive: "bg-rose-950/80 text-rose-200 border-rose-700/70",
   success: "bg-emerald-950/70 text-emerald-300 border-emerald-700/60",
 };

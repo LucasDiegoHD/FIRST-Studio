@@ -321,7 +321,7 @@ export function StatesPanel({
 
   return (
     <div className="space-y-3.5">
-      <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-[#22304a] bg-[#0f1624] p-3">
+      <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-hairline bg-panel p-3">
         <Field path={`subsystems.${subsystem.id}.fsm.initialState`} label={t("fsm.initial_state")}>
           <Select
             className="font-mono h-8 py-0 text-xs"
@@ -419,8 +419,8 @@ export function StatesPanel({
                 errCount > 0
                   ? "border-rose-500/80 bg-[#1c1624]"
                   : isSelected
-                    ? "border-[#60a5fa] bg-[#142c4f]/80 text-white"
-                    : "border-[#22304a] bg-[#0f1624] text-slate-300 hover:border-[#3b6bb5]"
+                    ? "border-accent-bright bg-accent/80 text-white"
+                    : "border-hairline bg-panel text-slate-300 hover:border-accent-border"
               }`}
             >
               <div className="flex items-center gap-1.5 min-w-0">
@@ -428,7 +428,7 @@ export function StatesPanel({
                   {item.name}
                 </span>
                 {isInit && (
-                  <span className="shrink-0 rounded bg-[#142c4f] border border-[#3b6bb5]/70 px-1.5 py-0.2 font-mono text-[9px] uppercase text-[#93c5fd]">
+                  <span className="shrink-0 rounded bg-accent border border-accent-border/70 px-1.5 py-0.2 font-mono text-[9px] uppercase text-accent-fg">
                     {tr("Inicial", "Initial")}
                   </span>
                 )}
@@ -449,12 +449,12 @@ export function StatesPanel({
                   {summarizePrimaryAction(item).text}
                 </span>
                 {item.actions.length > 1 && (
-                  <span className="rounded bg-[#0b0f17] px-1.5 py-0.5 text-[9px] text-sky-300">
+                  <span className="rounded bg-void px-1.5 py-0.5 text-[9px] text-sky-300">
                     +{item.actions.length - 1}
                   </span>
                 )}
                 {trCount > 0 && (
-                  <span className="rounded bg-[#0b0f17] px-1.5 py-0.5 text-[9px] text-cyan-300">
+                  <span className="rounded bg-void px-1.5 py-0.5 text-[9px] text-cyan-300">
                     {trCount}T
                   </span>
                 )}
@@ -465,7 +465,7 @@ export function StatesPanel({
       </div>
 
       {/* Focused Editor for Active State */}
-      <div className="space-y-2.5 rounded-xl border border-[#3b6bb5]/70 bg-[#131d31] p-3.5">
+      <div className="space-y-2.5 rounded-xl border border-accent-border/70 bg-[#131d31] p-3.5">
         <div className="flex items-center gap-2">
           <Field
             path={`subsystems.${subsystem.id}.fsm.states.${st.name}.name`}
@@ -503,7 +503,7 @@ export function StatesPanel({
           {st.actions.map((act, actIdx) => (
             <div
               key={act.id}
-              className="space-y-2 rounded-lg border border-[#22304a] bg-[#0b111c] p-2.5"
+              className="space-y-2 rounded-lg border border-hairline bg-sunken p-2.5"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0 text-[11px] font-medium text-slate-200">
@@ -515,7 +515,7 @@ export function StatesPanel({
                     <>
                       <span className="truncate font-medium text-slate-100">{subsystem.name}</span>
                       <span
-                        className="inline-flex shrink-0 items-center gap-1 rounded border border-[#2c3f61] bg-[#131d31] px-1.5 py-0.5 font-mono text-[10px] text-[#93c5fd]"
+                        className="inline-flex shrink-0 items-center gap-1 rounded border border-line-hover bg-[#131d31] px-1.5 py-0.5 font-mono text-[10px] text-accent-fg"
                         title={tr("Motor real configurado no Editor do Robô (fixo neste subsistema)", "Real motor configured in the Robot Editor (fixed for this subsystem)")}
                       >
                         <Lock className="h-2.5 w-2.5" />
@@ -635,7 +635,7 @@ export function StatesPanel({
                           </Field>
                         </div>
                         <div className="flex items-center gap-2.5">
-                          <span className="w-20 font-mono text-[11px] text-[#93c5fd]">
+                          <span className="w-20 font-mono text-[11px] text-accent-fg">
                             {actionMeta.badge}
                           </span>
                           <input
@@ -709,7 +709,7 @@ export function StatesPanel({
                         onChange={(e) =>
                           updateActionAt(idx, actIdx, { ...act, colorHex: e.target.value })
                         }
-                        className="h-8 w-10 cursor-pointer rounded border border-[#22304a] bg-transparent p-0.5"
+                        className="h-8 w-10 cursor-pointer rounded border border-hairline bg-transparent p-0.5"
                       />
                       <Input
                         value={act.colorHex}
@@ -967,7 +967,7 @@ export function StatesPanel({
         </div>
 
         {/* Collapsible Tempos & Timeout */}
-        <div className="border-t border-[#22304a]/80 pt-2 space-y-2">
+        <div className="border-t border-hairline/80 pt-2 space-y-2">
           <button
             type="button"
             onClick={() => setShowTiming((v) => !v)}
@@ -1079,7 +1079,7 @@ export function StatesPanel({
         </div>
 
         {/* Collapsible Transições automáticas */}
-        <div className="space-y-2 border-t border-[#22304a]/80 pt-2">
+        <div className="space-y-2 border-t border-hairline/80 pt-2">
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"

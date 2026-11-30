@@ -59,15 +59,15 @@ export function LocalSyncDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs animate-fade-in" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[min(94vw,46rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-[#2c3f61] bg-[#0f1624] text-slate-100 shadow-2xl">
-          <div className="flex items-start justify-between gap-3 border-b border-[#22304a] px-5 py-4">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 flex max-h-[85vh] w-[min(94vw,46rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-line-hover bg-panel text-slate-100 shadow-2xl">
+          <div className="flex items-start justify-between gap-3 border-b border-hairline px-5 py-4">
             <div>
               <Dialog.Title className="font-headline text-base font-semibold text-white">
                 {tr("Sincronizar com pasta local:", "Sync with local folder:")}{" "}{folderName}
               </Dialog.Title>
               <Dialog.Description className="mt-1 text-xs text-slate-400">
                 {tr("Revise os diffs antes de gravar. Blocos", "Review the diffs before writing.")}{" "}
-                <code className="font-mono text-[#93c5fd]">FIRST-STUDIO:BEGIN custom ...</code>{" "}
+                <code className="font-mono text-accent-fg">FIRST-STUDIO:BEGIN custom ...</code>{" "}
                 {tr("do disco são preservados automaticamente.", "blocks on disk are preserved automatically.")}
               </Dialog.Description>
             </div>
@@ -75,14 +75,14 @@ export function LocalSyncDialog({
               <button
                 type="button"
                 aria-label={tr("Fechar", "Close")}
-                className="rounded p-1 text-slate-400 hover:bg-[#19253d] hover:text-white cursor-pointer"
+                className="rounded p-1 text-slate-400 hover:bg-elevated hover:text-white cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
             </Dialog.Close>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-b border-[#22304a] bg-[#0b0f17] px-5 py-2.5 text-xs font-mono">
+          <div className="flex flex-wrap items-center gap-2 border-b border-hairline bg-void px-5 py-2.5 text-xs font-mono">
             {plan.initializedSkeleton && (
               <Badge variant="default" className="gap-1">
                 <Sparkles className="h-3 w-3" />
@@ -99,7 +99,7 @@ export function LocalSyncDialog({
 
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-2.5">
             {visibleEntries.length === 0 ? (
-              <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] py-10 text-xs text-emerald-300">
+              <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-hairline bg-void py-10 text-xs text-emerald-300">
                 <FileCheck2 className="h-4 w-4" />
                 {tr("Todos os arquivos da pasta já estão idênticos ao projeto gerado.", "Every file in the folder already matches the generated project.")}
               </div>
@@ -115,7 +115,7 @@ export function LocalSyncDialog({
                     className={`rounded-lg border ${
                       isConflict
                         ? "border-amber-500/60 bg-amber-950/15"
-                        : "border-[#22304a] bg-[#0b0f17]"
+                        : "border-hairline bg-void"
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
@@ -159,7 +159,7 @@ export function LocalSyncDialog({
                           </span>
                         )}
                         {isConflict && (
-                          <div className="flex rounded-md border border-[#2c3f61] bg-[#0f1624] p-0.5">
+                          <div className="flex rounded-md border border-line-hover bg-panel p-0.5">
                             <button
                               type="button"
                               onClick={() =>
@@ -206,7 +206,7 @@ export function LocalSyncDialog({
                     )}
 
                     {isOpen && entry.diff && entry.diff.preview.length > 0 && (
-                      <pre className="mx-3 mb-3 max-h-48 overflow-auto rounded border border-[#22304a] bg-[#070b12] p-2.5 font-mono text-[11px] leading-relaxed">
+                      <pre className="mx-3 mb-3 max-h-48 overflow-auto rounded border border-hairline bg-[#070b12] p-2.5 font-mono text-[11px] leading-relaxed">
                         {entry.diff.preview.map((line, i) => (
                           <div
                             key={`${entry.path}-d-${i}`}
@@ -229,7 +229,7 @@ export function LocalSyncDialog({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-[#22304a] px-5 py-3">
+          <div className="flex items-center justify-end gap-2 border-t border-hairline px-5 py-3">
             <Button
               variant="outline"
               size="sm"

@@ -206,7 +206,7 @@ export function DrivetrainPanel() {
   if (!dt || !dt.enabled) {
     return (
       <>
-        <CardHeader className="border-b border-[#22304a] pb-4">
+        <CardHeader className="border-b border-hairline pb-4">
           <div className="flex items-center gap-3">
             <Compass className="h-5 w-5 text-sky-400" />
             <CardTitle>{t("drivetrain.title")}</CardTitle>
@@ -281,7 +281,7 @@ export function DrivetrainPanel() {
 
   return (
     <>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2.5 space-y-0 border-b border-[#22304a] py-3.5">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2.5 space-y-0 border-b border-hairline py-3.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <Compass className="h-4 w-4 text-sky-400 shrink-0" />
           <CardTitle className="text-base">{t("drivetrain.title")}</CardTitle>
@@ -338,7 +338,7 @@ export function DrivetrainPanel() {
         )}
 
         {guideOpen && (
-          <div className="rounded-xl border border-[#22304a] bg-[#0b0f17] px-3.5 py-2.5 text-xs text-slate-400 space-y-1">
+          <div className="rounded-xl border border-hairline bg-void px-3.5 py-2.5 text-xs text-slate-400 space-y-1">
             {isSwerve && <p>
               <strong className="text-slate-200">CTRE Swerve:</strong>{" "}{tr("gere o", "generate")}{" "}
               <span className="font-mono">TunerConstants.java</span>{" "}{tr("no Phoenix Tuner X e clique em", "in Phoenix Tuner X and click")}{" "}
@@ -357,7 +357,7 @@ export function DrivetrainPanel() {
         )}
 
         {/* Compact Preset Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#22304a] bg-[#0f1624] px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-panel px-3 py-2">
           <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
             Presets
           </span>
@@ -378,14 +378,14 @@ export function DrivetrainPanel() {
         </div>
 
         {!dt.enabled ? (
-          <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] p-4 text-center text-xs text-slate-400">
+          <p className="rounded-lg border border-dashed border-hairline bg-void p-4 text-center text-xs text-slate-400">
             {tr("Modo Stub ativo: apenas o marcador de", "Stub mode active: only the")}{" "}<span className="font-mono">DriveContext</span>{" "}{tr("é gerado no", "marker is generated in")}{" "}<span className="font-mono">RobotContainer</span>{tr(". Ative", ". Enable")}{" "}<em>Gerar Drive</em>{" "}
             {tr("acima ou clique em um preset.", "above or click a preset.")}
           </p>
         ) : (
           <>
             {/* 4 Sub-tabs */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-lg border border-[#22304a] bg-[#0b0f17] p-1">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-lg border border-hairline bg-void p-1">
               {tabs.map((item) => {
                 const active = subTab === item.id;
                 return (
@@ -395,8 +395,8 @@ export function DrivetrainPanel() {
                     onClick={() => setSubTab(item.id)}
                     className={`flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-all ${
                       active
-                        ? "bg-[#142c4f] border border-[#3b6bb5] text-white shadow-sm"
-                        : "border border-transparent text-slate-400 hover:bg-[#19253d] hover:text-white"
+                        ? "bg-accent border border-accent-border text-white shadow-sm"
+                        : "border border-transparent text-slate-400 hover:bg-elevated hover:text-white"
                     }`}
                   >
                     {item.icon}
@@ -406,7 +406,7 @@ export function DrivetrainPanel() {
                         {item.errors}
                       </span>
                     ) : item.badge ? (
-                      <span className="rounded bg-[#0b0f17]/80 px-1.5 py-0 font-mono text-[10px] text-slate-300">
+                      <span className="rounded bg-void/80 px-1.5 py-0 font-mono text-[10px] text-slate-300">
                         {item.badge}
                       </span>
                     ) : null}
@@ -626,7 +626,7 @@ export function DrivetrainPanel() {
                   )}
                 </div>
 
-                <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
+                <div className="rounded-xl border border-hairline bg-panel p-3.5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                       {tr("Cinemática & Limites Físicos", "Kinematics & Physical Limits")}
@@ -813,8 +813,8 @@ export function DrivetrainPanel() {
                 const diffMax = diffIsPwm ? 9 : 62;
                 return (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
-                    <p className="font-mono text-xs font-semibold text-[#93c5fd]">
+                  <div className="rounded-xl border border-hairline bg-panel p-3.5 space-y-3">
+                    <p className="font-mono text-xs font-semibold text-accent-fg">
                       {tr("Lado Esquerdo", "Left Side")}{" "}{diffIsPwm ? "(PWM 0–9)" : ""}
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -881,8 +881,8 @@ export function DrivetrainPanel() {
                     </Field>
                   </div>
 
-                  <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
-                    <p className="font-mono text-xs font-semibold text-[#93c5fd]">
+                  <div className="rounded-xl border border-hairline bg-panel p-3.5 space-y-3">
+                    <p className="font-mono text-xs font-semibold text-accent-fg">
                       {tr("Lado Direito", "Right Side")}{" "}{diffIsPwm ? "(PWM 0–9)" : ""}
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
@@ -953,7 +953,7 @@ export function DrivetrainPanel() {
               })() : (
                 <div className="space-y-2.5">
                   <div className="flex items-center justify-center">
-                    <span className="rounded-full border border-[#22304a] bg-[#0b0f17] px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider text-sky-400">
+                    <span className="rounded-full border border-hairline bg-void px-3 py-0.5 font-mono text-[10px] uppercase tracking-wider text-sky-400">
                       {tr("↑ Frente do Robô", "↑ Robot Front")}
                     </span>
                   </div>
@@ -963,9 +963,9 @@ export function DrivetrainPanel() {
                       return (
                         <div
                           key={key}
-                          className="rounded-lg border border-[#253552] bg-[#0f1624] p-3 space-y-2"
+                          className="rounded-lg border border-line-strong bg-panel p-3 space-y-2"
                         >
-                          <p className="font-mono text-xs font-semibold text-[#93c5fd]">{tr(...label)}</p>
+                          <p className="font-mono text-xs font-semibold text-accent-fg">{tr(...label)}</p>
                           <div className="grid grid-cols-3 gap-2">
                             <Field path={`drivetrain.modules.${key}.driveCanId`} label="Drive">
                               <Input
@@ -1113,8 +1113,8 @@ export function DrivetrainPanel() {
             {/* Sub-tab 3: Assistants & Pilot Buttons */}
             {subTab === "assistants" && (
               <div className="space-y-4">
-                <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#93c5fd]">
+                <div className="rounded-xl border border-hairline bg-panel p-3.5 space-y-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-accent-fg">
                     {tr("Assistentes Ciprix (org.ciprix.util.drivetrain)", "Ciprix Assists (org.ciprix.util.drivetrain)")}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1181,7 +1181,7 @@ export function DrivetrainPanel() {
                   </div>
 
                   {(dt.assistants.pidRotation || dt.assistants.headingStickRotation) && (
-                    <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-[#22304a]">
+                    <div className="grid grid-cols-3 gap-2.5 pt-2 border-t border-hairline">
                       <Field path="drivetrain.assistants.rotKp" label="Rot kP">
                         <Input
                           type="number"
@@ -1295,7 +1295,7 @@ export function DrivetrainPanel() {
                 </div>
 
                 {/* Anti-Tipping Mode + First-Test Safety Recommendation */}
-                <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
+                <div className="rounded-xl border border-hairline bg-panel p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <ShieldAlert className="h-4 w-4 text-amber-400" />
@@ -1466,7 +1466,7 @@ export function DrivetrainPanel() {
 
             {/* Sub-tab 4: AprilTag Vision */}
             {subTab === "vision" && (
-              <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3.5 space-y-3">
+              <div className="rounded-xl border border-hairline bg-panel p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <Eye className="h-4 w-4 text-emerald-400" />
@@ -1488,7 +1488,7 @@ export function DrivetrainPanel() {
                 </div>
 
                 {!dt.vision.enabled ? (
-                  <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] p-4 text-center text-xs text-slate-400">
+                  <p className="rounded-lg border border-dashed border-hairline bg-void p-4 text-center text-xs text-slate-400">
                     {tr("Ative acima para adicionar câmeras Limelight com fusão automática de pose via", "Enable above to add Limelight cameras with automatic pose fusion via")}{" "}
                     <span className="font-mono">AprilTagVision</span>.
                   </p>
@@ -1497,7 +1497,7 @@ export function DrivetrainPanel() {
                     {dt.vision.cameras.map((cam, idx) => (
                       <div
                         key={cam.id}
-                        className="grid grid-cols-12 gap-2 items-end rounded-lg border border-[#253552] bg-[#0b0f17] p-2.5"
+                        className="grid grid-cols-12 gap-2 items-end rounded-lg border border-line-strong bg-void p-2.5"
                       >
                         <div className="col-span-4">
                           <Field path={`drivetrain.vision.cameras.${cam.id}.name`} label={tr("Nome", "Name")}>

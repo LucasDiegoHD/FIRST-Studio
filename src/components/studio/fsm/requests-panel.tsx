@@ -71,7 +71,7 @@ export function RequestsPanel({
 
   return (
     <div className="space-y-3.5">
-      <div className="rounded-lg border border-[#22304a] bg-[#0f1624] p-3">
+      <div className="rounded-lg border border-hairline bg-panel p-3">
         <Field path={`subsystems.${subsystem.id}.fsm.initialRequest`} label={t("fsm.initial_request")}>
           <Select
             className="font-mono h-8 py-0 text-xs"
@@ -122,7 +122,7 @@ export function RequestsPanel({
               key={`${req}-${idx}`}
               path={`subsystems.${subsystem.id}.fsm.requests.${req}`}
             >
-              <div className="flex items-center gap-2 rounded-lg border border-[#22304a] bg-[#0f1624] p-2">
+              <div className="flex items-center gap-2 rounded-lg border border-hairline bg-panel p-2">
                 <div className="flex-1 min-w-0">
                   <RequestNameInput subsystemId={subsystem.id} requestName={req} />
                 </div>

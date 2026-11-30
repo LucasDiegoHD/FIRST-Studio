@@ -169,6 +169,14 @@ export function TutorialOverlay({
 
     const timer1 = setTimeout(() => updateLayout(true), 90);
     const timer2 = setTimeout(() => updateLayout(false), 320);
+    // Lazy-loaded tabs may mount after the timers above; retry until the target appears.
+    let tries = 0;
+    const retry = setInterval(() => {
+      if (++tries > 20 || findTarget()) {
+        clearInterval(retry);
+        if (tries <= 20) updateLayout(true);
+      }
+    }, 250);
     const onViewportChange = () => updateLayout(false);
     window.addEventListener("resize", onViewportChange);
     window.addEventListener("scroll", onViewportChange, true);
@@ -176,6 +184,7 @@ export function TutorialOverlay({
     return () => {
       clearTimeout(timer1);
       clearTimeout(timer2);
+      clearInterval(retry);
       window.removeEventListener("resize", onViewportChange);
       window.removeEventListener("scroll", onViewportChange, true);
       ro?.disconnect();
@@ -674,7 +683,7 @@ export function TutorialOverlay({
                 <button
                   type="button"
                   onClick={() => setMinimized((v) => !v)}
-                  className="rounded p-1.5 text-slate-400 hover:bg-[#19253d] hover:text-white cursor-pointer"
+                  className="rounded p-1.5 text-slate-400 hover:bg-elevated hover:text-white cursor-pointer"
                   aria-label={minimized ? "Expand tutorial" : "Minimize tutorial"}
                 >
                   {minimized ? (
@@ -686,7 +695,7 @@ export function TutorialOverlay({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="rounded p-1.5 text-slate-400 hover:bg-[#19253d] hover:text-white cursor-pointer"
+                  className="rounded p-1.5 text-slate-400 hover:bg-elevated hover:text-white cursor-pointer"
                   aria-label={tr("Fechar tutorial", "Close tutorial")}
                 >
                   <X className="h-3.5 w-3.5" />

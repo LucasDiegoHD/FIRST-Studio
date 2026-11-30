@@ -39,7 +39,7 @@ export default function RootLayout({
       lang="pt-BR"
       className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="bg-[#0b0f17] text-[#f8fafc] font-sans antialiased selection:bg-[#142c4f] selection:text-white">
+      <body className="bg-void text-fg font-sans antialiased selection:bg-accent selection:text-white">
         <Providers>{children}</Providers>
       </body>
     </html>

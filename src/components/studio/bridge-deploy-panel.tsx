@@ -331,7 +331,7 @@ export function BridgeDeployPanel({
   );
 
   return (
-    <Card className="p-4 space-y-4 border-[#2c3f61] bg-[#0f1624]">
+    <Card className="p-4 space-y-4 border-line-hover bg-panel">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <Terminal className="h-4 w-4 text-cyan-300" />
@@ -388,9 +388,9 @@ export function BridgeDeployPanel({
       </div>
 
       {!token && !usingBuiltin && (
-        <p className="rounded border border-[#22304a] bg-[#0b0f17] px-3 py-2 font-mono text-[11px] text-slate-300">
+        <p className="rounded border border-hairline bg-void px-3 py-2 font-mono text-[11px] text-slate-300">
           {tr("Rode no notebook da Driver Station:", "Run on the Driver Station laptop:")}{" "}
-          <span className="text-[#93c5fd]">
+          <span className="text-accent-fg">
             java -jar bridge/dist/first-studio-bridge.jar
           </span>{" "}
           {tr("(ou use", "(or use")}{" "}<span className="text-slate-400">bridge/build-bridge.ps1</span>{" "}{tr("para gerar o JAR) e cole o Pair Code acima.", "to build the JAR) and paste the Pair Code above.")}
@@ -433,7 +433,7 @@ export function BridgeDeployPanel({
       )}
 
       {token && (
-        <div className="space-y-3 border-t border-[#22304a] pt-3">
+        <div className="space-y-3 border-t border-hairline pt-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <Button
@@ -490,7 +490,7 @@ export function BridgeDeployPanel({
             </div>
           </div>
 
-          <div className="rounded-lg border border-[#22304a] bg-[#0b0f17] px-3 py-2 font-mono text-[11px] text-slate-300 space-y-1">
+          <div className="rounded-lg border border-hairline bg-void px-3 py-2 font-mono text-[11px] text-slate-300 space-y-1">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-center gap-1 text-cyan-300">
                 <Cable className="h-3.5 w-3.5" />
@@ -545,7 +545,7 @@ export function BridgeDeployPanel({
               </Badge>
             )}
           </div>
-          <pre className="max-h-56 overflow-auto rounded-lg border border-[#22304a] bg-[#070b12] p-3 font-mono text-[11px] leading-relaxed">
+          <pre className="max-h-56 overflow-auto rounded-lg border border-hairline bg-[#070b12] p-3 font-mono text-[11px] leading-relaxed">
             {logs.map((raw, i) => {
               const parsed = parseGradleErrorLine(raw);
               return (

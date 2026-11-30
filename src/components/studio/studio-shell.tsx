@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -60,14 +61,22 @@ import {
 } from "@/lib/tutorial/steps";
 import type { StudioTab } from "@/lib/validator";
 import { cn } from "@/lib/utils";
-import { ArenaTab } from "./arena-tab";
-import { AutonomousTab } from "./autonomous-tab";
-import { CodeTab } from "./code-tab";
 import { CommandPalette } from "./command-palette";
-import { ControlsTab } from "./controls-tab";
 import { ProjectSettingsDialog } from "./project-settings-dialog";
 import { RobotFlowView } from "./robot-flow-view";
-import { StatesView } from "./states-view";
+
+// Heavy tabs load on demand so the studio opens faster; chunks are prefetched on idle below.
+const loadArena = () => import("./arena-tab");
+const loadAutonomous = () => import("./autonomous-tab");
+const loadCode = () => import("./code-tab");
+const loadControls = () => import("./controls-tab");
+const loadStates = () => import("./states-view");
+const tabLoading = () => <div className="h-[60vh] animate-pulse rounded-xl bg-panel/60" />;
+const ArenaTab = dynamic(() => loadArena().then((m) => m.ArenaTab), { loading: tabLoading });
+const AutonomousTab = dynamic(() => loadAutonomous().then((m) => m.AutonomousTab), { loading: tabLoading });
+const CodeTab = dynamic(() => loadCode().then((m) => m.CodeTab), { loading: tabLoading });
+const ControlsTab = dynamic(() => loadControls().then((m) => m.ControlsTab), { loading: tabLoading });
+const StatesView = dynamic(() => loadStates().then((m) => m.StatesView), { loading: tabLoading });
 import { TutorialOverlay } from "./tutorial-overlay";
 
 type GuidedStep = "robot" | "states" | "arena" | "controls" | "autonomous" | "export";
@@ -227,6 +236,13 @@ export function StudioShell({
       setSelectedSubsystemId,
     ],
   );
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      for (const load of [loadStates, loadControls, loadAutonomous, loadArena, loadCode]) void load();
+    }, 1500);
+    return () => clearTimeout(id);
+  }, []);
 
   const didHydrateSyncRef = useRef(false);
   useEffect(() => {
@@ -524,16 +540,16 @@ export function StudioShell({
   const activeNav = navItems.find((n) => n.id === currentStep) ?? navItems[0];
 
   const renderSidebarBody = (collapsed: boolean, isMobile = false) => (
-    <div className="flex h-full flex-col bg-[#0f1624] bg-pattern text-slate-100">
+    <div className="flex h-full flex-col bg-panel bg-pattern text-slate-100">
       {/* Sidebar Brand Header */}
       <div
         className={cn(
-          "flex h-16 shrink-0 items-center border-b border-[#22304a]",
+          "flex h-16 shrink-0 items-center border-b border-hairline",
           collapsed ? "justify-center px-2" : "justify-between px-4",
         )}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3b6bb5] bg-[#142c4f] font-headline text-sm font-bold text-white shadow-sm">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-accent-border bg-accent font-headline text-sm font-bold text-white shadow-sm">
             FS
           </span>
           {!collapsed && (
@@ -541,7 +557,7 @@ export function StudioShell({
               <p className="truncate font-headline text-base font-bold text-white">
                 {t("app.title")}
               </p>
-              <p className="truncate font-mono text-[11px] text-[#93c5fd]">Ciprix 2026.3.0</p>
+              <p className="truncate font-mono text-[11px] text-accent-fg">Ciprix 2026.3.0</p>
             </div>
           )}
         </div>
@@ -562,7 +578,7 @@ export function StudioShell({
                 if (isMobile) setMobileMenuOpen(false);
               }}
               className={cn(
-                "flex w-full items-center rounded-lg border border-transparent text-[13px] font-medium text-slate-300 hover:bg-[#19253d] hover:text-white transition-all",
+                "flex w-full items-center rounded-lg border border-transparent text-[13px] font-medium text-slate-300 hover:bg-elevated hover:text-white transition-all",
                 collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2.5",
               )}
             >
@@ -574,13 +590,13 @@ export function StudioShell({
             <Tooltip.Content
               side="right"
               sideOffset={8}
-              className="z-50 rounded-md border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1.5 text-xs text-white shadow-xl"
+              className="z-50 rounded-md border border-accent-border bg-surface px-2.5 py-1.5 text-xs text-white shadow-xl"
             >
               {tr("Página Inicial", "Home")}
             </Tooltip.Content>
           </Tooltip.Portal>
         </Tooltip.Root>
-        <div className="my-1.5 h-px bg-[#22304a]" />
+        <div className="my-1.5 h-px bg-hairline" />
         {navItems.map((item) => {
           const active = activeRoute === "studio" && currentStep === item.id;
           const isExport = item.id === "export";
@@ -597,16 +613,16 @@ export function StudioShell({
                 collapsed ? "justify-center p-2.5" : "justify-between px-3 py-2.5",
                 isExport
                   ? cn(
-                      "border border-white bg-white font-semibold text-[#0b0f17] shadow-sm hover:bg-slate-200",
-                      active && "ring-2 ring-[#60a5fa] ring-offset-1 ring-offset-[#0f1624]",
+                      "border border-white bg-white font-semibold text-void shadow-sm hover:bg-slate-200",
+                      active && "ring-2 ring-accent-bright ring-offset-1 ring-offset-panel",
                     )
                   : active
-                    ? "bg-[#142c4f] border border-[#3b6bb5] text-white shadow-sm"
-                    : "border border-transparent text-slate-300 hover:bg-[#19253d] hover:text-white",
+                    ? "bg-accent border border-accent-border text-white shadow-sm"
+                    : "border border-transparent text-slate-300 hover:bg-elevated hover:text-white",
               )}
             >
               {active && !collapsed && !isExport && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-[#60a5fa]" />
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-accent-bright" />
               )}
               <span className="flex items-center gap-2.5 min-w-0">
                 {item.icon}
@@ -632,7 +648,7 @@ export function StudioShell({
                 <Tooltip.Content
                   side="right"
                   sideOffset={8}
-                  className="z-50 rounded-md border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1.5 text-xs text-white shadow-xl"
+                  className="z-50 rounded-md border border-accent-border bg-surface px-2.5 py-1.5 text-xs text-white shadow-xl"
                 >
                   <span>{item.label}</span>
                   <span className="ml-2 font-mono text-[10px] text-slate-400">{item.shortcut}</span>
@@ -644,13 +660,13 @@ export function StudioShell({
           if (!isExport) return node;
           return (
             <React.Fragment key={item.id}>
-              <div className="my-3 border-t border-[#22304a]" />
+              <div className="my-3 border-t border-hairline" />
               {node}
             </React.Fragment>
           );
         })}
 
-        <div className="my-3 border-t border-[#22304a]" />
+        <div className="my-3 border-t border-hairline" />
 
         <Tooltip.Root open={collapsed ? undefined : false}>
           <Tooltip.Trigger asChild>
@@ -663,12 +679,12 @@ export function StudioShell({
                 "relative flex w-full items-center rounded-lg text-[13px] font-medium transition-all",
                 collapsed ? "justify-center p-2.5" : "gap-2.5 px-3 py-2.5",
                 activeRoute === "credits"
-                  ? "bg-[#142c4f] border border-[#3b6bb5] text-white shadow-sm"
-                  : "border border-transparent text-slate-300 hover:bg-[#19253d] hover:text-white",
+                  ? "bg-accent border border-accent-border text-white shadow-sm"
+                  : "border border-transparent text-slate-300 hover:bg-elevated hover:text-white",
               )}
             >
               {activeRoute === "credits" && !collapsed && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-[#60a5fa]" />
+                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-accent-bright" />
               )}
               <Award className="h-4 w-4 shrink-0" />
               {!collapsed && <span>{t("nav.credits")}</span>}
@@ -678,7 +694,7 @@ export function StudioShell({
             <Tooltip.Content
               side="right"
               sideOffset={8}
-              className="z-50 rounded-md border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1.5 text-xs text-white shadow-xl"
+              className="z-50 rounded-md border border-accent-border bg-surface px-2.5 py-1.5 text-xs text-white shadow-xl"
             >
               {t("nav.credits")}
             </Tooltip.Content>
@@ -687,7 +703,7 @@ export function StudioShell({
       </nav>
 
       {/* Sidebar Project Footer */}
-      <div className="shrink-0 border-t border-[#22304a] p-3">
+      <div className="shrink-0 border-t border-hairline p-3">
         <button
           type="button"
           onClick={() => {
@@ -697,14 +713,14 @@ export function StudioShell({
           title={tr("Configurações do projeto", "Project settings")}
           aria-label={tr("Abrir configurações do projeto", "Open project settings")}
           className={cn(
-            "group w-full rounded-lg border border-[#22304a] bg-[#131c2e] hover:border-[#3b6bb5] hover:bg-[#19253d] transition-all cursor-pointer text-left",
+            "group w-full rounded-lg border border-hairline bg-surface hover:border-accent-border hover:bg-elevated transition-all cursor-pointer text-left",
             collapsed ? "flex flex-col items-center gap-1 p-2" : "p-3 space-y-1",
           )}
         >
           {collapsed ? (
             <>
               <Settings2 className="h-3.5 w-3.5 text-slate-400 group-hover:text-white" />
-              <span className="font-mono text-xs font-bold text-[#93c5fd]">
+              <span className="font-mono text-xs font-bold text-accent-fg">
                 #{project.project.teamNumber}
               </span>
             </>
@@ -714,7 +730,7 @@ export function StudioShell({
                 <span className="truncate font-headline text-sm font-semibold text-white">
                   {project.project.name}
                 </span>
-                <span className="font-mono text-xs text-[#93c5fd]">
+                <span className="font-mono text-xs text-accent-fg">
                   #{project.project.teamNumber}
                 </span>
               </div>
@@ -724,7 +740,7 @@ export function StudioShell({
                   {errorCount} {t("status.errors")}
                 </span>
               </p>
-              <p className="flex items-center gap-1.5 pt-1 text-[11px] font-medium text-[#93c5fd] group-hover:text-white">
+              <p className="flex items-center gap-1.5 pt-1 text-[11px] font-medium text-accent-fg group-hover:text-white">
                 <Settings2 className="h-3 w-3 shrink-0" />
                 {tr("Configurações do projeto", "Project settings")}
               </p>
@@ -738,11 +754,11 @@ export function StudioShell({
   const activeTutorialStepId = tutorialOpen ? TUTORIAL_STEPS[tutorialStepIdx]?.id : undefined;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#0b0f17] text-[#f8fafc]">
+    <div className="flex h-screen overflow-hidden bg-void text-fg">
       {/* Desktop Collapsible Sidebar */}
       <aside
         className={cn(
-          "hidden md:flex shrink-0 flex-col border-r border-[#22304a] transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "hidden md:flex shrink-0 flex-col border-r border-hairline transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
           sidebarCollapsed ? "w-[72px]" : "w-64",
         )}
       >
@@ -752,11 +768,11 @@ export function StudioShell({
       {/* Mobile Drawer Sidebar */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 flex md:hidden bg-[#0b0f17]/80 backdrop-blur-xs animate-fade-in"
+          className="fixed inset-0 z-50 flex md:hidden bg-void/80 backdrop-blur-xs animate-fade-in"
           onClick={() => setMobileMenuOpen(false)}
         >
           <aside
-            className="w-68 h-full border-r border-[#22304a] animate-slide-in-left"
+            className="w-68 h-full border-r border-hairline animate-slide-in-left"
             onClick={(e) => e.stopPropagation()}
           >
             {renderSidebarBody(false, true)}
@@ -767,7 +783,7 @@ export function StudioShell({
       {/* Right Main Column */}
       <div className="flex flex-1 flex-col min-w-0 h-screen overflow-hidden">
         {/* Sticky Top Header Bar */}
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-[#22304a] bg-[#0f1624]/90 bg-pattern px-4 lg:px-6 backdrop-blur-md">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-hairline bg-panel/90 bg-pattern px-4 lg:px-6 backdrop-blur-md">
           <div className="flex items-center gap-3 min-w-0">
             <Button
               size="icon"
@@ -824,7 +840,7 @@ export function StudioShell({
                   <GraduationCap className="h-3.5 w-3.5 text-sky-400" />
                   <span className="hidden sm:inline">{t("header.tutorial")}</span>
                   {!tutorialCompleted && (tutorialOpen || tutorialStepIdx > 0) && (
-                    <span className="rounded bg-[#0b0f17]/80 px-1.5 py-0 font-mono text-[10px] text-[#93c5fd]">
+                    <span className="rounded bg-void/80 px-1.5 py-0 font-mono text-[10px] text-accent-fg">
                       {tutorialStepIdx + 1}/{TUTORIAL_STEPS.length}
                     </span>
                   )}
@@ -833,7 +849,7 @@ export function StudioShell({
               <Tooltip.Portal>
                 <Tooltip.Content
                   sideOffset={6}
-                  className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 text-xs text-slate-100 shadow-lg"
+                  className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 text-xs text-slate-100 shadow-lg"
                 >
                   {t("header.tutorial_hint")}
                 </Tooltip.Content>
@@ -853,7 +869,7 @@ export function StudioShell({
                 <Tooltip.Portal>
                   <Tooltip.Content
                     sideOffset={6}
-                    className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 text-xs text-slate-100 shadow-lg"
+                    className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 text-xs text-slate-100 shadow-lg"
                   >
                     {tr("Modelos de Projeto", "Project Templates")}
                   </Tooltip.Content>
@@ -864,14 +880,14 @@ export function StudioShell({
                 <DropdownMenu.Content
                   align="end"
                   sideOffset={6}
-                  className="z-50 w-56 rounded-lg border border-[#2c3f61] bg-[#131c2e] py-1.5 shadow-2xl text-[13px]"
+                  className="z-50 w-56 rounded-lg border border-line-hover bg-surface py-1.5 shadow-2xl text-[13px]"
                 >
                   <DropdownMenu.Item
                     onSelect={() => {
                       resetToBlank();
                       showToast(t("header.preset_blank"), "ok", true);
                     }}
-                    className="flex items-center justify-between px-3 py-2 text-slate-200 outline-none hover:bg-[#19253d] cursor-pointer"
+                    className="flex items-center justify-between px-3 py-2 text-slate-200 outline-none hover:bg-elevated cursor-pointer"
                   >
                     <span>{t("header.preset_blank")}</span>
                     <span className="font-mono text-[10px] text-slate-400">{tr("Vazio", "Blank")}</span>
@@ -881,17 +897,17 @@ export function StudioShell({
                       resetToSkeleton();
                       showToast(t("header.preset_skeleton"), "ok", true);
                     }}
-                    className="flex items-center justify-between px-3 py-2 text-slate-200 outline-none hover:bg-[#19253d] cursor-pointer"
+                    className="flex items-center justify-between px-3 py-2 text-slate-200 outline-none hover:bg-elevated cursor-pointer"
                   >
                     <span>{t("header.preset_skeleton")}</span>
-                    <span className="font-mono text-[10px] text-[#93c5fd]">Roller</span>
+                    <span className="font-mono text-[10px] text-accent-fg">Roller</span>
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={() => {
                       resetToCompetition();
                       showToast("Competition", "ok", true);
                     }}
-                    className="flex items-center justify-between px-3 py-2 text-slate-200 outline-none hover:bg-[#19253d] cursor-pointer"
+                    className="flex items-center justify-between px-3 py-2 text-slate-200 outline-none hover:bg-elevated cursor-pointer"
                   >
                     <span>Competition</span>
                     <span className="font-mono text-[10px] text-emerald-400">Shooter · Hood</span>
@@ -927,7 +943,7 @@ export function StudioShell({
                 <Tooltip.Portal>
                   <Tooltip.Content
                     sideOffset={6}
-                    className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 text-xs text-slate-100 shadow-lg"
+                    className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 text-xs text-slate-100 shadow-lg"
                   >
                     {t("header.checklist")}
                   </Tooltip.Content>
@@ -938,7 +954,7 @@ export function StudioShell({
                 <Popover.Content
                   align="end"
                   sideOffset={6}
-                  className="z-50 w-80 rounded-xl border border-[#3b6bb5]/70 bg-[#131c2e] p-3.5 shadow-2xl"
+                  className="z-50 w-80 rounded-xl border border-accent-border/70 bg-surface p-3.5 shadow-2xl"
                 >
                   <div className="mb-2 flex items-center justify-between">
                     <span className="font-headline text-sm font-semibold text-white">
@@ -963,7 +979,7 @@ export function StudioShell({
                                 router.push("/studio");
                               }
                             }}
-                            className="w-full rounded-md border border-[#22304a] bg-[#0f1624] px-3 py-2 text-left text-xs hover:border-[#3b6bb5] hover:bg-[#19253d] cursor-pointer"
+                            className="w-full rounded-md border border-hairline bg-panel px-3 py-2 text-left text-xs hover:border-accent-border hover:bg-elevated cursor-pointer"
                           >
                             <span
                               className={
@@ -990,7 +1006,7 @@ export function StudioShell({
               <Tooltip.Portal>
                 <Tooltip.Content
                   sideOffset={6}
-                  className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 text-xs text-slate-100"
+                  className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 text-xs text-slate-100"
                 >
                   {t("header.save_json")}
                 </Tooltip.Content>
@@ -1011,14 +1027,14 @@ export function StudioShell({
               <Tooltip.Portal>
                 <Tooltip.Content
                   sideOffset={6}
-                  className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 text-xs text-slate-100"
+                  className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 text-xs text-slate-100"
                 >
                   {t("header.load_json")}
                 </Tooltip.Content>
               </Tooltip.Portal>
             </Tooltip.Root>
 
-            <span className="mx-1 hidden sm:inline-block h-6 w-px bg-[#22304a]" />
+            <span className="mx-1 hidden sm:inline-block h-6 w-px bg-hairline" />
 
             <Tooltip.Root>
               <Tooltip.Trigger asChild>
@@ -1029,7 +1045,7 @@ export function StudioShell({
               <Tooltip.Portal>
                 <Tooltip.Content
                   sideOffset={6}
-                  className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 font-mono text-xs text-slate-100"
+                  className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 font-mono text-xs text-slate-100"
                 >
                   {t("header.undo")}
                 </Tooltip.Content>
@@ -1045,7 +1061,7 @@ export function StudioShell({
               <Tooltip.Portal>
                 <Tooltip.Content
                   sideOffset={6}
-                  className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 font-mono text-xs text-slate-100"
+                  className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 font-mono text-xs text-slate-100"
                 >
                   {t("header.redo")}
                 </Tooltip.Content>
@@ -1066,7 +1082,7 @@ export function StudioShell({
               <Tooltip.Portal>
                 <Tooltip.Content
                   sideOffset={6}
-                  className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 font-mono text-xs text-slate-100"
+                  className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 font-mono text-xs text-slate-100"
                 >
                   Ctrl+K
                 </Tooltip.Content>
@@ -1087,7 +1103,7 @@ export function StudioShell({
               <Tooltip.Portal>
                 <Tooltip.Content
                   sideOffset={6}
-                  className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 font-mono text-xs text-slate-100"
+                  className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 font-mono text-xs text-slate-100"
                 >
                   {t("shortcuts.button")}
                 </Tooltip.Content>
@@ -1137,7 +1153,7 @@ export function StudioShell({
                       navigateToTab("code");
                       setBridgeOpenSignal((n) => n + 1);
                     }}
-                    className="ml-1 border-[#2c3f61] bg-[#0f1624] text-slate-300 hover:border-[#3b6bb5] hover:text-white"
+                    className="ml-1 border-line-hover bg-panel text-slate-300 hover:border-accent-border hover:text-white"
                   >
                     <span className="h-2 w-2 rounded-full bg-rose-400/90 shrink-0" />
                     <WifiOff className="h-3.5 w-3.5 text-slate-400" />
@@ -1148,7 +1164,7 @@ export function StudioShell({
               <Tooltip.Portal>
                 <Tooltip.Content
                   sideOffset={6}
-                  className="z-50 rounded border border-[#3b6bb5] bg-[#131c2e] px-2.5 py-1 text-xs text-slate-100 shadow-lg"
+                  className="z-50 rounded border border-accent-border bg-surface px-2.5 py-1 text-xs text-slate-100 shadow-lg"
                 >
                   {bridgeStatus.robotConnected
                     ? `roboRIO conectado via ${bridgeStatus.mode === "usb" ? "USB" : "Ethernet"}: ${bridgeStatus.address}${
@@ -1164,7 +1180,7 @@ export function StudioShell({
         </header>
 
         {/* Scrollable Workspace Content */}
-        <main className="flex-1 overflow-y-auto overflow-x-clip bg-[#0b0f17] p-6 lg:p-8">
+        <main className="flex-1 overflow-y-auto overflow-x-clip bg-void p-6 lg:p-8">
           <div
             key={activeRoute === "credits" ? "credits" : currentStep}
             className="mx-auto max-w-[1440px] space-y-6 animate-page-enter"
@@ -1261,8 +1277,8 @@ export function StudioShell({
         }}
       >
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0b0f17]/80 backdrop-blur-xs animate-fade-in" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-[360px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-[#2c3f61] bg-[#0f1624] shadow-2xl">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-void/80 backdrop-blur-xs animate-fade-in" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-[360px] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-2xl border border-line-hover bg-panel shadow-2xl">
             <div className="h-1 w-full bg-rose-500/90" />
             <div className="p-5 space-y-4">
               <div className="flex flex-col items-center text-center space-y-2.5">
@@ -1273,10 +1289,10 @@ export function StudioShell({
                   {t("confirm.delete_sub_title")}
                 </Dialog.Title>
                 {pendingDeleteSub && (
-                  <div className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-lg border border-[#22304a] bg-[#131c2e] px-3 py-1.5 font-mono text-xs">
+                  <div className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 py-1.5 font-mono text-xs">
                     <span className="font-semibold text-white">{pendingDeleteSub.name}</span>
                     <span className="text-slate-500">·</span>
-                    <span className="text-[#93c5fd]">
+                    <span className="text-accent-fg">
                       {pendingDeleteSub.leds
                         ? pendingDeleteSub.leds.driver === "candle"
                           ? `CAN ${pendingDeleteSub.leds.canId ?? 30}`
@@ -1299,7 +1315,7 @@ export function StudioShell({
                   {t("confirm.delete_sub_desc")}
                 </Dialog.Description>
                 <p className="flex items-center gap-1.5 text-[11px] text-slate-400">
-                  <kbd className="rounded border border-[#2c3f61] bg-[#131c2e] px-1.5 py-0.5 font-mono text-[10px] text-[#93c5fd]">
+                  <kbd className="rounded border border-line-hover bg-surface px-1.5 py-0.5 font-mono text-[10px] text-accent-fg">
                     Ctrl+Z
                   </kbd>
                   <span>{t("confirm.undo_hint")}</span>
@@ -1314,7 +1330,7 @@ export function StudioShell({
                   onClick={() => setPendingDeleteSub(null)}
                 >
                   <span>{t("confirm.cancel")}</span>
-                  <kbd className="rounded border border-[#253552] bg-[#0b0f17] px-1 py-0.5 font-mono text-[10px] text-slate-400">
+                  <kbd className="rounded border border-line-strong bg-void px-1 py-0.5 font-mono text-[10px] text-slate-400">
                     Esc
                   </kbd>
                 </Button>
@@ -1340,9 +1356,9 @@ export function StudioShell({
 
       <Dialog.Root open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-[#0b0f17]/80 backdrop-blur-xs animate-fade-in" />
-          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-[#2c3f61] bg-[#0f1624] p-5 shadow-2xl space-y-4">
-            <div className="flex items-start justify-between gap-3 border-b border-[#22304a] pb-3">
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-void/80 backdrop-blur-xs animate-fade-in" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl border border-line-hover bg-panel p-5 shadow-2xl space-y-4">
+            <div className="flex items-start justify-between gap-3 border-b border-hairline pb-3">
               <div>
                 <Dialog.Title className="font-headline text-base font-semibold text-white">
                   {t("shortcuts.title")}
@@ -1354,7 +1370,7 @@ export function StudioShell({
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  className="rounded p-1 text-slate-400 hover:bg-[#19253d] hover:text-white cursor-pointer"
+                  className="rounded p-1 text-slate-400 hover:bg-elevated hover:text-white cursor-pointer"
                   aria-label={tr("Fechar", "Close")}
                 >
                   <X className="h-4 w-4" />
@@ -1365,14 +1381,14 @@ export function StudioShell({
               {SHORTCUT_GUIDE.map((item) => (
                 <li
                   key={item.labelKey}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-[#22304a] bg-[#131c2e] px-3 py-2 text-xs"
+                  className="flex items-center justify-between gap-3 rounded-lg border border-hairline bg-surface px-3 py-2 text-xs"
                 >
                   <span className="text-slate-200">{t(item.labelKey)}</span>
                   <span className="flex items-center gap-1 shrink-0">
                     {item.keys.map((k) => (
                       <kbd
                         key={k}
-                        className="rounded border border-[#3b6bb5]/60 bg-[#0b0f17] px-1.5 py-0.5 font-mono text-[11px] text-[#93c5fd]"
+                        className="rounded border border-accent-border/60 bg-void px-1.5 py-0.5 font-mono text-[11px] text-accent-fg"
                       >
                         {k}
                       </kbd>
@@ -1390,7 +1406,7 @@ export function StudioShell({
           className={cn(
             "fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-lg border px-4 py-2.5 text-[13px] shadow-2xl animate-toast-in",
             toastMsg.tone === "ok"
-              ? "border-[#3b6bb5] bg-[#131c2e] text-white"
+              ? "border-accent-border bg-surface text-white"
               : "border-rose-700/70 bg-rose-950/90 text-rose-200",
           )}
         >
@@ -1402,7 +1418,7 @@ export function StudioShell({
                 undo();
                 setToastMsg(null);
               }}
-              className="rounded border border-[#3b6bb5] bg-[#142c4f] px-2 py-0.5 font-mono text-xs font-semibold text-[#93c5fd] hover:bg-[#1d3f70] hover:text-white cursor-pointer"
+              className="rounded border border-accent-border bg-accent px-2 py-0.5 font-mono text-xs font-semibold text-accent-fg hover:bg-[#1d3f70] hover:text-white cursor-pointer"
             >
               {t("toast.undo_action")}
             </button>

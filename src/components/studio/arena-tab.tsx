@@ -1038,7 +1038,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
 
   const modeSwitcher = (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-1 rounded-lg border border-[#22304a] bg-[#0f1624] p-1">
+      <div className="flex items-center gap-1 rounded-lg border border-hairline bg-panel p-1">
         <button
           type="button"
           onClick={() => {
@@ -1047,7 +1047,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
           }}
           className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer transition-all ${
             mode === "edit"
-              ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white shadow-sm"
+              ? "bg-accent border border-accent-bright/70 text-white shadow-sm"
               : "border border-transparent text-slate-400 hover:text-white"
           }`}
         >
@@ -1063,7 +1063,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
           }}
           className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer transition-all ${
             mode === "simulate"
-              ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white shadow-sm"
+              ? "bg-accent border border-accent-bright/70 text-white shadow-sm"
               : "border border-transparent text-slate-400 hover:text-white"
           }`}
         >
@@ -1244,12 +1244,12 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* Left: Blueprint Stage */}
-        <Card data-tour="arena-zones" className="xl:col-span-8 overflow-hidden bg-[#0b0f17] border-[#22304a]">
+        <Card data-tour="arena-zones" className="xl:col-span-8 overflow-hidden bg-void border-hairline">
           {/* Compact Blueprint Toolbar */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#22304a] bg-[#0f1624] px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-panel px-3.5 py-2.5">
             {mode === "edit" ? (
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex items-center gap-0.5 rounded-lg border border-[#22304a] bg-[#0b0f17] p-0.5">
+                <div className="inline-flex items-center gap-0.5 rounded-lg border border-hairline bg-void p-0.5">
                   {(
                     [
                       { id: "select", label: tr("Mover", "Move"), icon: <MousePointer className="h-3.5 w-3.5" /> },
@@ -1267,7 +1267,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                       }}
                       className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs font-medium cursor-pointer transition-all ${
                         tool === item.id
-                          ? "border-[#60a5fa]/70 bg-[#142c4f] text-white"
+                          ? "border-accent-bright/70 bg-accent text-white"
                           : "border-transparent text-slate-400 hover:text-white"
                       }`}
                     >
@@ -1290,7 +1290,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center rounded-md border border-[#22304a] bg-[#0b0f17] p-0.5 text-xs">
+                <div className="flex items-center rounded-md border border-hairline bg-void p-0.5 text-xs">
                   <button
                     type="button"
                     onClick={() => {
@@ -1350,7 +1350,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           setArenaAutoId(e.target.value);
                           arenaAutoTimeRef.current = 0;
                         }}
-                        className="h-7 rounded border border-[#22304a] bg-[#0b111c] px-2 text-[11px] font-mono text-white"
+                        className="h-7 rounded border border-hairline bg-sunken px-2 text-[11px] font-mono text-white"
                       >
                         {autoRoutines.map((r) => (
                           <option key={r.id} value={r.id}>
@@ -1410,8 +1410,8 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 onClick={() => setShowRebuilt((v) => !v)}
                 className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors cursor-pointer ${
                   showRebuilt
-                    ? "bg-[#142c4f]/80 text-[#93c5fd] border-[#3b6bb5]/60"
-                    : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                    ? "bg-accent/80 text-accent-fg border-accent-border/60"
+                    : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                 }`}
               >
                 REBUILT 2026
@@ -1422,8 +1422,8 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                   onClick={() => setSnapEnabled((v) => !v)}
                   className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors cursor-pointer ${
                     snapEnabled
-                      ? "bg-[#142c4f]/80 text-[#93c5fd] border-[#3b6bb5]/60"
-                      : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                      ? "bg-accent/80 text-accent-fg border-accent-border/60"
+                      : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                   }`}
                 >
                   {snapEnabled ? "Snap 5cm" : "Livre"}
@@ -1434,8 +1434,8 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 onClick={() => setShowMirror((v) => !v)}
                 className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium transition-colors cursor-pointer ${
                   showMirror
-                    ? "bg-[#142c4f]/80 text-[#93c5fd] border-[#3b6bb5]/60"
-                    : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                    ? "bg-accent/80 text-accent-fg border-accent-border/60"
+                    : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                 }`}
               >
                 <Eye className="h-3 w-3" />
@@ -1457,7 +1457,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
               <button
                 type="button"
                 onClick={() => bgInputRef.current?.click()}
-                className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-2 text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60 transition-colors cursor-pointer"
+                className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-2 text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-elevated/60 transition-colors cursor-pointer"
               >
                 <ImagePlus className="h-3 w-3" />
                 {tr("Imagem", "Image")}
@@ -2552,7 +2552,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
             </div>
 
             {/* Clean Card Footer: Legend & Live Coordinate */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#22304a] bg-[#0f1624] px-4 py-2 text-[11px] text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline bg-panel px-4 py-2 text-[11px] text-slate-400">
               <div className="flex flex-wrap items-center gap-3">
                 {(Object.keys(ZONE_META) as ZoneType[]).map((zt) => (
                   <span key={zt} className="inline-flex items-center gap-1.5">
@@ -2583,7 +2583,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
         {/* Right: Live Simulation Telemetry (when Simulating) or 2-Tab Editor */}
         {mode === "simulate" ? (
           <Card className="xl:col-span-4 overflow-hidden">
-            <CardHeader className="border-b border-[#22304a] px-4 py-3 flex-row items-center justify-between space-y-0">
+            <CardHeader className="border-b border-hairline px-4 py-3 flex-row items-center justify-between space-y-0">
               <div className="flex items-center gap-2">
                 <Gauge className="h-4 w-4 text-emerald-400" />
                 <span className="text-xs font-semibold text-white">
@@ -2601,7 +2601,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 const maxSpd = project.drivetrain?.maxSpeedMps ?? 4.2;
                 const pct = Math.min(100, Math.round((simSpeedMps / Math.max(0.1, maxSpd)) * 100));
                 return (
-                  <div className="rounded-lg border border-[#22304a] bg-[#0f1624] p-3 space-y-2">
+                  <div className="rounded-lg border border-hairline bg-panel p-3 space-y-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-slate-300 font-medium">{tr("Velocidade atual", "Current speed")}</span>
                       <div className="flex items-center gap-2">
@@ -2615,7 +2615,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                         </span>
                       </div>
                     </div>
-                    <div className="h-2 w-full rounded-full bg-[#0b0f17] overflow-hidden">
+                    <div className="h-2 w-full rounded-full bg-void overflow-hidden">
                       <div
                         className={`h-full transition-all ${
                           simEval.speedFactor < 1 ? "bg-amber-400" : "bg-sky-400"
@@ -2638,7 +2638,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                   </span>
                 </div>
                 {simEval.activeZones.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] px-3 py-2.5 text-[11px] text-slate-400">
+                  <p className="rounded-lg border border-dashed border-hairline bg-void px-3 py-2.5 text-[11px] text-slate-400">
                     {tr("Fora de qualquer zona. Clique em uma zona abaixo ou no campo para dirigir o robô até ela.", "Outside every zone. Click a zone below or on the field to drive the robot to it.")}
                   </p>
                 ) : (
@@ -2646,7 +2646,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                     {simEval.activeZones.map((az) => (
                       <div
                         key={az.id}
-                        className="flex items-center justify-between rounded-lg border border-[#3b6bb5]/60 bg-[#142c4f]/50 px-3 py-2 text-xs"
+                        className="flex items-center justify-between rounded-lg border border-accent-border/60 bg-accent/50 px-3 py-2 text-xs"
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           {ZONE_META[az.type].icon}
@@ -2729,7 +2729,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           const c = shapeCenter(getActiveZoneShape(z, simAlliance, fieldL, fieldW));
                           setDriveTarget(c);
                         }}
-                        className="inline-flex items-center gap-1 rounded-md border border-[#22304a] bg-[#0f1624] px-2 py-1 font-mono text-[10px] text-slate-200 hover:border-[#60a5fa] cursor-pointer"
+                        className="inline-flex items-center gap-1 rounded-md border border-hairline bg-panel px-2 py-1 font-mono text-[10px] text-slate-200 hover:border-accent-bright cursor-pointer"
                       >
                         <Navigation className="h-2.5 w-2.5 text-sky-400" />
                         {z.name}
@@ -2740,7 +2740,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
               )}
 
               {/* Live Event Log */}
-              <div className="space-y-1.5 border-t border-[#22304a] pt-3">
+              <div className="space-y-1.5 border-t border-hairline pt-3">
                 <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">
                   {tr("Eventos em Campo", "Field Events")}
                 </span>
@@ -2758,7 +2758,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                             ? "bg-rose-950/60 text-rose-200"
                             : log.tone === "warn"
                               ? "bg-amber-950/50 text-amber-200"
-                              : "bg-[#0b111c] text-slate-300"
+                              : "bg-sunken text-slate-300"
                         }`}
                       >
                         {log.text}
@@ -2771,8 +2771,8 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
           </Card>
         ) : (
           <Card className="xl:col-span-4 overflow-hidden">
-          <CardHeader className="border-b border-[#22304a] p-2">
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#0b0f17] p-1">
+          <CardHeader className="border-b border-hairline p-2">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-void p-1">
               {(
                 [
                   {
@@ -2793,12 +2793,12 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                   onClick={() => setInnerTab(tab.id)}
                   className={`flex items-center justify-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-medium cursor-pointer transition-all ${
                     innerTab === tab.id
-                      ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white"
+                      ? "bg-accent border border-accent-bright/70 text-white"
                       : "border border-transparent text-slate-400 hover:text-white"
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span className="font-mono text-[10px] text-[#93c5fd]">{tab.count}</span>
+                  <span className="font-mono text-[10px] text-accent-fg">{tab.count}</span>
                 </button>
               ))}
             </div>
@@ -2831,8 +2831,8 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 </div>
 
                 {zones.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-[#22304a] bg-[#0b0f17] p-5 text-center space-y-3">
-                    <Sparkles className="h-5 w-5 text-[#60a5fa] mx-auto" />
+                  <div className="rounded-xl border border-dashed border-hairline bg-void p-5 text-center space-y-3">
+                    <Sparkles className="h-5 w-5 text-accent-bright mx-auto" />
                     <p className="text-xs leading-relaxed text-slate-300">
                       {locale === "pt"
                         ? "Sem zonas ainda. Use um modelo pronto da temporada REBUILT 2026 ou desenhe direto no campo."
@@ -2859,8 +2859,8 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                             onClick={() => setSelectedZoneId(z.id)}
                             className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 cursor-pointer transition-colors ${
                               selected
-                                ? "border-[#60a5fa] bg-[#142c4f]/70"
-                                : "border-[#22304a] bg-[#0f1624] hover:border-[#3b6bb5]"
+                                ? "border-accent-bright bg-accent/70"
+                                : "border-hairline bg-panel hover:border-accent-border"
                             }`}
                           >
                             <div className="flex items-center gap-2 min-w-0">
@@ -2909,7 +2909,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                       const speedVal = selectedZone.speedFactor ?? 0.5;
 
                       return (
-                        <div className="space-y-3 rounded-xl border border-[#3b6bb5]/60 bg-[#111a2d] p-3.5">
+                        <div className="space-y-3 rounded-xl border border-accent-border/60 bg-[#111a2d] p-3.5">
                           <Field
                             path={`zones.${selectedZone.id}.name`}
                             label={locale === "pt" ? "Nome da Zona" : "Zone Name"}
@@ -3417,7 +3417,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                       return (
                                         <div
                                           key={pb.id}
-                                          className="rounded border border-sky-500/40 bg-[#0b111c] p-2 space-y-1.5 text-[11px]"
+                                          className="rounded border border-sky-500/40 bg-sunken p-2 space-y-1.5 text-[11px]"
                                         >
                                           <div className="flex items-center justify-between gap-1.5">
                                             <span className="font-mono text-[10px] font-semibold text-sky-300">
@@ -3453,7 +3453,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                     | "leftZone",
                                                 })
                                               }
-                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-[11px] text-white"
+                                              className="h-6 rounded border border-hairline bg-panel px-1.5 text-[11px] text-white"
                                             >
                                               <option value="enteredZone">{tr("Ao entrar", "On enter")}</option>
                                               <option value="inZone">{tr("Enquanto dentro", "While inside")}</option>
@@ -3464,7 +3464,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                               onChange={(e) =>
                                                 updatePilotBinding(pb.id, { request: e.target.value })
                                               }
-                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 font-mono text-[11px] text-emerald-200"
+                                              className="h-6 rounded border border-hairline bg-panel px-1.5 font-mono text-[11px] text-emerald-200"
                                             >
                                               {project.superstructure.requests.map((r) => (
                                                 <option key={r} value={r}>
@@ -3481,7 +3481,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                   modeFilter: e.target.value as "any" | "teleop" | "auto",
                                                 })
                                               }
-                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-slate-300"
+                                              className="h-6 rounded border border-hairline bg-panel px-1.5 text-slate-300"
                                             >
                                               <option value="any">{tr("Modo: Qualquer", "Mode: Any")}</option>
                                               <option value="teleop">{tr("Só no Teleop", "Teleop only")}</option>
@@ -3497,7 +3497,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                     | "Red",
                                                 })
                                               }
-                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-slate-300"
+                                              className="h-6 rounded border border-hairline bg-panel px-1.5 text-slate-300"
                                             >
                                               <option value="any">{tr("Aliança: Ambas", "Alliance: Both")}</option>
                                               <option value="Blue">{tr("Só Azul", "Blue only")}</option>
@@ -3532,7 +3532,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                         : undefined,
                                                   });
                                                 }}
-                                                className="flex-1 h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-slate-300"
+                                                className="flex-1 h-6 rounded border border-hairline bg-panel px-1.5 text-slate-300"
                                               >
                                                 <option value="">{tr("Sem condição de sensor", "No sensor condition")}</option>
                                                 {sensorOptions.map((o) => (
@@ -3569,7 +3569,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                     {superActions.map((sa) => (
                                       <div
                                         key={sa.id}
-                                        className="rounded border border-cyan-500/40 bg-[#0b111c] p-2 space-y-1.5 text-[11px]"
+                                        className="rounded border border-cyan-500/40 bg-sunken p-2 space-y-1.5 text-[11px]"
                                       >
                                         <div className="flex items-center justify-between gap-1.5">
                                           <span className="font-mono text-[10px] font-semibold text-cyan-300">
@@ -3617,7 +3617,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                 },
                                               }))
                                             }
-                                            className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-white"
+                                            className="h-6 rounded border border-hairline bg-panel px-1 text-[10px] text-white"
                                           >
                                             <option value="inZone">{tr("Dentro", "Inside")}</option>
                                             <option value="outOfZone">{tr("Fora", "Outside")}</option>
@@ -3639,7 +3639,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                 },
                                               }))
                                             }
-                                            className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 font-mono text-[10px] text-slate-200"
+                                            className="h-6 rounded border border-hairline bg-panel px-1 font-mono text-[10px] text-slate-200"
                                           >
                                             {project.superstructure.states.map((s) => (
                                               <option key={s} value={s}>
@@ -3664,7 +3664,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                 },
                                               }))
                                             }
-                                            className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 font-mono text-[10px] text-cyan-200"
+                                            className="h-6 rounded border border-hairline bg-panel px-1 font-mono text-[10px] text-cyan-200"
                                           >
                                             {project.superstructure.states.map((s) => (
                                               <option key={s} value={s}>
@@ -3683,7 +3683,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                       return (
                                         <div
                                           key={eff.id}
-                                          className="rounded border border-emerald-500/35 bg-[#0b111c] p-2 space-y-1.5 text-[11px]"
+                                          className="rounded border border-emerald-500/35 bg-sunken p-2 space-y-1.5 text-[11px]"
                                         >
                                           <div className="flex items-center justify-between gap-1.5">
                                             <span className="font-mono text-[10px] font-semibold text-emerald-300">
@@ -3717,7 +3717,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                     | "leftZone",
                                                 }))
                                               }
-                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-white"
+                                              className="h-6 rounded border border-hairline bg-panel px-1 text-white"
                                             >
                                               <option value="enteredZone">{tr("Ao entrar", "On enter")}</option>
                                               <option value="inZone">{tr("Enquanto dentro", "While inside")}</option>
@@ -3734,7 +3734,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                     | "auto",
                                                 }))
                                               }
-                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-slate-300"
+                                              className="h-6 rounded border border-hairline bg-panel px-1 text-slate-300"
                                             >
                                               <option value="any">{tr("Modo: Tudo", "Mode: All")}</option>
                                               <option value="teleop">Teleop</option>
@@ -3751,7 +3751,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                     | "Red",
                                                 }))
                                               }
-                                              className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-slate-300"
+                                              className="h-6 rounded border border-hairline bg-panel px-1 text-slate-300"
                                             >
                                               <option value="any">{tr("Aliança: Ambas", "Alliance: Both")}</option>
                                               <option value="Blue">{tr("Azul", "Blue")}</option>
@@ -3779,7 +3779,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       : prev,
                                                   );
                                                 }}
-                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-[11px] text-white"
+                                                className="h-6 rounded border border-hairline bg-panel px-1.5 text-[11px] text-white"
                                               >
                                                 {motorSubs.map((s) => (
                                                   <option key={s.id} value={s.id}>
@@ -3796,7 +3796,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       : prev,
                                                   )
                                                 }
-                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 font-mono text-[11px] text-emerald-200"
+                                                className="h-6 rounded border border-hairline bg-panel px-1.5 font-mono text-[11px] text-emerald-200"
                                               >
                                                 {(
                                                   motorSubs.find((s) => s.id === eff.subsystemId)
@@ -3821,7 +3821,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       : prev,
                                                   )
                                                 }
-                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-white flex-1"
+                                                className="h-6 rounded border border-hairline bg-panel px-1 text-[10px] text-white flex-1"
                                               >
                                                 {ledSubs.map((l) => (
                                                   <option key={l.id} value={l.id}>
@@ -3841,7 +3841,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       : prev,
                                                   )
                                                 }
-                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-slate-200"
+                                                className="h-6 rounded border border-hairline bg-panel px-1 text-[10px] text-slate-200"
                                               >
                                                 <option value="solid">{tr("Sólido", "Solid")}</option>
                                                 <option value="blink">{tr("Piscar", "Blink")}</option>
@@ -3859,7 +3859,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       : prev,
                                                   )
                                                 }
-                                                className="h-6 w-8 rounded border border-[#22304a] bg-[#0b0f17] cursor-pointer"
+                                                className="h-6 w-8 rounded border border-hairline bg-void cursor-pointer"
                                               />
                                             </div>
                                           )}
@@ -3881,7 +3881,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       : prev,
                                                   )
                                                 }
-                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-white"
+                                                className="h-6 rounded border border-hairline bg-panel px-1 text-[10px] text-white"
                                               >
                                                 <option value="pilot">{tr("Piloto", "Driver")}</option>
                                                 <option value="copilot">{tr("Operador", "Operator")}</option>
@@ -3899,7 +3899,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       : prev,
                                                   )
                                                 }
-                                                className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-[10px] text-purple-200"
+                                                className="h-6 rounded border border-hairline bg-panel px-1 text-[10px] text-purple-200"
                                               >
                                                 <option value="lightConfirm">{tr("Confirmação leve", "Light confirmation")}</option>
                                                 <option value="pulses">{tr("Pulsos", "Pulses")}</option>
@@ -3963,7 +3963,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                                                       : undefined,
                                                   }));
                                                 }}
-                                                className="flex-1 h-6 rounded border border-[#22304a] bg-[#0f1624] px-1 text-slate-300"
+                                                className="flex-1 h-6 rounded border border-hairline bg-panel px-1 text-slate-300"
                                               >
                                                 <option value="">{tr("Sem sensor E", "No AND sensor")}</option>
                                                 {sensorOptions.map((o) => (
@@ -4025,7 +4025,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           )}
 
                           {/* Collapsible Precise Coordinates */}
-                          <div className="border-t border-[#22304a]/80 pt-2 space-y-2">
+                          <div className="border-t border-hairline/80 pt-2 space-y-2">
                             <button
                               type="button"
                               onClick={() => setShowCoords((v) => !v)}
@@ -4344,7 +4344,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                     <div
                       key={preset.id}
                       style={{ borderLeftColor: meta.color }}
-                      className="rounded-lg border border-[#22304a] border-l-[3px] bg-[#0f1624] p-2.5 space-y-1.5 hover:border-[#3b6bb5] transition-colors"
+                      className="rounded-lg border border-hairline border-l-[3px] bg-panel p-2.5 space-y-1.5 hover:border-accent-border transition-colors"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
@@ -4377,7 +4377,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                         {preset.description[locale]}
                       </p>
                       <div className="flex items-center gap-1.5 font-mono text-[10px] text-slate-400">
-                        <span className="rounded bg-[#0b0f17] px-1.5 py-0.5 border border-[#22304a]">
+                        <span className="rounded bg-void px-1.5 py-0.5 border border-hairline">
                           {preview.name}
                         </span>
                         <span>·</span>

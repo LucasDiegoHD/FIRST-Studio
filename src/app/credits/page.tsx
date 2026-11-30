@@ -22,7 +22,7 @@ function AuthorAvatar({
 
   if (failed) {
     return (
-      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-[#3b6bb5] bg-[#142c4f] font-headline text-base font-bold text-white">
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border border-accent-border bg-accent font-headline text-base font-bold text-white">
         {initials}
       </div>
     );
@@ -35,7 +35,7 @@ function AuthorAvatar({
       width={56}
       height={56}
       onError={() => setFailed(true)}
-      className="h-14 w-14 shrink-0 rounded-xl border border-[#3b6bb5] bg-[#142c4f] object-cover"
+      className="h-14 w-14 shrink-0 rounded-xl border border-accent-border bg-accent object-cover"
     />
   );
 }
@@ -163,7 +163,7 @@ export default function CreditsPage() {
                       href={person.githubUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-[#93c5fd] hover:text-white"
+                      className="mt-1 inline-flex items-center gap-1.5 font-mono text-xs text-accent-fg hover:text-white"
                     >
                       <Github className="h-3.5 w-3.5" />
                       <span>{person.handle}</span>
@@ -176,7 +176,7 @@ export default function CreditsPage() {
                     href={person.projectUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400 hover:text-[#93c5fd]"
+                    className="inline-flex items-center gap-1.5 font-mono text-xs text-slate-400 hover:text-accent-fg"
                   >
                     <span>{person.projectLabel}</span>
                     <ExternalLink className="h-3 w-3" />
@@ -199,10 +199,10 @@ export default function CreditsPage() {
               href={item.url}
               target="_blank"
               rel="noreferrer"
-              className="group rounded-xl border border-[#22304a] bg-[#131c2e] p-4 transition-colors hover:border-[#3b6bb5] hover:bg-[#19253d]"
+              className="group rounded-xl border border-hairline bg-surface p-4 transition-colors hover:border-accent-border hover:bg-elevated"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-headline text-sm font-semibold text-white group-hover:text-[#93c5fd]">
+                <span className="font-headline text-sm font-semibold text-white group-hover:text-accent-fg">
                   {item.name}
                 </span>
                 <Badge variant="outline" className="text-[10px]">

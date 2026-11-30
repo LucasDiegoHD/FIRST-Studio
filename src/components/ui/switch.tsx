@@ -20,10 +20,10 @@ export function Switch({
       aria-checked={checked}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#3b6bb5]",
+        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-border",
         checked
-          ? "bg-[#142c4f] border-[#3b6bb5]"
-          : "bg-[#0c121f] border-[#253552]",
+          ? "bg-accent border-accent-border"
+          : "bg-[#0c121f] border-line-strong",
         className,
       )}
     >

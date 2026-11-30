@@ -64,7 +64,7 @@ function TreeBranch({
   const files = [...node.files].sort((a, b) => a.name.localeCompare(b.name));
 
   return (
-    <ul className={depth > 0 ? "ml-2 border-l border-[#22304a] pl-2" : ""}>
+    <ul className={depth > 0 ? "ml-2 border-l border-hairline pl-2" : ""}>
       {folderNames.map((folder) => {
         let label = folder;
         let current = node.folders[folder];
@@ -80,7 +80,7 @@ function TreeBranch({
               title={label}
               className="flex items-center gap-1.5 px-1.5 py-0.5 text-xs font-mono text-slate-400"
             >
-              <Folder className="h-3.5 w-3.5 text-[#60a5fa] shrink-0" />
+              <Folder className="h-3.5 w-3.5 text-accent-bright shrink-0" />
               <span className="truncate">{label}</span>
             </div>
             <TreeBranch
@@ -100,11 +100,11 @@ function TreeBranch({
             onClick={() => onSelect(file.fullPath)}
             className={`w-full flex items-center gap-1.5 rounded px-2 py-1.5 text-left text-xs font-mono transition-colors cursor-pointer ${
               activePath === file.fullPath
-                ? "bg-[#142c4f] text-white"
-                : "text-slate-300 hover:bg-[#19253d]"
+                ? "bg-accent text-white"
+                : "text-slate-300 hover:bg-elevated"
             }`}
           >
-            <FileCode2 className="h-3.5 w-3.5 text-[#93c5fd] shrink-0" />
+            <FileCode2 className="h-3.5 w-3.5 text-accent-fg shrink-0" />
             <span className="truncate">{file.name}</span>
           </button>
         </li>
@@ -322,7 +322,7 @@ export function CodeTab({
               <>
                 {!dirHandle || needsReconnect ? (
                   <Button size="sm" variant="outline" onClick={() => void handleConnectFolder()}>
-                    <FolderOpen className="h-4 w-4 text-[#60a5fa]" />
+                    <FolderOpen className="h-4 w-4 text-accent-bright" />
                     {dirHandle && needsReconnect
                       ? `Reconectar ${dirHandle.name}`
                       : tr("Conectar pasta local", "Connect local folder")}
@@ -380,7 +380,7 @@ export function CodeTab({
       </Card>
 
       {folderFeedback && (
-        <div className="rounded-lg border border-[#3b6bb5]/60 bg-[#131c2e] px-4 py-2.5 text-xs text-slate-200">
+        <div className="rounded-lg border border-accent-border/60 bg-surface px-4 py-2.5 text-xs text-slate-200">
           {folderFeedback}
         </div>
       )}
@@ -414,7 +414,7 @@ export function CodeTab({
             </div>
             <div>
               <span className="text-slate-400">Vendordeps: </span>
-              <strong className="text-[#93c5fd]">
+              <strong className="text-accent-fg">
                 {vendordeps.map((d) => d.replace(".json", "")).join(" · ")}
               </strong>
             </div>
@@ -428,7 +428,7 @@ export function CodeTab({
 
       {/* File Tree + CodeViewer Card */}
       <Card className="flex h-[600px] min-h-[600px] overflow-hidden">
-        <div className="w-[320px] lg:w-[350px] shrink-0 overflow-auto border-r border-[#22304a] bg-[#0f1624] p-3">
+        <div className="w-[320px] lg:w-[350px] shrink-0 overflow-auto border-r border-hairline bg-panel p-3">
           <TreeBranch node={tree} activePath={activePath} onSelect={setSelectedFilePath} />
         </div>
         <CodeViewer filePath={activePath} content={activeContent} className="flex-1 min-w-0" />

@@ -397,13 +397,13 @@ export function ControlsTab() {
   );
 
   const portSwitcher = (
-    <div className="flex items-center gap-1.5 rounded-lg border border-[#22304a] bg-[#0f1624] p-1">
+    <div className="flex items-center gap-1.5 rounded-lg border border-hairline bg-panel p-1">
       <button
         type="button"
         onClick={() => setPort("pilot")}
         className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[13px] font-medium cursor-pointer transition-all ${
           port === "pilot"
-            ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white shadow-sm"
+            ? "bg-accent border border-accent-bright/70 text-white shadow-sm"
             : "border border-transparent text-slate-400 hover:text-white"
         }`}
       >
@@ -418,7 +418,7 @@ export function ControlsTab() {
         onClick={() => setPort("copilot")}
         className={`inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[13px] font-medium cursor-pointer transition-all ${
           port === "copilot"
-            ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white shadow-sm"
+            ? "bg-accent border border-accent-bright/70 text-white shadow-sm"
             : "border border-transparent text-slate-400 hover:text-white"
         }`}
       >
@@ -445,7 +445,7 @@ export function ControlsTab() {
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left Interactive Stage: Xbox Series X + Quick-Bind Dock */}
         <Card data-tour="controls-editor" className="xl:col-span-7 overflow-hidden bg-studio-glow">
-          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-[#22304a] bg-[#0f1624]/80 py-4">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-hairline bg-panel/80 py-4">
             <CardTitle className="text-lg">
               {port === "pilot" ? tr("Controle do Piloto (Port 0)", "Driver Controller (Port 0)") : tr("Controle do Copiloto (Port 1)", "Co-driver Controller (Port 1)")}
             </CardTitle>
@@ -482,23 +482,23 @@ export function ControlsTab() {
             </div>
 
             {/* Interactive Quick-Bind + Live Reaction Dock */}
-            <div className="rounded-xl border border-[#2c3f61] bg-[#0f1624]/95 p-4 space-y-3 shadow-lg">
+            <div className="rounded-xl border border-line-hover bg-panel/95 p-4 space-y-3 shadow-lg">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <span className="rounded-md border border-[#3b6bb5] bg-[#142c4f] px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
+                  <span className="rounded-md border border-accent-border bg-accent px-2.5 py-0.5 font-mono text-xs font-semibold text-white">
                     {selectedBtnMeta?.label ?? selectedButton}
                   </span>
                   <span className="text-[13px] text-slate-300">{selectedBtnMeta?.fullName}</span>
                 </div>
 
                 {liveReaction ? (
-                  <div className="flex items-center gap-2 rounded-md border border-[#2c3f61] bg-[#0b0f17] px-3 py-1 font-mono text-xs text-[#93c5fd]">
+                  <div className="flex items-center gap-2 rounded-md border border-line-hover bg-void px-3 py-1 font-mono text-xs text-accent-fg">
                     <Cog
                       className={`h-3.5 w-3.5 ${
                         liveReaction.pct > 0
-                          ? "text-[#60a5fa] animate-motor-cw"
+                          ? "text-accent-bright animate-motor-cw"
                           : liveReaction.pct < 0
-                            ? "text-[#60a5fa] animate-motor-ccw"
+                            ? "text-accent-bright animate-motor-ccw"
                             : "text-slate-500"
                       }`}
                     />
@@ -522,8 +522,8 @@ export function ControlsTab() {
                           onClick={() => quickBindPilot(req)}
                           className={`rounded-md border px-3 py-1.5 font-mono text-xs transition-all cursor-pointer ${
                             active
-                              ? "border-[#60a5fa] bg-[#142c4f] text-white"
-                              : "border-[#253552] bg-[#0b0f17] text-slate-300 hover:border-[#3b6bb5] hover:text-white"
+                              ? "border-accent-bright bg-accent text-white"
+                              : "border-line-strong bg-void text-slate-300 hover:border-accent-border hover:text-white"
                           }`}
                         >
                           {active ? "✓ " : "+ "}
@@ -542,8 +542,8 @@ export function ControlsTab() {
                           onClick={() => quickBindCopilot(choice.subsystemId, choice.request)}
                           className={`rounded-md border px-3 py-1.5 font-mono text-xs transition-all cursor-pointer ${
                             active
-                              ? "border-[#60a5fa] bg-[#142c4f] text-white"
-                              : "border-[#253552] bg-[#0b0f17] text-slate-300 hover:border-[#3b6bb5] hover:text-white"
+                              ? "border-accent-bright bg-accent text-white"
+                              : "border-line-strong bg-void text-slate-300 hover:border-accent-border hover:text-white"
                           }`}
                         >
                           {active ? "✓ " : "+ "}
@@ -560,7 +560,7 @@ export function ControlsTab() {
         <div className="xl:col-span-5 space-y-6">
           {port === "pilot" && project.drivetrain?.enabled && (
             <Card>
-              <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[#22304a] pb-3">
+              <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-hairline pb-3">
                 <div className="flex items-center gap-2">
                   <Compass className="h-4 w-4 text-sky-400" />
                   <CardTitle className="text-base">{tr("Tração (Sticks do Piloto)", "Drivetrain (Driver Sticks)")}</CardTitle>
@@ -568,7 +568,7 @@ export function ControlsTab() {
                 <Badge variant="outline">{project.drivetrain.type}</Badge>
               </CardHeader>
               <CardContent className="space-y-3 pt-4 text-xs">
-                <div className="grid grid-cols-2 gap-2 rounded-lg border border-[#22304a] bg-[#0f1624] p-2.5 font-mono">
+                <div className="grid grid-cols-2 gap-2 rounded-lg border border-hairline bg-panel p-2.5 font-mono">
                   <div>
                     <p className="text-[10px] text-slate-400">LEFT STICK</p>
                     <p className="text-slate-200">{tr("Translação X/Y", "X/Y Translation")}</p>
@@ -653,7 +653,7 @@ export function ControlsTab() {
             </Card>
           )}
           <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-[#22304a] pb-4">
+            <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-hairline pb-4">
               <div>
                 <CardTitle className="text-lg">
                   {port === "pilot" ? t("controls.pilot_title") : t("controls.copilot_title")}
@@ -740,7 +740,7 @@ export function ControlsTab() {
             <CardContent key={port} className="pt-5 animate-fade-in">
               {port === "pilot" ? (
                 project.controls.pilotPriority.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-[#253552] bg-[#0f1624] p-6 text-center text-[13px] text-slate-400">
+                  <p className="rounded-lg border border-dashed border-line-strong bg-panel p-6 text-center text-[13px] text-slate-400">
                     {tr("Selecione um botão no controle e clique num request para mapear.", "Select a controller button and click a request to map it.")}
                   </p>
                 ) : (
@@ -763,13 +763,13 @@ export function ControlsTab() {
                           onMouseLeave={() => setHoveredButton(null)}
                           className={`flex flex-wrap items-center gap-2 rounded-lg border px-3 py-2.5 transition-all cursor-pointer ${
                             isButton && selectedButton === rule.button
-                              ? "border-[#60a5fa] bg-[#19253d]"
+                              ? "border-accent-bright bg-elevated"
                               : isButton && hoveredButton === rule.button
-                                ? "border-[#3b6bb5] bg-[#152036]"
-                                : "border-[#22304a] bg-[#0f1624] hover:border-[#3b6bb5]"
+                                ? "border-accent-border bg-[#152036]"
+                                : "border-hairline bg-panel hover:border-accent-border"
                           }`}
                         >
-                          <span className="rounded bg-[#142c4f] px-2 py-0.5 font-mono text-[11px] text-[#93c5fd]">
+                          <span className="rounded bg-accent px-2 py-0.5 font-mono text-[11px] text-accent-fg">
                             #{idx + 1}
                           </span>
                           {isZone ? (
@@ -1063,7 +1063,7 @@ export function ControlsTab() {
                           {(rule.andConditions ?? []).length > 0 && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="basis-full space-y-1.5 border-t border-[#22304a]/70 pt-2 mt-0.5"
+                              className="basis-full space-y-1.5 border-t border-hairline/70 pt-2 mt-0.5"
                             >
                               {(rule.andConditions ?? []).map((cond, cIdx) => {
                                 const condOwner =
@@ -1104,7 +1104,7 @@ export function ControlsTab() {
                                       className={`rounded border px-1.5 py-0.5 font-mono text-[10px] cursor-pointer ${
                                         cond.negated
                                           ? "border-rose-500/60 bg-rose-500/15 text-rose-300"
-                                          : "border-[#253552] bg-[#0b0f17] text-slate-400"
+                                          : "border-line-strong bg-void text-slate-400"
                                       }`}
                                     >
                                       {cond.negated ? tr("NÃO (!)", "NOT (!)") : tr("SIM", "YES")}
@@ -1353,7 +1353,7 @@ export function ControlsTab() {
                           {isButton && isAnalogTrigger(ruleButton) && (
                             <div
                               onClick={(e) => e.stopPropagation()}
-                              className="flex basis-full items-center gap-2 border-t border-[#22304a]/70 pt-2 mt-0.5 text-[11px] text-slate-300"
+                              className="flex basis-full items-center gap-2 border-t border-hairline/70 pt-2 mt-0.5 text-[11px] text-slate-300"
                             >
                               <span className="font-mono text-[10px] uppercase text-slate-400 shrink-0">
                                 {tr("Gatilho ≥", "Trigger ≥")}
@@ -1378,7 +1378,7 @@ export function ControlsTab() {
                                 }}
                                 className="flex-1"
                               />
-                              <span className="w-20 text-right font-mono text-[11px] text-[#93c5fd] shrink-0">
+                              <span className="w-20 text-right font-mono text-[11px] text-accent-fg shrink-0">
                                 {Math.round((rule.triggerThreshold ?? 0.5) * 100)}% (
                                 {(rule.triggerThreshold ?? 0.5).toFixed(2)})
                               </span>
@@ -1390,7 +1390,7 @@ export function ControlsTab() {
                   </div>
                 )
               ) : project.controls.copilotOverrides.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-[#253552] bg-[#0f1624] p-6 text-center text-[13px] text-slate-400">
+                <p className="rounded-lg border border-dashed border-line-strong bg-panel p-6 text-center text-[13px] text-slate-400">
                   {tr("Selecione um botão no controle e clique num comando de subsistema para mapear.", "Select a controller button and click a subsystem command to map it.")}
                 </p>
               ) : (
@@ -1421,12 +1421,12 @@ export function ControlsTab() {
                         onMouseLeave={() => setHoveredButton(null)}
                         className={`space-y-1.5 rounded-lg border px-3 py-2.5 transition-all cursor-pointer ${
                           selectedButton === ov.button
-                            ? "border-[#60a5fa] bg-[#19253d]"
+                            ? "border-accent-bright bg-elevated"
                             : missingInvertPair
                               ? "border-amber-500/70 bg-amber-950/15 hover:border-amber-400"
                               : hoveredButton === ov.button
-                                ? "border-[#3b6bb5] bg-[#152036]"
-                                : "border-[#22304a] bg-[#0f1624] hover:border-[#3b6bb5]"
+                                ? "border-accent-border bg-[#152036]"
+                                : "border-hairline bg-panel hover:border-accent-border"
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -1548,7 +1548,7 @@ export function ControlsTab() {
                         </div>
                         <div
                           onClick={(e) => e.stopPropagation()}
-                          className="flex flex-wrap items-center gap-2 border-t border-[#22304a]/70 pt-2"
+                          className="flex flex-wrap items-center gap-2 border-t border-hairline/70 pt-2"
                         >
                           <div className="flex-1 min-w-[160px]">
                             <Field
@@ -1632,7 +1632,7 @@ export function ControlsTab() {
                         {isAnalogTrigger(ov.button) && (
                           <div
                             onClick={(e) => e.stopPropagation()}
-                            className="flex items-center gap-2 border-t border-[#22304a]/70 pt-2 text-[11px] text-slate-300"
+                            className="flex items-center gap-2 border-t border-hairline/70 pt-2 text-[11px] text-slate-300"
                           >
                             <span className="font-mono text-[10px] uppercase text-slate-400 shrink-0">
                               {tr("Gatilho ≥", "Trigger ≥")}
@@ -1657,7 +1657,7 @@ export function ControlsTab() {
                               }}
                               className="flex-1"
                             />
-                            <span className="w-20 text-right font-mono text-[11px] text-[#93c5fd] shrink-0">
+                            <span className="w-20 text-right font-mono text-[11px] text-accent-fg shrink-0">
                               {Math.round((ov.triggerThreshold ?? 0.5) * 100)}% (
                               {(ov.triggerThreshold ?? 0.5).toFixed(2)})
                             </span>
@@ -1700,7 +1700,7 @@ export function ControlsTab() {
             };
             return (
               <Card>
-                <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-[#22304a] pb-3">
+                <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-hairline pb-3">
                   <div className="flex items-center gap-2">
                     <ArrowLeftRight className="h-4 w-4 text-amber-400" />
                     <CardTitle className="text-base">
@@ -1789,7 +1789,7 @@ export function ControlsTab() {
                           }}
                           className="flex-1"
                         />
-                        <span className="w-16 text-right font-mono text-[11px] text-[#93c5fd]">
+                        <span className="w-16 text-right font-mono text-[11px] text-accent-fg">
                           {Math.round((subInvert?.triggerThreshold ?? 0.5) * 100)}%
                         </span>
                       </div>
@@ -1880,7 +1880,7 @@ export function ControlsTab() {
 
             return (
               <Card>
-                <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-[#22304a] pb-3">
+                <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-hairline pb-3">
                   <div className="flex items-center gap-2">
                     <Navigation className="h-4 w-4 text-cyan-400" />
                     <CardTitle className="text-base">
@@ -1935,7 +1935,7 @@ export function ControlsTab() {
                   </div>
 
                   {list.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-[#253552] bg-[#0f1624] p-4 text-center text-xs text-slate-400">
+                    <p className="rounded-lg border border-dashed border-line-strong bg-panel p-4 text-center text-xs text-slate-400">
                       {tr("Clique em um botão no Xbox e escolha um destino acima para dirigir até lá com o AD* desviando dos obstáculos (", "Click an Xbox button and pick a destination above to drive there with AD* avoiding obstacles (")}<span className="font-mono">navgrid.json</span>).
                     </p>
                   ) : (
@@ -1946,7 +1946,7 @@ export function ControlsTab() {
                           onClick={() => {
                             if (tp.controller === port) setSelectedButton(tp.button);
                           }}
-                          className="rounded-lg border border-[#22304a] bg-[#0f1624] p-3 space-y-2.5"
+                          className="rounded-lg border border-hairline bg-panel p-3 space-y-2.5"
                         >
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Input
@@ -2160,7 +2160,7 @@ export function ControlsTab() {
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 border-t border-[#22304a]/70 pt-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300 border-t border-hairline/70 pt-2">
                             <div className="flex items-center gap-2">
                               <span className="font-mono text-[10px] text-slate-400">{tr("Vel Máx", "Max Vel")}</span>
                               <Input

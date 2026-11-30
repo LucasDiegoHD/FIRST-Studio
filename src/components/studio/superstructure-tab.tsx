@@ -72,7 +72,7 @@ export function SuperStructureTab() {
 
   return (
     <Card data-tour="superstructure-matrix">
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-[#22304a] pb-4">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-hairline pb-4">
         <div>
           <CardTitle>{t("super.title")}</CardTitle>
           <CardDescription className="mt-1">{t("super.desc")}</CardDescription>
@@ -88,9 +88,9 @@ export function SuperStructureTab() {
           <h3 className="font-mono text-xs uppercase tracking-wider text-slate-400">
             {t("super.matrix")}
           </h3>
-          <div className="overflow-x-auto rounded-lg border border-[#22304a]">
+          <div className="overflow-x-auto rounded-lg border border-hairline">
             <table className="w-full text-left text-[13px]">
-              <thead className="border-b border-[#22304a] bg-[#0f1624] text-slate-300">
+              <thead className="border-b border-hairline bg-panel text-slate-300">
                 <tr>
                   <th className="px-3.5 py-2.5 font-medium">RobotState</th>
                   {motorSubsystems.map((sub) => (
@@ -101,9 +101,9 @@ export function SuperStructureTab() {
                   <th className="px-3 py-2.5 w-10" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#22304a]">
+              <tbody className="divide-y divide-hairline">
                 {sup.states.map((stateName, rowIdx) => (
-                  <tr key={`${stateName}-${rowIdx}`} className="bg-[#0f1624]/60 hover:bg-[#19253d]">
+                  <tr key={`${stateName}-${rowIdx}`} className="bg-panel/60 hover:bg-elevated">
                     <td className="px-3.5 py-2.5">
                       <Input
                         value={stateName}
@@ -202,14 +202,14 @@ export function SuperStructureTab() {
           </div>
         </div>
 
-        <div className="border-t border-[#22304a] pt-4 space-y-3">
+        <div className="border-t border-hairline pt-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
                 {tx("Interlocks & Sequenciamento (atGoal)", "Interlocks & Sequencing (atGoal)")}
               </h3>
               <p className="text-[11px] text-slate-400">
-                {tx("Transições automáticas da SuperStructure via", "Automatic SuperStructure transitions via")}{" "}<code className="font-mono text-[#93c5fd]">transitionTo / transitionAfter</code>.
+                {tx("Transições automáticas da SuperStructure via", "Automatic SuperStructure transitions via")}{" "}<code className="font-mono text-accent-fg">transitionTo / transitionAfter</code>.
               </p>
             </div>
             <Button
@@ -240,7 +240,7 @@ export function SuperStructureTab() {
           </div>
 
           {(sup.transitions ?? []).length === 0 ? (
-            <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] px-3 py-2.5 text-xs text-slate-400">
+            <p className="rounded-lg border border-dashed border-hairline bg-void px-3 py-2.5 text-xs text-slate-400">
               {tx("Nenhum interlock configurado. Use", "No interlocks configured. Use")}{" "}<code className="font-mono text-slate-300">allAtGoal</code>{" "}{tx("para exigir que todos os subsistemas atinjam o alvo antes de disparar.", "to require every subsystem to reach its goal before firing.")}
             </p>
           ) : (
@@ -248,7 +248,7 @@ export function SuperStructureTab() {
               {(sup.transitions ?? []).map((tr, idx) => (
                 <div
                   key={tr.id}
-                  className="rounded-lg border border-[#22304a] bg-[#0f1624] p-2.5 space-y-2"
+                  className="rounded-lg border border-hairline bg-panel p-2.5 space-y-2"
                 >
                   <div className="grid grid-cols-12 gap-2 items-center">
                     <Select
@@ -390,7 +390,7 @@ export function SuperStructureTab() {
                     </div>
                   </div>
                   {(tr.condition === "sensorTrue" || tr.condition === "sensorFalse") && (
-                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#22304a]/70">
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-hairline/70">
                       <Select
                         value={tr.sensorOwnerId ?? sensorOwners[0]?.id ?? ""}
                         className="h-7 font-mono text-[11px]"
@@ -443,7 +443,7 @@ export function SuperStructureTab() {
                     </div>
                   )}
                   {(tr.condition === "inZone" || tr.condition === "outOfZone") && (
-                    <div className="pt-1 border-t border-[#22304a]/70">
+                    <div className="pt-1 border-t border-hairline/70">
                       <Select
                         value={tr.zoneId ?? zones[0]?.id ?? ""}
                         className="h-7 font-mono text-[11px]"
@@ -468,13 +468,13 @@ export function SuperStructureTab() {
                     </div>
                   )}
                   {tr.condition === "subsystemAtGoal" && (
-                    <div className="flex flex-wrap gap-2 pt-1 border-t border-[#22304a]/70">
+                    <div className="flex flex-wrap gap-2 pt-1 border-t border-hairline/70">
                       {motorSubsystems.map((sub) => {
                         const checked = (tr.subsystemIds ?? []).includes(sub.id);
                         return (
                           <label
                             key={sub.id}
-                            className="inline-flex items-center gap-1.5 rounded border border-[#253552] bg-[#0b0f17] px-2 py-1 text-[11px] font-mono text-slate-300 cursor-pointer"
+                            className="inline-flex items-center gap-1.5 rounded border border-line-strong bg-void px-2 py-1 text-[11px] font-mono text-slate-300 cursor-pointer"
                           >
                             <input
                               type="checkbox"
@@ -506,14 +506,14 @@ export function SuperStructureTab() {
           )}
         </div>
 
-        <div className="border-t border-[#22304a] pt-4 space-y-3">
+        <div className="border-t border-hairline pt-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
                 {tx("Efeitos Globais por RobotState (LEDs · Log · Rumble)", "Global Effects per RobotState (LEDs · Log · Rumble)")}
               </h3>
               <p className="text-[11px] text-slate-400">
-                {tx("Conectados no RobotContainer via", "Wired in RobotContainer via")}{" "}<code className="font-mono text-[#93c5fd]">superStructure.inState(...)</code>{" "}{tx("sem acoplar subsistemas.", "without coupling subsystems.")}
+                {tx("Conectados no RobotContainer via", "Wired in RobotContainer via")}{" "}<code className="font-mono text-accent-fg">superStructure.inState(...)</code>{" "}{tx("sem acoplar subsistemas.", "without coupling subsystems.")}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -598,7 +598,7 @@ export function SuperStructureTab() {
           </div>
 
           {currentEffects.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-[#22304a] bg-[#0b0f17] px-3 py-2 text-xs text-slate-400">
+            <p className="rounded-lg border border-dashed border-hairline bg-void px-3 py-2 text-xs text-slate-400">
               {tx("Nenhum efeito global em", "No global effects in")}{" "}<span className="font-mono text-slate-200">{activeEffectState}</span>.
             </p>
           ) : (
@@ -606,7 +606,7 @@ export function SuperStructureTab() {
               {currentEffects.map((eff, effIdx) => (
                 <div
                   key={eff.id}
-                  className="space-y-2 rounded-lg border border-[#22304a] bg-[#0f1624] p-2.5"
+                  className="space-y-2 rounded-lg border border-hairline bg-panel p-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-mono text-[11px] uppercase text-slate-200">
@@ -864,11 +864,11 @@ export function SuperStructureTab() {
           )}
         </div>
 
-        <div className="border-t border-[#22304a] pt-4">
+        <div className="border-t border-hairline pt-4">
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            className="flex w-full items-center justify-between rounded-lg border border-[#22304a] bg-[#0f1624] px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:border-[#3b6bb5] cursor-pointer"
+            className="flex w-full items-center justify-between rounded-lg border border-hairline bg-panel px-4 py-2.5 text-left text-xs font-medium text-slate-200 hover:border-accent-border cursor-pointer"
           >
             <span>{tx("Avançado (Request → State & Mermaid)", "Advanced (Request → State & Mermaid)")}</span>
             <ChevronDown
@@ -947,7 +947,7 @@ export function SuperStructureTab() {
                 <h3 className="font-mono text-xs uppercase tracking-wider text-slate-400">
                   Mermaid (SuperStructure)
                 </h3>
-                <pre className="rounded-lg border border-[#22304a] bg-[#090e18] p-3.5 font-mono text-xs text-slate-300 overflow-x-auto">
+                <pre className="rounded-lg border border-hairline bg-[#090e18] p-3.5 font-mono text-xs text-slate-300 overflow-x-auto">
                   {generateSuperStructureMermaid(project)}
                 </pre>
               </div>

@@ -149,8 +149,8 @@ interface TreeSectionProps {
 
 function TreeSection({ title, count, open, onToggle, action, children }: TreeSectionProps) {
   return (
-    <div className="rounded-xl border border-[#22304a] bg-[#0f1624] overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#131d31]/80 border-b border-[#22304a]/70">
+    <div className="rounded-xl border border-hairline bg-panel overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-3 py-2 bg-[#131d31]/80 border-b border-hairline/70">
         <button
           type="button"
           onClick={onToggle}
@@ -163,7 +163,7 @@ function TreeSection({ title, count, open, onToggle, action, children }: TreeSec
           )}
           <span className="truncate">{title}</span>
           {count !== undefined && (
-            <span className="rounded bg-[#0b111c] px-1.5 py-0.5 font-mono text-[10px] text-slate-300 border border-[#22304a]">
+            <span className="rounded bg-sunken px-1.5 py-0.5 font-mono text-[10px] text-slate-300 border border-hairline">
               {count}
             </span>
           )}
@@ -1550,7 +1550,7 @@ export function AutonomousTab({
 
   const modeSwitcher = (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="flex items-center gap-1 rounded-lg border border-[#22304a] bg-[#0f1624] p-1">
+      <div className="flex items-center gap-1 rounded-lg border border-hairline bg-panel p-1">
         {(
           [
             { id: "paths", label: locale === "pt" ? "Trajetos" : "Paths" },
@@ -1570,7 +1570,7 @@ export function AutonomousTab({
             }}
             className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium cursor-pointer transition-all ${
               view === tab.id
-                ? "bg-[#142c4f] border border-[#60a5fa]/70 text-white shadow-sm"
+                ? "bg-accent border border-accent-bright/70 text-white shadow-sm"
                 : "border border-transparent text-slate-400 hover:text-white"
             }`}
           >
@@ -1681,9 +1681,9 @@ export function AutonomousTab({
       {view !== "config" ? (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* LEFT (8 cols): PathPlanner Field Canvas + PreviewSeekbar */}
-          <Card data-tour="autonomous-editor" className="xl:col-span-8 overflow-hidden bg-[#0b0f17] border-[#22304a]">
+          <Card data-tour="autonomous-editor" className="xl:col-span-8 overflow-hidden bg-void border-hairline">
             {/* Fixed Single-Row PathPlanner Toolbar */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#22304a] bg-[#0f1624] px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-panel px-3.5 py-2.5">
               {view === "navgrid" ? (
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
@@ -1701,7 +1701,7 @@ export function AutonomousTab({
                     className={`inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium cursor-pointer transition-colors ${
                       auto.navgrid?.blockTrenches
                         ? "bg-rose-600/25 border-rose-400 text-rose-200"
-                        : "border-[#22304a] text-slate-300 hover:text-white hover:bg-[#19253d]/60"
+                        : "border-hairline text-slate-300 hover:text-white hover:bg-elevated/60"
                     }`}
                   >
                     {tr("Excluir Trenches", "Exclude Trenches")}
@@ -1721,12 +1721,12 @@ export function AutonomousTab({
                     className={`inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium cursor-pointer transition-colors ${
                       auto.navgrid?.blockBumps
                         ? "bg-rose-600/25 border-rose-400 text-rose-200"
-                        : "border-[#22304a] text-slate-300 hover:text-white hover:bg-[#19253d]/60"
+                        : "border-hairline text-slate-300 hover:text-white hover:bg-elevated/60"
                     }`}
                   >
                     {tr("Excluir Bumps", "Exclude Bumps")}
                   </button>
-                  <div className="flex items-center rounded-md border border-[#22304a] bg-[#0b0f17] p-0.5 text-[11px]">
+                  <div className="flex items-center rounded-md border border-hairline bg-void p-0.5 text-[11px]">
                     <button
                       type="button"
                       onClick={() => setPaintNavgridMode("block")}
@@ -1782,7 +1782,7 @@ export function AutonomousTab({
                       setSimTimeSec(0);
                       setSimPlaying(false);
                     }}
-                    className="h-7 rounded-md border border-[#22304a] bg-[#0b111c] px-2.5 text-xs font-mono text-white focus:border-[#60a5fa] outline-none"
+                    className="h-7 rounded-md border border-hairline bg-sunken px-2.5 text-xs font-mono text-white focus:border-accent-bright outline-none"
                   >
                     {paths.length === 0 ? (
                       <option value="">{tr("(Nenhum trajeto)", "(No paths)")}</option>
@@ -1808,7 +1808,7 @@ export function AutonomousTab({
                       className={`inline-flex h-7 items-center gap-1 rounded-md border px-2.5 text-xs font-medium cursor-pointer transition-colors ${
                         addPointMode
                           ? "bg-emerald-600/25 border-emerald-400 text-emerald-200"
-                          : "border-[#22304a] text-slate-300 hover:text-white hover:bg-[#19253d]/60"
+                          : "border-hairline text-slate-300 hover:text-white hover:bg-elevated/60"
                       }`}
                     >
                       <Plus className="h-3 w-3" />
@@ -1825,7 +1825,7 @@ export function AutonomousTab({
                       setSimTimeSec(0);
                       setSimPlaying(false);
                     }}
-                    className="h-7 rounded-md border border-[#22304a] bg-[#0b111c] px-2.5 text-xs font-mono text-white focus:border-[#60a5fa] outline-none"
+                    className="h-7 rounded-md border border-hairline bg-sunken px-2.5 text-xs font-mono text-white focus:border-accent-bright outline-none"
                   >
                     {auto.routines.length === 0 ? (
                       <option value="">{tr("(Nenhuma rotina)", "(No routines)")}</option>
@@ -1853,8 +1853,8 @@ export function AutonomousTab({
                       onClick={() => setShowVelocity((v) => !v)}
                       className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
                         showVelocity
-                          ? "bg-[#142c4f]/80 text-[#93c5fd] border-[#3b6bb5]/60"
-                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                          ? "bg-accent/80 text-accent-fg border-accent-border/60"
+                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                       }`}
                     >
                       {tr("Velocidade", "Velocity")}
@@ -1864,8 +1864,8 @@ export function AutonomousTab({
                       onClick={() => setShowModules((v) => !v)}
                       className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
                         showModules
-                          ? "bg-[#142c4f]/80 text-[#93c5fd] border-[#3b6bb5]/60"
-                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                          ? "bg-accent/80 text-accent-fg border-accent-border/60"
+                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                       }`}
                     >
                       {tr("Módulos", "Modules")}
@@ -1875,8 +1875,8 @@ export function AutonomousTab({
                       onClick={() => setShowRadius((v) => !v)}
                       className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
                         showRadius
-                          ? "bg-[#142c4f]/80 text-[#93c5fd] border-[#3b6bb5]/60"
-                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                          ? "bg-accent/80 text-accent-fg border-accent-border/60"
+                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                       }`}
                     >
                       {tr("Raio", "Radius")}
@@ -1887,7 +1887,7 @@ export function AutonomousTab({
                       className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
                         showNavgridOverlay
                           ? "bg-rose-600/25 text-rose-200 border-rose-500/50"
-                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                       }`}
                     >
                       NavGrid
@@ -1899,7 +1899,7 @@ export function AutonomousTab({
                         className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
                           showZonesOverlay
                             ? "bg-sky-600/25 text-sky-200 border-sky-500/50"
-                            : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                            : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                         }`}
                       >
                         <Layers className="h-3 w-3" />
@@ -1915,8 +1915,8 @@ export function AutonomousTab({
                       onClick={() => setSnapEnabled((v) => !v)}
                       className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
                         snapEnabled
-                          ? "bg-[#142c4f]/80 text-[#93c5fd] border-[#3b6bb5]/60"
-                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                          ? "bg-accent/80 text-accent-fg border-accent-border/60"
+                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                       }`}
                     >
                       {snapEnabled ? "Snap 5cm" : "Livre"}
@@ -1928,7 +1928,7 @@ export function AutonomousTab({
                       className={`inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-medium cursor-pointer transition-colors ${
                         magnetSnapEnabled
                           ? "bg-yellow-500/20 text-yellow-200 border-yellow-400/60"
-                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60"
+                          : "border-transparent text-slate-400 hover:text-slate-200 hover:bg-elevated/60"
                       }`}
                     >
                       <Magnet className="h-3 w-3" />
@@ -1941,12 +1941,12 @@ export function AutonomousTab({
                   onClick={() => setZoomBox(null)}
                   disabled={!zoomBox}
                   title={tr("Roda do mouse: zoom · botão do meio ou direito: arrastar o campo", "Mouse wheel: zoom · middle or right button: pan the field")}
-                  className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-2 text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-[#19253d]/60 cursor-pointer disabled:cursor-default disabled:opacity-60"
+                  className="inline-flex h-7 items-center gap-1 rounded-md border border-transparent px-2 text-[11px] font-medium text-slate-400 hover:text-slate-200 hover:bg-elevated/60 cursor-pointer disabled:cursor-default disabled:opacity-60"
                 >
                   <ZoomIn className="h-3 w-3" />
                   {zoomBox ? tr(`${(baseBox.w / zoomBox.w).toFixed(1)}× · Ver tudo`, `${(baseBox.w / zoomBox.w).toFixed(1)}× · Fit all`) : "1×"}
                 </button>
-                <div className="flex items-center rounded-md border border-[#22304a] bg-[#0b0f17] p-0.5 text-[11px] ml-1">
+                <div className="flex items-center rounded-md border border-hairline bg-void p-0.5 text-[11px] ml-1">
                   <button
                     type="button"
                     onClick={() => setSimAlliance("Blue")}
@@ -3056,7 +3056,7 @@ export function AutonomousTab({
             </div>
 
             {/* Bottom PathPlanner PreviewSeekbar & RuntimeTelemetry */}
-            <div className="border-t border-[#22304a] bg-[#0f1624] px-4 py-2.5 space-y-2">
+            <div className="border-t border-hairline bg-panel px-4 py-2.5 space-y-2">
               {view === "navgrid" ? (
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
                   <div className="flex flex-wrap items-center gap-3">
@@ -3106,14 +3106,14 @@ export function AutonomousTab({
                   </Button>
                 </div>
 
-                <div className="flex items-center rounded-md border border-[#22304a] bg-[#0b0f17] p-0.5 text-[10px] font-mono">
+                <div className="flex items-center rounded-md border border-hairline bg-void p-0.5 text-[10px] font-mono">
                   {([0.5, 1, 2] as const).map((spd) => (
                     <button
                       key={spd}
                       type="button"
                       onClick={() => setPlaybackSpeed(spd)}
                       className={`rounded px-1.5 py-0.5 cursor-pointer ${
-                        playbackSpeed === spd ? "bg-[#142c4f] text-white" : "text-slate-400 hover:text-white"
+                        playbackSpeed === spd ? "bg-accent text-white" : "text-slate-400 hover:text-white"
                       }`}
                     >
                       {spd}×
@@ -3212,7 +3212,7 @@ export function AutonomousTab({
                   </p>
                   <div className="space-y-2">
                     <Field path="autonomous.navgrid.blockTrenches">
-                      <label className="flex items-start gap-2 rounded-lg border border-[#22304a] bg-[#0b111c] p-2.5 text-xs text-slate-200 cursor-pointer">
+                      <label className="flex items-start gap-2 rounded-lg border border-hairline bg-sunken p-2.5 text-xs text-slate-200 cursor-pointer">
                         <input
                           type="checkbox"
                           className="mt-0.5"
@@ -3232,7 +3232,7 @@ export function AutonomousTab({
                       </label>
                     </Field>
                     <Field path="autonomous.navgrid.blockBumps">
-                      <label className="flex items-start gap-2 rounded-lg border border-[#22304a] bg-[#0b111c] p-2.5 text-xs text-slate-200 cursor-pointer">
+                      <label className="flex items-start gap-2 rounded-lg border border-hairline bg-sunken p-2.5 text-xs text-slate-200 cursor-pointer">
                         <input
                           type="checkbox"
                           className="mt-0.5"
@@ -3262,13 +3262,13 @@ export function AutonomousTab({
                 <TreeSection title={tr("Resumo navgrid.json", "navgrid.json summary")} open onToggle={() => {}}>
                   <div className="space-y-2 text-xs">
                     <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
-                      <div className="rounded-lg border border-[#22304a] bg-[#0b111c] p-2">
+                      <div className="rounded-lg border border-hairline bg-sunken p-2">
                         <span className="block text-[10px] text-slate-400">{tr("Grade", "Grid")}</span>
                         <span className="text-white">
                           {navgridMatrix.cols} × {navgridMatrix.rows} ({navgridMatrix.nodeSizeMeters} m)
                         </span>
                       </div>
-                      <div className="rounded-lg border border-[#22304a] bg-[#0b111c] p-2">
+                      <div className="rounded-lg border border-hairline bg-sunken p-2">
                         <span className="block text-[10px] text-slate-400">{tr("Bloqueadas", "Blocked")}</span>
                         <span className="text-rose-300">
                           {navgridStats.blockedCount}{" "}{tr("células (", "cells (")}{navgridStats.manualEdits}{" "}{tr("manuais)", "manual)")}
@@ -3295,7 +3295,7 @@ export function AutonomousTab({
               </>
             ) : view === "paths" ? (
               !activePath ? (
-                <Card className="bg-[#0f1624] border-[#22304a]">
+                <Card className="bg-panel border-hairline">
                   <CardContent className="py-8 text-center space-y-3">
                     <Route className="h-7 w-7 text-sky-400 mx-auto" />
                     <p className="text-xs text-slate-300">
@@ -3375,8 +3375,8 @@ export function AutonomousTab({
                             onClick={() => setSelectedWpIdx(idx)}
                             className={`rounded-lg border px-2.5 py-2 transition-colors cursor-pointer space-y-1.5 ${
                               isSel
-                                ? "border-[#60a5fa] bg-[#142c4f]/50"
-                                : "border-[#22304a] bg-[#0b111c] hover:border-slate-600"
+                                ? "border-accent-bright bg-accent/50"
+                                : "border-hairline bg-sunken hover:border-slate-600"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2">
@@ -3580,7 +3580,7 @@ export function AutonomousTab({
                             className={`rounded-lg border p-2 space-y-1.5 cursor-pointer ${
                               rt.id === selectedRotId
                                 ? "border-purple-400 bg-purple-950/30"
-                                : "border-[#22304a] bg-[#0b111c]"
+                                : "border-hairline bg-sunken"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 text-[11px]">
@@ -3708,7 +3708,7 @@ export function AutonomousTab({
                               className={`rounded-lg border p-2 space-y-1.5 cursor-pointer ${
                                 cz.id === selectedConstraintId
                                   ? "border-orange-400 bg-orange-950/30"
-                                  : "border-[#22304a] bg-[#0b111c]"
+                                  : "border-hairline bg-sunken"
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -3898,7 +3898,7 @@ export function AutonomousTab({
                               className={`rounded-lg border p-2 space-y-2 cursor-pointer ${
                                 pz.id === selectedPointTowardsId
                                   ? "border-cyan-400 bg-cyan-950/25"
-                                  : "border-[#22304a] bg-[#0b111c]"
+                                  : "border-hairline bg-sunken"
                               }`}
                             >
                               <div className="flex items-center justify-between gap-1.5">
@@ -4178,7 +4178,7 @@ export function AutonomousTab({
                               className={`rounded-lg border p-2 space-y-2 cursor-pointer ${
                                 em.id === selectedMarkerId
                                   ? "border-yellow-400 bg-yellow-950/25"
-                                  : "border-[#22304a] bg-[#0b111c]"
+                                  : "border-hairline bg-sunken"
                               }`}
                             >
                               <div className="flex items-center justify-between gap-2">
@@ -4343,7 +4343,7 @@ export function AutonomousTab({
                                         req,
                                       );
                                     }}
-                                    className="flex-1 h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-[11px] font-mono text-emerald-200"
+                                    className="flex-1 h-6 rounded border border-hairline bg-panel px-1.5 text-[11px] font-mono text-emerald-200"
                                   >
                                     <option value="">(Manual / NamedCommand)</option>
                                     {superRequests.map((req) => (
@@ -4450,7 +4450,7 @@ export function AutonomousTab({
                                             ),
                                           }));
                                         }}
-                                        className="h-6 rounded border border-[#22304a] bg-[#0f1624] px-1.5 text-[10px] font-mono text-slate-200 max-w-[120px]"
+                                        className="h-6 rounded border border-hairline bg-panel px-1.5 text-[10px] font-mono text-slate-200 max-w-[120px]"
                                       >
                                         {!auto.namedCommands.some((c) => c.name === em.commandName) && (
                                           <option value={em.commandName}>{em.commandName}</option>
@@ -4667,7 +4667,7 @@ export function AutonomousTab({
                         </div>
                       )}
 
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#22304a]">
+                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-hairline">
                         <Button
                           size="sm"
                           variant="outline"
@@ -4705,7 +4705,7 @@ export function AutonomousTab({
                         key={tpl.id}
                         type="button"
                         onClick={() => applyTemplate(tpl)}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-[#22304a] bg-[#0b111c] px-2.5 py-2 text-left hover:border-[#60a5fa] cursor-pointer transition-colors"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-hairline bg-sunken px-2.5 py-2 text-left hover:border-accent-bright cursor-pointer transition-colors"
                       >
                         <div className="min-w-0">
                           <p className="text-[11px] font-semibold text-white truncate">
@@ -4804,7 +4804,7 @@ export function AutonomousTab({
                           {activeSteps.map((step, idx) => (
                             <div
                               key={step.id}
-                              className="rounded-lg border border-[#22304a] bg-[#0b111c] px-2.5 py-2 space-y-1.5"
+                              className="rounded-lg border border-hairline bg-sunken px-2.5 py-2 space-y-1.5"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <span className="font-mono text-[10px] font-semibold text-slate-300 flex items-center gap-1">
@@ -4895,7 +4895,7 @@ export function AutonomousTab({
                                           ),
                                         );
                                       }}
-                                      className="flex-1 h-7 rounded border border-[#22304a] bg-[#0f1624] px-2 text-xs font-mono text-white"
+                                      className="flex-1 h-7 rounded border border-hairline bg-panel px-2 text-xs font-mono text-white"
                                     >
                                       {!paths.some((p) => p.name === step.pathName) && (
                                         <option value={step.pathName}>{step.pathName}</option>
@@ -5135,7 +5135,7 @@ export function AutonomousTab({
                                   </div>
 
                                   {pathSteps.length > 0 && (
-                                    <div className="space-y-1 rounded-lg border border-[#22304a] bg-[#0b111c] p-2">
+                                    <div className="space-y-1 rounded-lg border border-hairline bg-sunken p-2">
                                       <span className="block font-mono text-[10px] text-slate-400">
                                         {tr("Passos com mira ativa:", "Steps with aim active:")}
                                       </span>
@@ -5287,7 +5287,7 @@ export function AutonomousTab({
         <div className="space-y-4">
           <div
             data-tour="autonomous-editor"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#22304a] bg-[#0f1624] p-3"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-panel p-3"
           >
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant="outline" onClick={handleScanLocalFolder} disabled={scanning}>
@@ -5372,7 +5372,7 @@ export function AutonomousTab({
                     auto.namedCommands.map((cmd) => (
                       <div
                         key={cmd.id}
-                        className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3 space-y-2.5"
+                        className="rounded-xl border border-hairline bg-panel p-3 space-y-2.5"
                       >
                         <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
                           <div className="md:col-span-4">
@@ -5532,7 +5532,7 @@ export function AutonomousTab({
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3 space-y-2.5">
+                    <div className="rounded-xl border border-hairline bg-panel p-3 space-y-2.5">
                       <span className="font-mono text-xs font-semibold text-white">
                         Translation PID (X / Y)
                       </span>
@@ -5591,7 +5591,7 @@ export function AutonomousTab({
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-[#22304a] bg-[#0f1624] p-3 space-y-2.5">
+                    <div className="rounded-xl border border-hairline bg-panel p-3 space-y-2.5">
                       <span className="font-mono text-xs font-semibold text-white">
                         Rotation PID (Heading)
                       </span>
@@ -5653,7 +5653,7 @@ export function AutonomousTab({
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <Field path="autonomous.generateSettingsJson">
-                      <label className="flex items-start gap-2 rounded-xl border border-[#22304a] bg-[#0f1624] p-3 text-xs text-slate-200 cursor-pointer">
+                      <label className="flex items-start gap-2 rounded-xl border border-hairline bg-panel p-3 text-xs text-slate-200 cursor-pointer">
                         <input
                           type="checkbox"
                           className="mt-0.5"
@@ -5666,7 +5666,7 @@ export function AutonomousTab({
                       </label>
                     </Field>
                     <Field path="autonomous.useLocalADStarAK">
-                      <label className="flex items-start gap-2 rounded-xl border border-[#22304a] bg-[#0f1624] p-3 text-xs text-slate-200 cursor-pointer">
+                      <label className="flex items-start gap-2 rounded-xl border border-hairline bg-panel p-3 text-xs text-slate-200 cursor-pointer">
                         <input
                           type="checkbox"
                           className="mt-0.5"
@@ -5679,7 +5679,7 @@ export function AutonomousTab({
                       </label>
                     </Field>
                     <Field path="autonomous.keepAutomationsInAuto">
-                      <label className="flex items-start gap-2 rounded-xl border border-[#22304a] bg-[#0f1624] p-3 text-xs text-slate-200 cursor-pointer">
+                      <label className="flex items-start gap-2 rounded-xl border border-hairline bg-panel p-3 text-xs text-slate-200 cursor-pointer">
                         <input
                           type="checkbox"
                           className="mt-0.5"
@@ -5701,7 +5701,7 @@ export function AutonomousTab({
 
             {/* Right: Multi-File Code & JSON Preview */}
             <Card className="xl:col-span-5 overflow-hidden">
-              <CardHeader className="border-b border-[#22304a] py-3">
+              <CardHeader className="border-b border-hairline py-3">
                 <CardTitle className="flex items-center gap-2 text-sm">
                   <Code2 className="h-4 w-4 text-sky-400" />
                   {tr("Arquivos Gerados (", "Generated Files (")}{autoGeneratedFiles.length})
@@ -5714,7 +5714,7 @@ export function AutonomousTab({
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-wrap gap-1.5 border-b border-[#22304a] bg-[#0f1624] px-3 py-2">
+                    <div className="flex flex-wrap gap-1.5 border-b border-hairline bg-panel px-3 py-2">
                       {autoGeneratedFiles.map((file) => {
                         const shortName = file.path.split("/").pop() ?? file.path;
                         const active = activeViewerFile?.path === file.path;
@@ -5725,8 +5725,8 @@ export function AutonomousTab({
                             onClick={() => setSelectedFilePath(file.path)}
                             className={`rounded-md border px-2 py-1 font-mono text-[10px] cursor-pointer transition-colors ${
                               active
-                                ? "border-[#60a5fa] bg-[#142c4f] text-white"
-                                : "border-[#22304a] bg-[#0b111c] text-slate-400 hover:text-white"
+                                ? "border-accent-bright bg-accent text-white"
+                                : "border-hairline bg-sunken text-slate-400 hover:text-white"
                             }`}
                           >
                             {shortName}

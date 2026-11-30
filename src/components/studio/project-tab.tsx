@@ -20,8 +20,8 @@ export function ProjectTab() {
   };
 
   return (
-    <div className="h-full overflow-y-auto bg-[#0f1624]">
-      <div className="mx-auto max-w-2xl divide-y divide-[#22304a] px-6 py-4">
+    <div className="h-full overflow-y-auto bg-panel">
+      <div className="mx-auto max-w-2xl divide-y divide-hairline px-6 py-4">
         <section className="py-5 space-y-4">
           <div>
             <h2 className="text-[15px] font-semibold text-white">{t("project.identity_title")}</h2>

@@ -105,7 +105,7 @@ export function CodeViewer({
   return (
     <div className={`flex flex-col min-h-0 bg-[#090e18] ${className}`}>
       {!hideHeader && (
-        <div className="flex items-center justify-between border-b border-[#22304a] bg-[#0f1624] px-3 py-2 shrink-0">
+        <div className="flex items-center justify-between border-b border-hairline bg-panel px-3 py-2 shrink-0">
           <span className="truncate font-mono text-xs text-slate-300">{filePath}</span>
           <Button size="sm" variant="ghost" onClick={handleCopy} className="h-7 px-2.5 text-xs">
             {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}

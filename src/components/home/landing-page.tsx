@@ -89,12 +89,12 @@ export function LandingPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-studio-glow text-[#f8fafc]">
+    <div className="min-h-screen flex flex-col bg-studio-glow text-fg">
       {/* Header */}
-      <header className="border-b border-[#22304a] bg-[#0f1624]/90 bg-pattern backdrop-blur-md">
+      <header className="border-b border-hairline bg-panel/90 bg-pattern backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-6">
           <div className="flex items-center gap-3">
-            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-[#3b6bb5] bg-[#142c4f] font-headline text-xs font-bold text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-accent-border bg-accent font-headline text-xs font-bold text-white">
               FS
             </span>
             <span className="font-headline text-[16px] font-bold text-white">{t("app.title")}</span>
@@ -127,8 +127,8 @@ export function LandingPage() {
         <section className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           {/* Left Hero */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#3b6bb5]/70 bg-[#131c2e] px-3.5 py-1 font-mono text-xs text-[#93c5fd]">
-              <span className="h-2 w-2 rounded-full bg-[#60a5fa] animate-pulse" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-accent-border/70 bg-surface px-3.5 py-1 font-mono text-xs text-accent-fg">
+              <span className="h-2 w-2 rounded-full bg-accent-bright animate-pulse" />
               Ciprix 2026.3.0 · FRC Visual Architecture
             </div>
 
@@ -136,20 +136,20 @@ export function LandingPage() {
               <div>
                 <Link
                   href="/studio"
-                  className="inline-flex items-center gap-2 rounded-md border border-[#3b6bb5]/70 bg-[#131c2e] px-3.5 py-2 text-[13px] text-slate-100 transition-colors hover:border-[#60a5fa] hover:bg-[#19253d]"
+                  className="inline-flex items-center gap-2 rounded-md border border-accent-border/70 bg-surface px-3.5 py-2 text-[13px] text-slate-100 transition-colors hover:border-accent-bright hover:bg-elevated"
                 >
-                  <Play className="h-3.5 w-3.5 text-[#60a5fa]" />
+                  <Play className="h-3.5 w-3.5 text-accent-bright" />
                   <span>
                     {t("home.continue")}:{" "}
                     <strong className="font-mono">{project.project.name}</strong> · Team #
                     {project.project.teamNumber}
                   </span>
-                  <ArrowRight className="h-3.5 w-3.5 text-[#93c5fd]" />
+                  <ArrowRight className="h-3.5 w-3.5 text-accent-fg" />
                 </Link>
               </div>
             )}
 
-            <h1 className="font-headline text-4xl sm:text-5xl font-bold tracking-tight leading-[1.08] bg-gradient-to-r from-white via-slate-100 to-[#93c5fd] bg-clip-text text-transparent">
+            <h1 className="font-headline text-4xl sm:text-5xl font-bold tracking-tight leading-[1.08] bg-gradient-to-r from-white via-slate-100 to-accent-fg bg-clip-text text-transparent">
               {t("home.hero_title")}
             </h1>
 
@@ -191,8 +191,8 @@ export function LandingPage() {
           </div>
 
           {/* Right Interactive Demo */}
-          <div className="lg:col-span-6 rounded-xl border border-[#2c3f61] bg-[#131c2e] glow-accent overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#22304a] bg-[#0f1624] px-5 py-3.5">
+          <div className="lg:col-span-6 rounded-xl border border-line-hover bg-surface glow-accent overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-panel px-5 py-3.5">
               <div className="flex items-center gap-2.5">
                 <span className="font-headline text-xs font-semibold uppercase tracking-wide text-slate-300">{t("home.demo_label")}</span>
                 <button
@@ -200,8 +200,8 @@ export function LandingPage() {
                   onClick={() => setAutoCycle((a) => !a)}
                   className={`rounded border px-2 py-0.5 font-mono text-[11px] cursor-pointer transition-colors ${
                     autoCycle
-                      ? "border-[#3b6bb5] bg-[#142c4f] text-white"
-                      : "border-[#253552] bg-[#0b0f17] text-slate-400 hover:text-white"
+                      ? "border-accent-border bg-accent text-white"
+                      : "border-line-strong bg-void text-slate-400 hover:text-white"
                   }`}
                 >
                   {autoCycle ? "AUTO ON" : "AUTO OFF"}
@@ -215,8 +215,8 @@ export function LandingPage() {
                     onClick={() => handleManualDemo(req)}
                     className={`rounded-md px-3 py-1 font-mono text-xs transition-all cursor-pointer ${
                       demoReq === req
-                        ? "bg-[#142c4f] border border-[#60a5fa] text-white shadow-[0_0_14px_-3px_rgba(59,130,246,0.65)]"
-                        : "border border-[#253552] bg-[#0b0f17] text-slate-400 hover:text-white"
+                        ? "bg-accent border border-accent-bright text-white shadow-[0_0_14px_-3px_rgba(59,130,246,0.65)]"
+                        : "border border-line-strong bg-void text-slate-400 hover:text-white"
                     }`}
                   >
                     {req}
@@ -226,8 +226,8 @@ export function LandingPage() {
             </div>
 
             {/* Live Signal Flow */}
-            <div className="bg-dot-matrix grid grid-cols-12 items-center gap-3 border-b border-[#22304a] px-5 py-9">
-              <div className="col-span-4 rounded-lg border border-[#3b6bb5]/70 bg-[#131c2e] p-4 shadow-md">
+            <div className="bg-dot-matrix grid grid-cols-12 items-center gap-3 border-b border-hairline px-5 py-9">
+              <div className="col-span-4 rounded-lg border border-accent-border/70 bg-surface p-4 shadow-md">
                 <p className="font-mono text-[11px] text-slate-400">SuperStructure</p>
                 <p className="mt-1.5 font-mono text-sm font-bold text-white">{demoReq}</p>
               </div>
@@ -246,34 +246,34 @@ export function LandingPage() {
                 </svg>
               </div>
 
-              <div className="col-span-5 rounded-lg border border-[#3b6bb5] bg-[#16233b] p-4 shadow-md">
+              <div className="col-span-5 rounded-lg border border-accent-border bg-[#16233b] p-4 shadow-md">
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-sm font-bold text-white">Roller</span>
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full border border-[#3b6bb5] bg-[#142c4f]">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full border border-accent-border bg-accent">
                     <Cog
                       className={`h-4 w-4 ${
                         demo.pct > 0
-                          ? "text-[#93c5fd] animate-motor-cw"
+                          ? "text-accent-fg animate-motor-cw"
                           : demo.pct < 0
-                            ? "text-[#93c5fd] animate-motor-ccw"
+                            ? "text-accent-fg animate-motor-ccw"
                             : "text-slate-500"
                       }`}
                     />
                   </div>
                 </div>
-                <p className="mt-1.5 font-mono text-xs text-[#93c5fd]">
+                <p className="mt-1.5 font-mono text-xs text-accent-fg">
                   {demo.rollerState} · {demo.pct > 0 ? `+${demo.pct * 100}%` : `${demo.pct * 100}%`}
                 </p>
-                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#0b0f17] border border-[#22304a]">
+                <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-void border border-hairline">
                   <div
-                    className="h-full bg-[#60a5fa] transition-all duration-300"
+                    className="h-full bg-accent-bright transition-all duration-300"
                     style={{ width: `${Math.abs(demo.pct) * 100}%` }}
                   />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center justify-between bg-[#0f1624] px-5 py-3 font-mono text-xs text-slate-400">
+            <div className="flex items-center justify-between bg-panel px-5 py-3 font-mono text-xs text-slate-400">
               <span>
                 Output:{" "}
                 <strong className="text-white">
@@ -291,7 +291,7 @@ export function LandingPage() {
         </section>
 
         {/* Templates */}
-        <section className="border-t border-[#22304a] pt-8 space-y-4">
+        <section className="border-t border-hairline pt-8 space-y-4">
           <h2 className="font-mono text-xs uppercase tracking-wider text-slate-400">
             {t("home.templates_title")}
           </h2>
@@ -302,10 +302,10 @@ export function LandingPage() {
                 resetToBlank();
                 router.push("/studio");
               }}
-              className="group flex items-center justify-between rounded-xl border border-[#253552] bg-[#131c2e] px-5 py-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#60a5fa] hover:bg-[#19253d] hover:shadow-[0_0_24px_-8px_rgba(59,130,246,0.45)] cursor-pointer"
+              className="group flex items-center justify-between rounded-xl border border-line-strong bg-surface px-5 py-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-bright hover:bg-elevated hover:shadow-[0_0_24px_-8px_rgba(59,130,246,0.45)] cursor-pointer"
             >
               <div className="flex items-start gap-3.5">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#2c3f61] bg-[#0f1624] text-slate-300">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line-hover bg-panel text-slate-300">
                   <Layers className="h-4 w-4" />
                 </div>
                 <div>
@@ -330,16 +330,16 @@ export function LandingPage() {
                 resetToSkeleton();
                 router.push("/studio");
               }}
-              className="group flex items-center justify-between rounded-xl border border-[#253552] bg-[#131c2e] px-5 py-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#60a5fa] hover:bg-[#19253d] hover:shadow-[0_0_24px_-8px_rgba(59,130,246,0.45)] cursor-pointer"
+              className="group flex items-center justify-between rounded-xl border border-line-strong bg-surface px-5 py-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-bright hover:bg-elevated hover:shadow-[0_0_24px_-8px_rgba(59,130,246,0.45)] cursor-pointer"
             >
               <div className="flex items-start gap-3.5">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#3b6bb5] bg-[#142c4f] text-[#93c5fd]">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-accent-border bg-accent text-accent-fg">
                   <Cpu className="h-4 w-4" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="font-headline text-[16px] font-semibold text-white">Skeleton · Roller</p>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#93c5fd]">
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-accent-fg">
                       <FileCode2 className="h-3.5 w-3.5" />
                       {tr("14 arquivos", "14 files")}
                     </span>
@@ -358,16 +358,16 @@ export function LandingPage() {
                 resetToCompetition();
                 router.push("/studio");
               }}
-              className="group flex items-center justify-between rounded-xl border border-[#3b6bb5]/80 bg-[#131c2e] px-5 py-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#60a5fa] hover:bg-[#19253d] hover:shadow-[0_0_24px_-8px_rgba(59,130,246,0.45)] cursor-pointer"
+              className="group flex items-center justify-between rounded-xl border border-accent-border/80 bg-surface px-5 py-5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-bright hover:bg-elevated hover:shadow-[0_0_24px_-8px_rgba(59,130,246,0.45)] cursor-pointer"
             >
               <div className="flex items-start gap-3.5">
-                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#60a5fa] bg-[#142c4f] text-white">
+                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-accent-bright bg-accent text-white">
                   <Cog className="h-4 w-4" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="font-headline text-[16px] font-semibold text-white">Competition</p>
-                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#93c5fd]">
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-accent-fg">
                       <FileCode2 className="h-3.5 w-3.5" />
                       {tr("24 arquivos", "24 files")}
                     </span>
@@ -383,14 +383,14 @@ export function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-[#22304a] bg-[#0f1624] bg-pattern py-3.5">
+      <footer className="border-t border-hairline bg-panel bg-pattern py-3.5">
         <div className="mx-auto flex flex-wrap max-w-6xl items-center justify-between gap-3 px-6 font-mono text-xs text-slate-400">
           <span>
             {t("step.robot")} → {t("step.states")} → {t("step.controls")} → {t("step.export")}
           </span>
           <div className="flex items-center gap-4">
             <span>@AutoCommandFactory · StateSubsystem · AdvantageKit</span>
-            <Link href="/credits" className="text-[#93c5fd] hover:text-white transition-colors">
+            <Link href="/credits" className="text-accent-fg hover:text-white transition-colors">
               {t("nav.credits")}
             </Link>
           </div>
