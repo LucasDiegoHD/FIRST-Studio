@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { toast, Toaster } from "sonner";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
@@ -156,24 +157,16 @@ export function StudioShell({
     seq: number;
   } | null>(null);
   const bridgeStatus = useBridgeStatus(project.project.teamNumber);
-  const [toastMsg, setToastMsg] = useState<{
-    text: string;
-    tone: "ok" | "err";
-    canUndoAction?: boolean;
-  } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showToast = useCallback(
     (text: string, tone: "ok" | "err" = "ok", canUndoAction = false) => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-      setToastMsg({ text, tone, canUndoAction });
-      toastTimerRef.current = setTimeout(
-        () => setToastMsg(null),
-        canUndoAction ? 4000 : 3000,
-      );
+      (tone === "err" ? toast.error : toast)(text, {
+        duration: canUndoAction ? 4000 : 3000,
+        action: canUndoAction ? { label: t("toast.undo_action"), onClick: () => undo() } : undefined,
+      });
     },
-    [],
+    [t, undo],
   );
 
   const handleDuplicateSubsystem = useCallback(
@@ -1401,30 +1394,18 @@ export function StudioShell({
         </Dialog.Portal>
       </Dialog.Root>
 
-      {toastMsg && (
-        <div
-          className={cn(
-            "fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-lg border px-4 py-2.5 text-[13px] shadow-2xl animate-toast-in",
-            toastMsg.tone === "ok"
-              ? "border-accent-border bg-surface text-white"
-              : "border-rose-700/70 bg-rose-950/90 text-rose-200",
-          )}
-        >
-          <span>{toastMsg.text}</span>
-          {toastMsg.canUndoAction && canUndo && (
-            <button
-              type="button"
-              onClick={() => {
-                undo();
-                setToastMsg(null);
-              }}
-              className="rounded border border-accent-border bg-accent px-2 py-0.5 font-mono text-xs font-semibold text-accent-fg hover:bg-[#1d3f70] hover:text-white cursor-pointer"
-            >
-              {t("toast.undo_action")}
-            </button>
-          )}
-        </div>
-      )}
+      <Toaster
+        position="bottom-right"
+        theme="dark"
+        toastOptions={{
+          classNames: {
+            toast: "!bg-surface !border-accent-border !text-white !text-[13px] !shadow-2xl",
+            error: "!bg-rose-950/90 !border-rose-700/70 !text-rose-200",
+            actionButton:
+              "!rounded !border !border-accent-border !bg-accent !font-mono !text-xs !font-semibold !text-accent-fg hover:!text-white",
+          },
+        }}
+      />
     </div>
   );
 }

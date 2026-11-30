@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo } from "react";
+import { Command } from "cmdk";
 import {
   Code2,
   Cpu,
@@ -60,23 +61,11 @@ export function CommandPalette({
     t, tr,
   } = useProject();
 
-  const [query, setQuery] = useState("");
-  const [cursor, setCursor] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (open) {
-      setQuery("");
-      setCursor(0);
-      setTimeout(() => inputRef.current?.focus(), 0);
-    }
-  }, [open]);
-
   const items = useMemo<PaletteItem[]>(() => {
     const list: PaletteItem[] = [
       {
         id: "nav-robot",
-        group: "Etapas",
+        group: tr("Etapas", "Steps"),
         label: t("step.robot"),
         hint: "1",
         icon: <Cpu className="h-3.5 w-3.5" />,
@@ -84,7 +73,7 @@ export function CommandPalette({
       },
       {
         id: "nav-states",
-        group: "Etapas",
+        group: tr("Etapas", "Steps"),
         label: t("step.states"),
         hint: "2",
         icon: <GitBranch className="h-3.5 w-3.5" />,
@@ -92,7 +81,7 @@ export function CommandPalette({
       },
       {
         id: "nav-arena",
-        group: "Etapas",
+        group: tr("Etapas", "Steps"),
         label: t("step.arena"),
         hint: "3",
         icon: <MapIcon className="h-3.5 w-3.5" />,
@@ -100,7 +89,7 @@ export function CommandPalette({
       },
       {
         id: "nav-controls",
-        group: "Etapas",
+        group: tr("Etapas", "Steps"),
         label: t("step.controls"),
         hint: "4",
         icon: <Gamepad2 className="h-3.5 w-3.5" />,
@@ -108,7 +97,7 @@ export function CommandPalette({
       },
       {
         id: "nav-autonomous",
-        group: "Etapas",
+        group: tr("Etapas", "Steps"),
         label: t("step.autonomous"),
         hint: "5",
         icon: <Route className="h-3.5 w-3.5" />,
@@ -116,7 +105,7 @@ export function CommandPalette({
       },
       {
         id: "nav-export",
-        group: "Etapas",
+        group: tr("Etapas", "Steps"),
         label: t("step.export"),
         hint: "6",
         icon: <Code2 className="h-3.5 w-3.5" />,
@@ -124,7 +113,7 @@ export function CommandPalette({
       },
       {
         id: "nav-project",
-        group: "Etapas",
+        group: tr("Etapas", "Steps"),
         label: t("tabs.project"),
         icon: <Settings2 className="h-3.5 w-3.5" />,
         run: onOpenProjectSettings,
@@ -354,99 +343,58 @@ export function CommandPalette({
     onOpenProjectSettings,
   ]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return items.slice(0, 14);
-    return items.filter(
-      (item) =>
-        item.label.toLowerCase().includes(q) ||
-        item.group.toLowerCase().includes(q) ||
-        (item.hint?.toLowerCase().includes(q) ?? false),
-    );
-  }, [items, query]);
-
-  if (!open) return null;
-
-  const activeIdx = Math.min(cursor, Math.max(0, filtered.length - 1));
-
-  const execute = (item: PaletteItem | undefined) => {
-    if (!item) return;
+  const execute = (item: PaletteItem) => {
     item.run();
     onClose();
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-void/80 pt-[12vh] px-4 animate-fade-in"
-      onClick={onClose}
+    <Command.Dialog
+      open={open}
+      onOpenChange={(o) => !o && onClose()}
+      label={t("cmd.placeholder")}
+      // Substring match (cmdk's default fuzzy match is too loose for file paths)
+      filter={(value, search, keywords) =>
+        [value, ...(keywords ?? [])].join(" ").toLowerCase().includes(search.trim().toLowerCase()) ? 1 : 0
+      }
+      overlayClassName="fixed inset-0 z-50 bg-void/80 animate-fade-in"
+      contentClassName="fixed left-1/2 top-[12vh] z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-xl border border-line-hover bg-surface shadow-2xl"
     >
-      <div
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-line-hover bg-surface shadow-2xl animate-pop-in"
-        onClick={(e) => e.stopPropagation()}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.preventDefault();
-            onClose();
-          } else if (e.key === "ArrowDown") {
-            e.preventDefault();
-            setCursor((c) => Math.min(filtered.length - 1, c + 1));
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            setCursor((c) => Math.max(0, c - 1));
-          } else if (e.key === "Enter") {
-            e.preventDefault();
-            execute(filtered[activeIdx]);
-          }
-        }}
-      >
-        <div className="flex items-center gap-2.5 border-b border-hairline px-4 py-3">
-          <Search className="h-4 w-4 text-slate-400" />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setCursor(0);
-            }}
-            placeholder={t("cmd.placeholder")}
-            className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
-          />
-          <span className="rounded border border-line-strong px-1.5 py-0.5 font-mono text-[11px] text-slate-400">
-            ESC
-          </span>
-        </div>
-
-        <div className="max-h-80 overflow-y-auto py-1.5">
-          {filtered.length === 0 ? (
-            <p className="px-4 py-6 text-center text-[13px] text-slate-400">{t("cmd.no_results")}</p>
-          ) : (
-            filtered.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                onMouseEnter={() => setCursor(idx)}
-                onClick={() => execute(item)}
-                className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13px] transition-colors cursor-pointer ${
-                  idx === activeIdx
-                    ? "bg-accent text-white"
-                    : "text-slate-200 hover:bg-elevated"
-                }`}
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className="text-slate-400 shrink-0">{item.icon}</span>
-                  <span className="truncate">{item.label}</span>
-                  <span className="text-[11px] text-slate-400 shrink-0">{item.group}</span>
-                </div>
-                {item.hint && (
-                  <span className="truncate max-w-[180px] font-mono text-[11px] text-slate-400">
-                    {item.hint}
-                  </span>
-                )}
-              </button>
-            ))
-          )}
-        </div>
+      <div className="flex items-center gap-2.5 border-b border-hairline px-4 py-3">
+        <Search className="h-4 w-4 text-slate-400" />
+        <Command.Input
+          placeholder={t("cmd.placeholder")}
+          className="w-full bg-transparent text-sm text-white placeholder:text-slate-500 focus:outline-none"
+        />
+        <span className="rounded border border-line-strong px-1.5 py-0.5 font-mono text-[11px] text-slate-400">
+          ESC
+        </span>
       </div>
-    </div>
+      <Command.List className="max-h-80 overflow-y-auto py-1.5">
+        <Command.Empty className="px-4 py-6 text-center text-[13px] text-slate-400">
+          {t("cmd.no_results")}
+        </Command.Empty>
+        {items.map((item) => (
+          <Command.Item
+            key={item.id}
+            value={item.id}
+            keywords={[item.label, item.group, item.hint ?? ""]}
+            onSelect={() => execute(item)}
+            className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-[13px] text-slate-200 transition-colors cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-white"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="text-slate-400 shrink-0">{item.icon}</span>
+              <span className="truncate">{item.label}</span>
+              <span className="text-[11px] text-slate-400 shrink-0">{item.group}</span>
+            </div>
+            {item.hint && (
+              <span className="truncate max-w-[180px] font-mono text-[11px] text-slate-400">
+                {item.hint}
+              </span>
+            )}
+          </Command.Item>
+        ))}
+      </Command.List>
+    </Command.Dialog>
   );
 }
