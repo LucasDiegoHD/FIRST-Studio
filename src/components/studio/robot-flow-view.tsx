@@ -3,6 +3,7 @@
 import "@xyflow/react/dist/style.css";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as m from "motion/react-m";
 import {
   Background,
   BackgroundVariant,
@@ -1074,8 +1075,8 @@ export function RobotFlowView({
                           const sensorCount = sub.sensors?.length ?? 0;
 
                           return (
+                            <m.div key={sub.id} layout="position" transition={{ type: "spring", stiffness: 420, damping: 34 }}>
                             <div
-                              key={sub.id}
                               draggable
                               onDragStart={(e) => handleTileDragStart(e, sub.id)}
                               onDragOver={(e) => {
@@ -1193,6 +1194,7 @@ export function RobotFlowView({
                                 </div>
                               </div>
                             </div>
+                            </m.div>
                           );
                         })}
 

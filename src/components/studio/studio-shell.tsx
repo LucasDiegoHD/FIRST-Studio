@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import * as m from "motion/react-m";
 import { toast, Toaster } from "sonner";
 import { useRouter } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -73,11 +74,11 @@ const loadCode = () => import("./code-tab");
 const loadControls = () => import("./controls-tab");
 const loadStates = () => import("./states-view");
 const tabLoading = () => <div className="h-[60vh] animate-pulse rounded-xl bg-panel/60" />;
-const ArenaTab = dynamic(() => loadArena().then((m) => m.ArenaTab), { loading: tabLoading });
-const AutonomousTab = dynamic(() => loadAutonomous().then((m) => m.AutonomousTab), { loading: tabLoading });
-const CodeTab = dynamic(() => loadCode().then((m) => m.CodeTab), { loading: tabLoading });
-const ControlsTab = dynamic(() => loadControls().then((m) => m.ControlsTab), { loading: tabLoading });
-const StatesView = dynamic(() => loadStates().then((m) => m.StatesView), { loading: tabLoading });
+const ArenaTab = dynamic(() => loadArena().then((mod) => mod.ArenaTab), { loading: tabLoading });
+const AutonomousTab = dynamic(() => loadAutonomous().then((mod) => mod.AutonomousTab), { loading: tabLoading });
+const CodeTab = dynamic(() => loadCode().then((mod) => mod.CodeTab), { loading: tabLoading });
+const ControlsTab = dynamic(() => loadControls().then((mod) => mod.ControlsTab), { loading: tabLoading });
+const StatesView = dynamic(() => loadStates().then((mod) => mod.StatesView), { loading: tabLoading });
 import { TutorialOverlay } from "./tutorial-overlay";
 
 type GuidedStep = "robot" | "states" | "arena" | "controls" | "autonomous" | "export";
@@ -615,7 +616,11 @@ export function StudioShell({
               )}
             >
               {active && !collapsed && !isExport && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-accent-bright" />
+                <m.span
+                  layoutId="nav-indicator"
+                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                  className="absolute left-0 top-1/2 -mt-2.5 h-5 w-1 rounded-r-full bg-accent-bright"
+                />
               )}
               <span className="flex items-center gap-2.5 min-w-0">
                 {item.icon}
@@ -677,7 +682,11 @@ export function StudioShell({
               )}
             >
               {activeRoute === "credits" && !collapsed && (
-                <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-accent-bright" />
+                <m.span
+                  layoutId="nav-indicator"
+                  transition={{ type: "spring", stiffness: 500, damping: 38 }}
+                  className="absolute left-0 top-1/2 -mt-2.5 h-5 w-1 rounded-r-full bg-accent-bright"
+                />
               )}
               <Award className="h-4 w-4 shrink-0" />
               {!collapsed && <span>{t("nav.credits")}</span>}
