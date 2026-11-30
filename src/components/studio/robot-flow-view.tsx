@@ -45,6 +45,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
+import { ResizableSplit } from "@/components/ui/resizable-split";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1269,11 +1270,10 @@ export function RobotFlowView({
           </Card>
 
           {/* Zone 3: Bottom Split — ConfigPanel + Code/Hardware Preview */}
-          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          <ResizableSplit id="robot-config-code">
             {/* Left: FGCLib-style ConfigPanel Card */}
             <Card
               data-tour={isDrivetrainSelected ? "drivetrain-panel" : "subsystem-inspector"}
-              className="xl:col-span-7"
             >
               {isDrivetrainSelected ? (
                 <DrivetrainPanel />
@@ -2706,7 +2706,7 @@ export function RobotFlowView({
             </Card>
 
             {/* Right: Tabbed Code / Hardware Summary Card */}
-            <Card className="xl:col-span-5 h-[520px] flex flex-col overflow-hidden">
+            <Card className="h-[520px] flex flex-col overflow-hidden">
               <div className="flex border-b border-hairline bg-panel px-4 shrink-0">
                 <button
                   type="button"
@@ -2851,7 +2851,7 @@ export function RobotFlowView({
                 </div>
               )}
             </Card>
-          </div>
+          </ResizableSplit>
         </div>
       </div>
     </div>
