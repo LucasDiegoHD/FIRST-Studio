@@ -96,7 +96,8 @@ export function BridgeDeployPanel({
   const [lastExitCode, setLastExitCode] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [logs, setLogs] = useState<string[]>([]);
-  const logEndRef = useRef<HTMLDivElement | null>(null);
+  const logContainerRef = useRef<HTMLPreElement | null>(null);
+  const stickToBottomRef = useRef(true);
   const lastDeploySignalRef = useRef(0);
   const runTaskRef = useRef<((task: GradleTask) => Promise<void>) | null>(null);
 
@@ -160,7 +161,9 @@ export function BridgeDeployPanel({
   }, [token, bridgeUrl, project.project.teamNumber, customHost, runProbe]);
 
   useEffect(() => {
-    logEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    const el = logContainerRef.current;
+    if (!el || !stickToBottomRef.current) return;
+    el.scrollTop = el.scrollHeight;
   }, [logs]);
 
   const handleConnectExternal = async () => {
@@ -243,6 +246,7 @@ export function BridgeDeployPanel({
     setErrorMsg(null);
     setRunningTask(task);
     setLastExitCode(null);
+    stickToBottomRef.current = true;
     setLogs([]);
 
     try {
@@ -545,7 +549,14 @@ export function BridgeDeployPanel({
               </Badge>
             )}
           </div>
-          <pre className="max-h-56 overflow-auto rounded-lg border border-hairline bg-[#070b12] p-3 font-mono text-[11px] leading-relaxed">
+          <pre
+            ref={logContainerRef}
+            onScroll={(e) => {
+              const el = e.currentTarget;
+              stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+            }}
+            className="max-h-56 overflow-auto rounded-lg border border-hairline bg-[#070b12] p-3 font-mono text-[11px] leading-relaxed"
+          >
             {logs.map((raw, i) => {
               const parsed = parseGradleErrorLine(raw);
               return (
@@ -557,7 +568,6 @@ export function BridgeDeployPanel({
                 </div>
               );
             })}
-            <div ref={logEndRef} />
           </pre>
         </div>
       )}
