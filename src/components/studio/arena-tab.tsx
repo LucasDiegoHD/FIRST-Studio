@@ -33,6 +33,7 @@ import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ResizableSplit } from "@/components/ui/resizable-split";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -1242,9 +1243,9 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+      <ResizableSplit id="arena-tab" defaultLeft={67} minLeft={45} minRight={22}>
         {/* Left: Blueprint Stage */}
-        <Card data-tour="arena-zones" className="xl:col-span-8 overflow-hidden bg-void border-hairline">
+        <Card data-tour="arena-zones" className="overflow-hidden bg-void border-hairline">
           {/* Compact Blueprint Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-panel px-3.5 py-2.5">
             {mode === "edit" ? (
@@ -2582,7 +2583,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
 
         {/* Right: Live Simulation Telemetry (when Simulating) or 2-Tab Editor */}
         {mode === "simulate" ? (
-          <Card className="xl:col-span-4 overflow-hidden">
+          <Card className="overflow-hidden">
             <CardHeader className="border-b border-hairline px-4 py-3 flex-row items-center justify-between space-y-0">
               <div className="flex items-center gap-2">
                 <Gauge className="h-4 w-4 text-emerald-400" />
@@ -2770,7 +2771,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
             </CardContent>
           </Card>
         ) : (
-          <Card className="xl:col-span-4 overflow-hidden">
+          <Card className="overflow-hidden">
           <CardHeader className="border-b border-hairline p-2">
             <div className="grid grid-cols-2 gap-1 rounded-lg bg-void p-1">
               {(
@@ -4393,7 +4394,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
           </CardContent>
         </Card>
         )}
-      </div>
+      </ResizableSplit>
 
       {showJava && fieldZonesFile && (
         <Card className="h-[420px] flex flex-col overflow-hidden animate-fade-in">

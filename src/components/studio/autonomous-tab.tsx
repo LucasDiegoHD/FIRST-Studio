@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
+import { ResizableSplit } from "@/components/ui/resizable-split";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -1679,9 +1680,9 @@ export function AutonomousTab({
 
       {/* ==================== VISUALIZER STAGE (PATHS OR ROUTINES) ==================== */}
       {view !== "config" ? (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <ResizableSplit id="autonomous-tab" defaultLeft={67} minLeft={45} minRight={22}>
           {/* LEFT (8 cols): PathPlanner Field Canvas + PreviewSeekbar */}
-          <Card data-tour="autonomous-editor" className="xl:col-span-8 overflow-hidden bg-void border-hairline">
+          <Card data-tour="autonomous-editor" className="overflow-hidden bg-void border-hairline">
             {/* Fixed Single-Row PathPlanner Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-panel px-3.5 py-2.5">
               {view === "navgrid" ? (
@@ -3203,7 +3204,7 @@ export function AutonomousTab({
           </Card>
 
           {/* RIGHT (4 cols): PathPlanner Collapsible Tree Inspector */}
-          <div className="xl:col-span-4 space-y-3">
+          <div className="space-y-3">
             {view === "navgrid" ? (
               <>
                 <TreeSection title={tr("Áreas de Passagem (REBUILT 2026)", "Passage Areas (REBUILT 2026)")} open onToggle={() => {}}>
@@ -5281,7 +5282,7 @@ export function AutonomousTab({
               </>
             )}
           </div>
-        </div>
+        </ResizableSplit>
       ) : (
         /* ==================== CONFIG & CÓDIGO VIEW ==================== */
         <div className="space-y-4">
