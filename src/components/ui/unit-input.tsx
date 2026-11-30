@@ -15,10 +15,10 @@ export function UnitInput({ unit, className, ...props }: UnitInputProps) {
       )}
     >
       <input
-        className="h-full w-full min-w-0 bg-transparent px-3 text-sm font-mono text-fg placeholder:text-slate-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-45"
+        className="h-full w-full min-w-0 bg-transparent px-2.5 text-sm font-mono text-fg placeholder:text-slate-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-45"
         {...props}
       />
-      <span className="shrink-0 select-none border-l border-hairline px-2.5 text-xs font-mono text-slate-400">
+      <span className="shrink-0 select-none border-l border-hairline px-2 text-xs font-mono text-slate-400">
         {unit}
       </span>
     </div>

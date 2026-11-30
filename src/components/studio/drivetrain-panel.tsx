@@ -41,6 +41,63 @@ import {
 
 type DrivetrainSubTab = "base" | "modules" | "assistants" | "vision";
 
+function IntegerInput({
+  value,
+  min,
+  max,
+  onValueChange,
+  className,
+}: {
+  value: number;
+  min: number;
+  max: number;
+  onValueChange: (next: number) => void;
+  className?: string;
+}) {
+  const [text, setText] = useState(String(value));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setText(String(value));
+    }
+  }, [value, focused]);
+
+  return (
+    <Input
+      type="number"
+      min={min}
+      max={max}
+      step={1}
+      value={text}
+      className={className}
+      onFocus={() => setFocused(true)}
+      onChange={(e) => {
+        const raw = e.target.value;
+        if (raw.trim() === "") {
+          setText("");
+          return;
+        }
+        const parsed = Number.parseInt(raw, 10);
+        if (!Number.isFinite(parsed)) {
+          setText(raw);
+          return;
+        }
+        const clamped = Math.min(max, Math.max(min, parsed));
+        setText(clamped !== parsed ? String(clamped) : raw);
+        onValueChange(clamped);
+      }}
+      onBlur={() => {
+        setFocused(false);
+        const parsed = Number.parseInt(text, 10);
+        const clamped = Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : value;
+        onValueChange(clamped);
+        setText(String(clamped));
+      }}
+    />
+  );
+}
+
 const XBOX_BUTTON_OPTIONS: { value: XboxButton; label: string }[] = [
   { value: "a", label: "A" },
   { value: "b", label: "B" },
@@ -590,23 +647,17 @@ export function DrivetrainPanel() {
                   {dt.gyro.type === "pigeon2" && (
                     <div className="grid grid-cols-2 gap-2">
                       <Field path="drivetrain.gyro.canId" label="Pigeon ID">
-                        <UnitInput
-                          type="number"
-                          unit="ID"
+                        <IntegerInput
                           value={dt.gyro.canId}
                           min={0}
                           max={62}
-                          step={1}
-                          className="h-8 text-xs"
-                          onChange={(e) => {
-                            const v = Number.parseInt(e.target.value, 10);
-                            if (Number.isFinite(v)) {
-                              setDrivetrain((curr) => ({
-                                ...curr,
-                                gyro: { ...curr.gyro, canId: v },
-                              }));
-                            }
-                          }}
+                          className="h-8 font-mono text-xs"
+                          onValueChange={(v) =>
+                            setDrivetrain((curr) => ({
+                              ...curr,
+                              gyro: { ...curr.gyro, canId: v },
+                            }))
+                          }
                         />
                       </Field>
                       <Field path="drivetrain.gyro.canBus" label="Pigeon Bus">
@@ -809,36 +860,29 @@ export function DrivetrainPanel() {
             {subTab === "modules" &&
               (dt.type === "differential" ? (() => {
                 const diffIsPwm = isPwmMotorVendor(dt.motorVendor);
-                const diffUnit = diffIsPwm ? "PWM" : "ID";
                 const diffMax = diffIsPwm ? 9 : 62;
                 return (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="rounded-xl border border-hairline bg-panel p-3.5 space-y-3">
                     <p className="font-mono text-xs font-semibold text-accent-fg">
-                      {tr("Lado Esquerdo", "Left Side")}{" "}{diffIsPwm ? "(PWM 0–9)" : ""}
+                      {tr("Lado Esquerdo", "Left Side")}{" "}{diffIsPwm ? "(PWM 0–9)" : "(CAN ID)"}
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
                       <Field path="drivetrain.differential.leftLeaderId" label={tr("Líder", "Leader")}>
-                        <UnitInput
-                          type="number"
-                          unit={diffUnit}
+                        <IntegerInput
                           value={dt.differential.leftLeaderId}
                           min={0}
                           max={diffMax}
-                          step={1}
-                          className="h-8 text-xs"
-                          onChange={(e) => {
-                            const v = Number.parseInt(e.target.value, 10);
-                            if (Number.isFinite(v)) {
-                              setDrivetrain((curr) => ({
-                                ...curr,
-                                differential: {
-                                  ...curr.differential,
-                                  leftLeaderId: Math.min(diffMax, Math.max(0, v)),
-                                },
-                              }));
-                            }
-                          }}
+                          className="h-8 font-mono text-xs"
+                          onValueChange={(v) =>
+                            setDrivetrain((curr) => ({
+                              ...curr,
+                              differential: {
+                                ...curr.differential,
+                                leftLeaderId: v,
+                              },
+                            }))
+                          }
                         />
                       </Field>
                       <Field path="drivetrain.differential.leftFollowerId" label="Follower">
@@ -883,30 +927,24 @@ export function DrivetrainPanel() {
 
                   <div className="rounded-xl border border-hairline bg-panel p-3.5 space-y-3">
                     <p className="font-mono text-xs font-semibold text-accent-fg">
-                      {tr("Lado Direito", "Right Side")}{" "}{diffIsPwm ? "(PWM 0–9)" : ""}
+                      {tr("Lado Direito", "Right Side")}{" "}{diffIsPwm ? "(PWM 0–9)" : "(CAN ID)"}
                     </p>
                     <div className="grid grid-cols-2 gap-2.5">
                       <Field path="drivetrain.differential.rightLeaderId" label={tr("Líder", "Leader")}>
-                        <UnitInput
-                          type="number"
-                          unit={diffUnit}
+                        <IntegerInput
                           value={dt.differential.rightLeaderId}
                           min={0}
                           max={diffMax}
-                          step={1}
-                          className="h-8 text-xs"
-                          onChange={(e) => {
-                            const v = Number.parseInt(e.target.value, 10);
-                            if (Number.isFinite(v)) {
-                              setDrivetrain((curr) => ({
-                                ...curr,
-                                differential: {
-                                  ...curr.differential,
-                                  rightLeaderId: Math.min(diffMax, Math.max(0, v)),
-                                },
-                              }));
-                            }
-                          }}
+                          className="h-8 font-mono text-xs"
+                          onValueChange={(v) =>
+                            setDrivetrain((curr) => ({
+                              ...curr,
+                              differential: {
+                                ...curr.differential,
+                                rightLeaderId: v,
+                              },
+                            }))
+                          }
                         />
                       </Field>
                       <Field path="drivetrain.differential.rightFollowerId" label="Follower">
