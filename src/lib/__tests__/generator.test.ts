@@ -105,6 +105,7 @@ describe("FIRST Studio Ciprix generator", () => {
       "new MotorIOTalonSRX(",
     );
     expect(getRequiredVendordeps(srxProject)).toContain("Phoenix5-5.36.0.json");
+    expect(getRequiredVendordeps(srxProject)).toContain("Phoenix6-26.3.0.json");
   });
 
   it("detects duplicate CAN IDs, duplicate Xbox buttons, and duplicate subsystem names", () => {

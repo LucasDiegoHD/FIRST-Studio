@@ -86,6 +86,11 @@ export function getRequiredVendordeps(project: CiprixProject): string[] {
     }
   }
 
+  // Phoenix 5 requires low-level libraries from Phoenix 6 (vendordep `requires`).
+  if (deps.has("Phoenix5-5.36.0.json")) {
+    deps.add("Phoenix6-26.3.0.json");
+  }
+
   return Array.from(deps).sort();
 }
 
