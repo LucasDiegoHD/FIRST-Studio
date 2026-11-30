@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useSyncExternalStore } from "react";
-import { Group, Panel, Separator, useDefaultLayout, type LayoutStorage } from "react-resizable-panels";
+// v3 on purpose: v4 imports React `Activity`, which the React bundled with Next 15.5 lacks (prod build fails).
+import { Panel, PanelGroup, PanelResizeHandle, type PanelGroupStorage } from "react-resizable-panels";
 
 const WIDE_QUERY = "(min-width: 1280px)"; // Tailwind `xl`
 
@@ -12,7 +13,7 @@ const subscribe = (cb: () => void) => {
 };
 
 // localStorage can throw (private mode, blocked site data): fall back to not persisting.
-const safeStorage: LayoutStorage = {
+const safeStorage: PanelGroupStorage = {
   getItem: (k) => {
     try {
       return localStorage.getItem(k);
@@ -63,24 +64,17 @@ function WideSplit({
   minLeft: number;
   minRight: number;
 }) {
-  const { defaultLayout, onLayoutChanged } = useDefaultLayout({ id, storage: safeStorage });
   return (
-    <Group
-      id={id}
-      orientation="horizontal"
-      defaultLayout={defaultLayout}
-      onLayoutChanged={onLayoutChanged}
-      className="items-start"
-    >
-      <Panel id="left" defaultSize={String(defaultLeft)} minSize={String(minLeft)}>
+    <PanelGroup direction="horizontal" autoSaveId={id} storage={safeStorage} className="!items-start !overflow-visible">
+      <Panel id="left" order={1} defaultSize={defaultLeft} minSize={minLeft} className="min-w-0 !overflow-visible">
         {children[0]}
       </Panel>
-      <Separator className="group mx-1.5 flex w-3 self-stretch items-center justify-center outline-none">
-        <div className="h-full w-px rounded-full bg-hairline transition-colors group-hover:w-0.5 group-hover:bg-accent-border group-focus-visible:w-0.5 group-focus-visible:bg-accent-bright group-data-[separator=active]:bg-accent-bright" />
-      </Separator>
-      <Panel id="right" defaultSize={String(100 - defaultLeft)} minSize={String(minRight)}>
+      <PanelResizeHandle className="group mx-1.5 flex w-3 self-stretch items-center justify-center outline-none">
+        <div className="h-full w-px rounded-full bg-hairline transition-colors group-data-[resize-handle-state=hover]:w-0.5 group-data-[resize-handle-state=hover]:bg-accent-border group-focus-visible:w-0.5 group-focus-visible:bg-accent-bright group-data-[resize-handle-state=drag]:bg-accent-bright" />
+      </PanelResizeHandle>
+      <Panel id="right" order={2} defaultSize={100 - defaultLeft} minSize={minRight} className="min-w-0 !overflow-visible">
         {children[1]}
       </Panel>
-    </Group>
+    </PanelGroup>
   );
 }

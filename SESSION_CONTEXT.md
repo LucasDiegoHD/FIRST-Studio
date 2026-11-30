@@ -22,6 +22,8 @@
   - **TunerConstants:** botão de importação e dica só aparecem para tipos Swerve (`ctre_swerve`, `yagsl`/MAXSwerve, `akit_swerve`).
   - **Cores:** usar tokens do `@theme` em `globals.css` (`bg-void`, `bg-panel`, `bg-surface`, `bg-elevated`, `bg-sunken`, `bg-accent`, `border-hairline`, `border-line-strong`, `text-accent-fg`, `text-fg`…). Nunca `bg-[#0f1624]` hardcoded; cor nova = token novo no `@theme`.
   - **Abas pesadas** (Arena, Autos, Código, Controles, Estados) carregam via `next/dynamic` em `studio-shell.tsx`, com prefetch 1,5 s após abrir; o tutorial reprocura o alvo por até 5 s.
+  - **Divisores redimensionáveis** (`src/components/ui/resizable-split.tsx`): Robot Editor, Arena e Autos. Fixado em `react-resizable-panels@^3`; a v4 importa `Activity` do React e quebra o `next build` no Next 15.5.
+  - **Aba Código** usa Monaco só leitura (`monaco-code-viewer.tsx`, via `next/dynamic` com `ssr: false`), empacotado localmente (sem CDN, funciona offline); só Java e JSON registrados. As outras abas continuam com o `CodeViewer` (Prism).
   - Telemetria do visualizador: com **Vermelho** ativo mostra `Pose Vermelho (x, y, θ)` espelhada (`dispPt` + `dispAngleRad`, ângulo em `[-180, 180)`); o projeto continua salvando coordenadas do lado Azul.
 - **Pendências de verificação em máquina com hardware/JDK/app:**
   - `./gradlew build` do Java gerado e compilação do `bridge/dist/first-studio-bridge.jar` não rodaram localmente (falta JDK 17+ / WPILib 2026 no `PATH`).

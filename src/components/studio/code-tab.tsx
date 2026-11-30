@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { Download, FileCode2, Folder, FolderOpen, FolderSync, Rocket, Unlink } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -24,8 +25,13 @@ import {
 } from "@/lib/local-folder";
 import { parseProjectWithMigration } from "@/lib/schema/migrations";
 import { BridgeDeployPanel } from "./bridge-deploy-panel";
-import { CodeViewer } from "./code-viewer";
 import { LocalSyncDialog } from "./local-sync-dialog";
+
+// Monaco (~MBs) loads only when the Code tab opens.
+const MonacoCodeViewer = dynamic(() => import("./monaco-code-viewer").then((mod) => mod.MonacoCodeViewer), {
+  ssr: false,
+  loading: () => <div className="flex-1 min-w-0 animate-pulse bg-[#090e18]" />,
+});
 
 interface TreeNode {
   folders: Record<string, TreeNode>;
@@ -421,7 +427,7 @@ export function CodeTab({
           </div>
 
           <Badge variant={errorCount === 0 ? "success" : "destructive"}>
-            {errorCount === 0 ? tr("Validação OK", "Validation OK") : `${errorCount} erros`}
+            {errorCount === 0 ? tr("Validação OK", "Validation OK") : `${errorCount} ${tr("erros", "errors")}`}
           </Badge>
         </div>
       </Card>
@@ -431,7 +437,7 @@ export function CodeTab({
         <div className="w-[320px] lg:w-[350px] shrink-0 overflow-auto border-r border-hairline bg-panel p-3">
           <TreeBranch node={tree} activePath={activePath} onSelect={setSelectedFilePath} />
         </div>
-        <CodeViewer filePath={activePath} content={activeContent} className="flex-1 min-w-0" />
+        <MonacoCodeViewer filePath={activePath} content={activeContent} className="flex-1 min-w-0" />
       </Card>
 
       <LocalSyncDialog
