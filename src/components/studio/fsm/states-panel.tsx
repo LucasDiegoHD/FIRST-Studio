@@ -979,7 +979,7 @@ export function StatesPanel({
               {tr("Tempos & Timeout", "Timing & Timeout")}
             </span>
             <span className="font-mono text-[10px] text-slate-400">
-              {timingSummary || "opcional"}
+              {timingSummary || tr("opcional", "optional")}
             </span>
           </button>
 
