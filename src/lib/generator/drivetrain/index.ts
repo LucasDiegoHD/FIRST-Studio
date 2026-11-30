@@ -1315,7 +1315,6 @@ public interface DriveIO {
 `;
 
   const meta = getMotorVendorMeta(dt.motorVendor);
-  const isPwm = meta.transport === "pwm";
   const motorIoImport = meta.javaImport;
   const motorCtor = meta.javaClass;
   const busDecl = meta.hasCanBus
@@ -1385,18 +1384,13 @@ ${busDecl}  private final MotorIO left = new ${motorCtor}("Drive/Left", DriveCon
 }
 `;
   } else {
-    const followerCfgs =
-      !isPwm
-        ? (hasLeftFollower
-            ? `\n  private static final BasicMotorConfig LEFT_FOLLOWER_CFG =\n      new BasicMotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().withMotorLeader(DriveConstants.LEFT_LEADER_ID);`
-            : "") +
-          (hasRightFollower
-            ? `\n  private static final BasicMotorConfig RIGHT_FOLLOWER_CFG =\n      new BasicMotorConfig().currentLimit(Amps.of(DriveConstants.CURRENT_LIMIT_AMPS)).brakeMode().withMotorLeader(DriveConstants.RIGHT_LEADER_ID);`
-            : "")
-        : "";
+    // Open-loop followers are driven in software with the same output and the same inversion as
+    // their side. This avoids hardware follower-mode pitfalls (leader-relative inversion, IDs) that
+    // can make the two motors of a side fight each other.
+    const followerCfgs = "";
     const extraArg = meta.extraCtorArg ? `${meta.extraCtorArg}, ` : "";
-    const leftFollowerCfgRef = isPwm ? "LEFT_CFG" : "LEFT_FOLLOWER_CFG";
-    const rightFollowerCfgRef = isPwm ? "RIGHT_CFG" : "RIGHT_FOLLOWER_CFG";
+    const leftFollowerCfgRef = "LEFT_CFG";
+    const rightFollowerCfgRef = "RIGHT_CFG";
     const followerFields =
       (hasLeftFollower
         ? `\n  private final BasicMotorIO leftFollower = new ${motorCtor}("Drive/LeftFollower", DriveConstants.LEFT_FOLLOWER_ID, ${extraArg}${leftFollowerCfgRef});`
@@ -1410,10 +1404,9 @@ ${busDecl}  private final MotorIO left = new ${motorCtor}("Drive/Left", DriveCon
     const followerUpdates =
       (hasLeftFollower ? "\n    leftFollower.updateInputs(leftFollowerInputs);" : "") +
       (hasRightFollower ? "\n    rightFollower.updateInputs(rightFollowerInputs);" : "");
-    const pwmFollowerDrive = isPwm
-      ? (hasLeftFollower ? "\n    leftFollower.getMotorController().runPercentOutput(leftVolts / 12.0);" : "") +
-        (hasRightFollower ? "\n    rightFollower.getMotorController().runPercentOutput(rightVolts / 12.0);" : "")
-      : "";
+    const pwmFollowerDrive =
+      (hasLeftFollower ? "\n    leftFollower.getMotorController().runPercentOutput(leftVolts / 12.0);" : "") +
+      (hasRightFollower ? "\n    rightFollower.getMotorController().runPercentOutput(rightVolts / 12.0);" : "");
 
     const basicImportBlock = [
       ...(meta.extraImports ?? []),
