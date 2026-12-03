@@ -1,6 +1,6 @@
 # Contexto de Sessão — FIRST Studio
 
-> Documento de retomada atualizado em **2026-11-29 (11:30)**. Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** + atualizações pós-Fase 7 (`136929a`, `4e81946`, `2218bb5`, `608d7a2`, `fea3e01`) + polimentos do PathPlanner Visualizer (commit atual).
+> Documento de retomada atualizado em **2026-12-02**. Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** + atualizações pós-Fase 7 (`136929a`, `4e81946`, `2218bb5`, `608d7a2`, `fea3e01`) + polimentos do PathPlanner Visualizer (commit atual).
 
 ---
 
@@ -12,10 +12,10 @@
 - **Referência de UI original:** `D:\FGCLib Studio\FGCLibStudio` · Referência PathPlanner: `mjansen4857/pathplanner` (`2025.0`)
 - **Alvo FRC:** **Ciprix `2026.3.0`** (WPILib 2026 + AdvantageKit + `@AutoCommandFactory`)
 - **Stack:** Next.js `15.5.29`, React `19.1.0`, Tailwind CSS v4, TypeScript `5.8`, Zod `3.24` (`schemaVersion: 2`), JSZip `3.10`, Vitest `3.2.7`, `@xyflow/react` `13.0.3`, `prism-react-renderer` `2.4.1`, Radix UI, `lucide-react`.
-- **Verificações mais recentes (2026-11-29):**
+- **Verificações mais recentes (2026-12-02):**
   - `.\node_modules\.bin\tsc.cmd --noEmit`: passou (`0` erros).
   - `.\node_modules\.bin\eslint.cmd src scripts`: passou (`0` erros, `0` avisos).
-  - `.\node_modules\.bin\vitest.cmd run`: `11` arquivos / `82` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`, `pathplanner-polish`, `drivetrain-presets`).
+  - `.\node_modules\.bin\vitest.cmd run`: `12` arquivos / `86` testes passando (`phase1`–`phase7`, `generator`, `shortcuts`, `pathplanner-polish`, `drivetrain-presets`, `motor-features`).
   - Zoom/pan, zonas de limite, pontos ligados, prévia/simulação Choreo, lado Vermelho e scan de pasta (OPFS no lugar do `showDirectoryPicker`) testados no Chrome (Playwright). Trackpad e o seletor nativo de pasta não foram testados.
   - Sidebar (`studio-shell.tsx`): ordem Robô, Estados & FSM, Controles, Autônomos, Arena e, depois de uma linha, **Exportar** em botão branco. Item "Configurações" removido; o cartão do projeto no rodapé abre as configurações e mostra "⚙ Configurações do projeto". Atalhos Alt+1…6 seguem a nova ordem (`keyboard-shortcuts.ts`: 3 Controles, 4 Autônomos, 5 Arena).
   - **i18n da interface:** texto visível usa `tr(pt, en)` do `useProject()` (`project-context.tsx`) ou `t(key)` do dicionário `i18n.ts`. Nunca escreva texto fixo em uma língua só. Em arquivos onde `tr` já é variável de transição (`states-view.tsx`, `superstructure-tab.tsx`) use `const { tr: tx } = useProject()`. Funções fora de componentes recebem `tr` por parâmetro e hooks devem listar `tr` nas deps. Mecanismos mostram só o nome do idioma ativo (ex.: "Braço" / "Arm"); nomes usuais (Intake, Indexer, Shooter, Hood, Climber) ficam em inglês nos dois idiomas. Dados salvos no projeto (nomes padrão de zonas, rotinas, estados) não são traduzidos.
@@ -131,6 +131,13 @@ Feitos nesta ordem, todos em `src/components/studio/autonomous-tab.tsx` + camada
 4. **Prévia Choreo `.traj`:** `parseChoreoTrajSamples()` lê `trajectory.samples` (Choreo 2025+) ou `samples`/`timestamp` (formato antigo) e reduz para até `240` pontos. Salvo em `AutoRoutine.previewSamples` na importação manual e no scan da pasta (`fs-access.ts`). Linha magenta com início/fim e duração no modo Rotinas quando a rotina Choreo está selecionada. Reimportar um `.traj` existente atualiza a prévia. `choreoSamplesToTrajectory()` transforma as amostras num segmento do `simulateAutoRoutine`, então a barra de tempo mostra a duração real, o **Simular** anima o robô e a detecção de colisão vale para Choreo também. O rótulo `Choreo · N s` tem contorno escuro para ler por cima do campo.
 - **Teste no navegador (2026-11-29):** `playwright-core` em `D:\.tmp\pw` (fora do projeto, usa o Chrome instalado via `channel: "chrome"`) contra o `next dev` na porta 3000. Os 4 polimentos foram verificados sem erros de JS.
 - **Testes:** `src/lib/__tests__/pathplanner-polish.test.ts` (limite de velocidade + ida e volta `.path` + inversão, sync de links, parser Choreo novo e antigo + downsample).
+
+### ✅ Motores & Correções (2026-12-02)
+- **Vários motores por subsistema:** `motor.follower` virou `motor.followers[]` (até `MAX_FOLLOWERS = 7`, só CAN). O `z.preprocess` em `MotorConfigSchema` migra projetos antigos sozinho. Com 1 seguidor o Java mantém `FOLLOWER_ID` / `follower`; com 2 ou mais vira `FOLLOWER_1_ID` / `follower1`… O sim usa `DCMotor.xxx(n+1)` e `.withFollowers(n)`. O editor "Motores no subsistema" fica na parte básica do Robot Editor (fora de "Configurações avançadas") e escolhe ID livre com `collectUsedCanIds`.
+- **Opções do `MotorConfig` / `BasicMotorConfig` do Ciprix:** `supplyCurrentLimit`, `temperatureWarning`, `nominalVoltage`, `outputRange`, `powerPriority` e `openLoopRamp` (todos os motores); `withStallDetection` (só avisar), `withStallReversal`, `withFreeSpinDetection`, `withCurrentWarning(A, ciclos)` e `closedLoopRamp` (só closed-loop). Só entram no Java quando diferentes do padrão do Ciprix. Novos gatilhos de FSM: `motorProblem` (`inputs.motorInputs.hasProblem`) e `freeSpinning`. Não expostos: `stallVelocityThreshold` (sem setter fluente), tolerâncias de posição/velocidade (continuam fixas por tipo), CANcoder remoto e `LockedMotorDetector` (o `MotorHealth` já cobre).
+- **Campos numéricos:** `useNumberDraft` em `src/components/ui/input.tsx` (usado por `Input` e `UnitInput`) deixa apagar o campo antes de digitar. Corrigiu o ID do líder do Tank (2 → Backspace → 7 virava 27).
+- **Anti-Tipping:** `supportsAntiTipping(dt)` (não Tank e com IMU) esconde o bloco na UI e o gerador ignora em projetos antigos. Os avisos `dt-antitip-*` saíram do validador.
+- **Apagar subsistema:** `removeSubsystemFromProject` (`skeleton.ts`) também remove os estados/requests da SuperStructure em que só ele agia, os botões do piloto para eles, transições e condições nos sensores dele e os overrides do copiloto.
 
 ---
 

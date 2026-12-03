@@ -48,6 +48,7 @@ import { Select } from "@/components/ui/select";
 import { useProject } from "@/context/project-context";
 import { generateSubsystemMermaid } from "@/lib/generator/mermaid";
 import {
+  getMotorVendorMeta,
   getPrimaryMotorAction,
   isMotorSubsystem,
   type FsmTransition,
@@ -147,6 +148,10 @@ function formatTransitionLabel(tr: FsmTransition, sensorNameById: Map<string, st
       return tx("Travou (stall)", "Stalled");
     case "currentAbove":
       return tx(`Corrente > ${tr.value ?? 35}A`, `Current > ${tr.value ?? 35}A`);
+    case "motorProblem":
+      return tx("Motor com problema", "Motor problem");
+    case "freeSpinning":
+      return tx("Girando solto", "Spinning free");
     case "sensorTrue":
       return tx(`${sensorName} ativo`, `${sensorName} active`);
     case "sensorFalse":
@@ -1252,6 +1257,10 @@ export function StatesView({
                       <option value="afterSeconds">{tx("Após tempo (s)", "After time (s)")}</option>
                       <option value="stalled">{tx("Travou (stall)", "Stalled")}</option>
                       <option value="currentAbove">{tx("Corrente acima (A)", "Current above (A)")}</option>
+                      <option value="motorProblem">{tx("Motor com problema (desconectado, travado, quente…)", "Motor problem (disconnected, stalled, hot…)")}</option>
+                      {getMotorVendorMeta(activeSub.motor?.vendor).closedLoop && (
+                        <option value="freeSpinning">{tx("Girando solto (correia quebrada)", "Spinning free (broken belt)")}</option>
+                      )}
                       {(activeSub.sensors ?? []).length > 0 && (
                         <>
                           <option value="sensorTrue">{tx("Sensor ativo", "Sensor active")}</option>

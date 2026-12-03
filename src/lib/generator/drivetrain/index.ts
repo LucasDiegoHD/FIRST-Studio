@@ -1,5 +1,6 @@
 import {
   getMotorVendorMeta,
+  supportsAntiTipping,
   type AutonomousConfig,
   type DrivetrainConfig,
   type SwerveModuleConfig,
@@ -1926,12 +1927,16 @@ ${busDecl}  private final MotorIO fl = new ${motorCtor}("Drive/FL", DriveConstan
 }
 
 export function generateDrivetrainFiles(
-  drivetrain: DrivetrainConfig | undefined,
+  drivetrainIn: DrivetrainConfig | undefined,
   basePackage: string,
   hasZones = false,
   autonomous?: AutonomousConfig,
 ): GeneratedFile[] {
-  if (!drivetrain?.enabled) return [];
+  if (!drivetrainIn?.enabled) return [];
+  // Old projects may still have it on for Tank or without IMU: ignore it there.
+  const drivetrain = supportsAntiTipping(drivetrainIn)
+    ? drivetrainIn
+    : { ...drivetrainIn, antiTipping: undefined };
 
   const pkgPrefix = basePackage.replace(/\./g, "/");
   const baseDir = `src/main/java/${pkgPrefix}/subsystems/drive`;

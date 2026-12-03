@@ -1,11 +1,13 @@
 import React from "react";
 import { cn } from "@/lib/utils";
+import { useNumberDraft } from "./input";
 
 export interface UnitInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   unit: string;
 }
 
-export function UnitInput({ unit, className, ...props }: UnitInputProps) {
+export function UnitInput({ unit, className, ...rest }: UnitInputProps) {
+  const props = useNumberDraft(rest);
   return (
     <div
       data-unit-input=""

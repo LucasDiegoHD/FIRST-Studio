@@ -239,7 +239,7 @@ describe("Phase 4 — Drivetrain, DriveContext, Assistants, TunerConstants, and 
     expect(driveJava).toContain("(deltaRight - deltaLeft) / DriveConstants.TRACK_WIDTH_METERS");
     expect(driveJava).not.toContain("GyroIO");
 
-    // Enabling antiTipping without gyro on Tank warns and skips IMU helpers
+    // Anti-Tipping left on in an old Tank project is ignored (the UI hides it on Tank)
     dt.antiTipping = {
       enabled: true,
       mode: "accel",
@@ -249,14 +249,16 @@ describe("Phase 4 — Drivetrain, DriveContext, Assistants, TunerConstants, and 
       comHeightMeters: 0.25,
       dynamicAccelLimits: true,
     };
-    const warnIssues = validateProject(tankNoGyro, "pt");
-    expect(warnIssues.some((i) => i.id === "dt-antitip-needs-gyro" && i.severity === "warning")).toBe(
-      true,
-    );
     const driveWithAntiTipDisabled =
       generateProjectFiles(tankNoGyro).find((f) => f.path.endsWith("/drive/Drive.java"))?.content ??
       "";
     expect(driveWithAntiTipDisabled).not.toContain("getRotation3d()");
+    dt.gyro = { ...dt.gyro, type: "pigeon2" };
+    const tankGyroDrive =
+      generateProjectFiles(tankNoGyro).find((f) => f.path.endsWith("/drive/Drive.java"))?.content ??
+      "";
+    expect(tankGyroDrive).not.toContain("antiTipping");
+    dt.gyro = { ...dt.gyro, type: "none" };
 
     // Non-tank bases still require an IMU
     const swerveNoGyro = createSkeletonPreset();

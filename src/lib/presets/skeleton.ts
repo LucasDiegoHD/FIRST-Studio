@@ -212,12 +212,12 @@ const BASE_NAMES: Record<SubsystemType, string> = {
   generic: "Motor",
 };
 
-function collectUsedCanIds(subsystems: SubsystemConfig[]): Set<number> {
+export function collectUsedCanIds(subsystems: SubsystemConfig[]): Set<number> {
   const usedCanIds = new Set<number>();
   for (const s of subsystems) {
     if (s.motor && !isPwmMotorVendor(s.motor.vendor)) {
       usedCanIds.add(s.motor.canId);
-      if (s.motor.follower?.enabled) usedCanIds.add(s.motor.follower.canId);
+      for (const f of s.motor.followers ?? []) usedCanIds.add(f.canId);
     }
     if (s.leds?.driver === "candle" && s.leds.canId !== undefined) {
       usedCanIds.add(s.leds.canId);
@@ -970,6 +970,87 @@ export function addSubsystemWithDefaults(
   };
 }
 
+/**
+ * Removes a subsystem and everything that only existed for it: SuperStructure states/requests
+ * where it was the only mechanism doing something (the ones addSubsystemWithDefaults creates),
+ * the pilot buttons that ask for them, transitions and bindings on its sensors, and copilot
+ * overrides.
+ */
+export function removeSubsystemFromProject(project: CiprixProject, id: string): CiprixProject {
+  const removed = project.subsystems.find((s) => s.id === id);
+  if (!removed) return project;
+  const subsystems = project.subsystems.filter((s) => s.id !== id);
+  const ss = project.superstructure;
+  const idleOf = new Map(subsystems.map((s) => [s.id, s.fsm?.initialRequest]));
+
+  const deadStates = new Set(
+    ss.states.filter((state) => {
+      if (state === ss.initialState) return false;
+      const row = ss.stateActions[state] ?? {};
+      if (!removed.fsm || !(id in row) || row[id] === removed.fsm.initialRequest) return false;
+      return Object.entries(row).every(([subId, req]) => subId === id || idleOf.get(subId) === req);
+    }),
+  );
+  const bindings = ss.bindings.filter((b) => !deadStates.has(b.entryState));
+  const boundRequests = new Set(bindings.map((b) => b.request));
+  const deadRequests = new Set(
+    ss.bindings
+      .filter((b) => deadStates.has(b.entryState) && !boundRequests.has(b.request))
+      .map((b) => b.request)
+      .filter((r) => r !== ss.initialRequest),
+  );
+
+  const stateActions: Record<string, Record<string, string>> = {};
+  for (const [state, row] of Object.entries(ss.stateActions)) {
+    if (deadStates.has(state)) continue;
+    const rest = { ...row };
+    delete rest[id];
+    stateActions[state] = rest;
+  }
+  const stateEffects = ss.stateEffects
+    ? Object.fromEntries(Object.entries(ss.stateEffects).filter(([s]) => !deadStates.has(s)))
+    : undefined;
+  const transitions = ss.transitions
+    ?.filter(
+      (t) => !deadStates.has(t.fromState) && !deadStates.has(t.toState) && t.sensorOwnerId !== id,
+    )
+    .map((t) =>
+      t.subsystemIds ? { ...t, subsystemIds: t.subsystemIds.filter((s) => s !== id) } : t,
+    );
+
+  const pilotPriority = project.controls.pilotPriority
+    .filter((p) => !deadRequests.has(p.request) && p.sensorOwnerId !== id)
+    .map((p) =>
+      p.andConditions
+        ? {
+            ...p,
+            andConditions: p.andConditions.filter(
+              (c) => c.kind !== "sensor" || c.sensorOwnerId !== id,
+            ),
+          }
+        : p,
+    );
+
+  return {
+    ...project,
+    subsystems,
+    superstructure: {
+      ...ss,
+      states: ss.states.filter((s) => !deadStates.has(s)),
+      requests: ss.requests.filter((r) => !deadRequests.has(r)),
+      stateActions,
+      ...(stateEffects ? { stateEffects } : {}),
+      bindings,
+      ...(transitions ? { transitions } : {}),
+    },
+    controls: {
+      ...project.controls,
+      pilotPriority,
+      copilotOverrides: project.controls.copilotOverrides.filter((ov) => ov.subsystemId !== id),
+    },
+  };
+}
+
 export function duplicateSubsystemWithDefaults(
   project: CiprixProject,
   sourceId: string,
@@ -1006,9 +1087,7 @@ export function duplicateSubsystemWithDefaults(
         nextPwm++;
       }
       clone.motor.pwmPort = nextPwm;
-      if (clone.motor.follower) {
-        clone.motor.follower = { ...clone.motor.follower, enabled: false };
-      }
+      delete clone.motor.followers;
     } else {
       let nextCanId = 10;
       while (usedCanIds.has(nextCanId) && nextCanId < 62) {
@@ -1017,14 +1096,14 @@ export function duplicateSubsystemWithDefaults(
       usedCanIds.add(nextCanId);
       clone.motor.canId = nextCanId;
 
-      if (clone.motor.follower?.enabled) {
+      clone.motor.followers = clone.motor.followers?.map((f) => {
         let followerCanId = nextCanId + 1;
         while (usedCanIds.has(followerCanId) && followerCanId < 62) {
           followerCanId++;
         }
         usedCanIds.add(followerCanId);
-        clone.motor.follower.canId = followerCanId;
-      }
+        return { ...f, canId: followerCanId };
+      });
     }
   }
 

@@ -519,6 +519,9 @@ export const FsmTransitionSchema = z.object({
     "currentAbove",
     "sensorTrue",
     "sensorFalse",
+    /** MotorHealth hasProblem: disconnected, stalled, free spin, hot or high current. */
+    "motorProblem",
+    "freeSpinning",
   ]),
   value: z.number().min(0).optional(),
   debounceSec: z.number().min(0).max(10).optional(),
@@ -548,24 +551,41 @@ export const FsmBindingSchema = z.object({
 });
 export type FsmBinding = z.infer<typeof FsmBindingSchema>;
 
-export const MotorConfigSchema = z.object({
-  vendor: MotorVendorSchema,
+export const MotorFollowerSchema = z.object({
   canId: z.number().int().min(0).max(62),
-  pwmPort: z.number().int().min(0).max(9).optional(),
-  canBus: z.string(),
-  currentLimitAmps: z.number().int().min(1).max(120),
-  neutralMode: z.enum(["coast", "brake"]),
   inverted: z.boolean(),
-  gearRatio: z.number().positive(),
-  moiKgM2: z.number().positive(),
-  follower: z
-    .object({
-      enabled: z.boolean(),
-      canId: z.number().int().min(0).max(62),
-      inverted: z.boolean(),
-    })
-    .optional(),
 });
+export type MotorFollower = z.infer<typeof MotorFollowerSchema>;
+
+/** Most motors one subsystem can drive together (leader + followers). */
+export const MAX_FOLLOWERS = 7;
+
+export const MotorConfigSchema = z.preprocess(
+  (raw) => {
+    // Projects saved before followers[] had a single optional `follower`.
+    if (typeof raw !== "object" || raw === null || !("follower" in raw)) return raw;
+    const { follower, ...rest } = raw as Record<string, unknown> & {
+      follower?: { enabled?: boolean; canId?: number; inverted?: boolean };
+    };
+    if ("followers" in rest || !follower?.enabled) return rest;
+    return { ...rest, followers: [{ canId: follower.canId, inverted: Boolean(follower.inverted) }] };
+  },
+  z.object({
+    vendor: MotorVendorSchema,
+    canId: z.number().int().min(0).max(62),
+    pwmPort: z.number().int().min(0).max(9).optional(),
+    canBus: z.string(),
+    currentLimitAmps: z.number().int().min(1).max(120),
+    /** Battery-side limit (Talon FX/FXS). Empty keeps each controller's default. */
+    supplyCurrentLimitAmps: z.number().int().min(1).max(120).optional(),
+    neutralMode: z.enum(["coast", "brake"]),
+    inverted: z.boolean(),
+    gearRatio: z.number().positive(),
+    moiKgM2: z.number().positive(),
+    /** Extra motors that copy the leader (withMotorLeader). CAN only. */
+    followers: z.array(MotorFollowerSchema).max(MAX_FOLLOWERS).optional(),
+  }),
+);
 export type MotorConfig = z.infer<typeof MotorConfigSchema>;
 
 export const SubsystemFsmSchema = z.object({
@@ -632,8 +652,22 @@ export const SubsystemSchema = z
         reverseOutput: z.number().min(0).max(1).optional(),
         stallDetectionEnabled: z.boolean().optional(),
         currentWarningAmps: z.number().min(0).optional(),
+        /** Cycles (20 ms) averaged for the current warning. */
+        currentAverageSamples: z.number().int().min(1).max(500).optional(),
+        freeSpinDetectionEnabled: z.boolean().optional(),
+        freeSpinMaxCurrentAmps: z.number().positive().optional(),
+        freeSpinMinVelocityRpm: z.number().positive().optional(),
+        freeSpinTimeSec: z.number().positive().optional(),
         openLoopRampSec: z.number().min(0).optional(),
         closedLoopRampSec: z.number().min(0).optional(),
+        /** 0 disables the over-temperature problem. Ciprix default 85 °C. */
+        temperatureWarningC: z.number().min(0).max(150).optional(),
+        /** Voltage that percent output 1.0 means (battery compensation). Ciprix default 12 V. */
+        nominalVoltage: z.number().min(6).max(13).optional(),
+        outputMin: z.number().min(-1).max(0).optional(),
+        outputMax: z.number().min(0).max(1).optional(),
+        /** PowerManager lowers NORMAL/LOW current limits when the battery sags. */
+        powerPriority: z.enum(["HIGH", "NORMAL", "LOW"]).optional(),
       })
       .optional(),
     fsm: SubsystemFsmSchema.optional(),
@@ -1071,6 +1105,11 @@ export const DrivetrainConfigSchema = z.object({
   teleopPathfinding: z.array(TeleopPathfindTargetSchema).optional(),
 });
 export type DrivetrainConfig = z.infer<typeof DrivetrainConfigSchema>;
+
+/** Anti-Tipping needs an IMU and lateral motion: never on Tank, never without a gyro. */
+export function supportsAntiTipping(dt: DrivetrainConfig): boolean {
+  return dt.type !== "differential" && dt.gyro.type !== "none";
+}
 
 export function coerceDrivetrainHardware(
   dt: DrivetrainConfig,

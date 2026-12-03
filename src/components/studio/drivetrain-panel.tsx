@@ -32,6 +32,7 @@ import {
   isPwmMotorVendor,
   MOTOR_VENDOR_GROUPS,
   MOTOR_VENDOR_META,
+  supportsAntiTipping,
   type DrivetrainConfig,
   type DrivetrainType,
   type GyroType,
@@ -1333,6 +1334,7 @@ export function DrivetrainPanel() {
                 </div>
 
                 {/* Anti-Tipping Mode + First-Test Safety Recommendation */}
+                {supportsAntiTipping(dt) && (
                 <div className="rounded-xl border border-hairline bg-panel p-3.5 space-y-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
@@ -1499,6 +1501,7 @@ export function DrivetrainPanel() {
                     );
                   })()}
                 </div>
+                )}
               </div>
             )}
 

@@ -223,14 +223,14 @@ describe("Phase 1 usability and foundation", () => {
   it("duplicates a subsystem with unique name, id, and CAN IDs (including follower) and 0 errors", () => {
     const project = createSkeletonPreset();
     if (!project.subsystems[0].motor) throw new Error("expected motor");
-    project.subsystems[0].motor.follower = { enabled: true, canId: 11, inverted: false };
+    project.subsystems[0].motor.followers = [{ canId: 11, inverted: false }];
     const res = duplicateSubsystemWithDefaults(project, "roller");
     expect(res).not.toBeNull();
     expect(res?.project.subsystems.length).toBe(2);
     expect(res?.project.subsystems[1].id).toBe("roller_2");
     expect(res?.project.subsystems[1].name).toBe("Roller2");
     expect(res?.project.subsystems[1].motor?.canId).not.toBe(10);
-    expect(res?.project.subsystems[1].motor?.follower?.canId).not.toBe(11);
+    expect(res?.project.subsystems[1].motor?.followers?.[0].canId).not.toBe(11);
     expect(validateProject(res!.project)).toEqual([]);
   });
 });

@@ -24,6 +24,7 @@ import {
   createSkeletonPreset,
   duplicateSubsystemWithDefaults,
   isUntouchedDefaultSkeleton,
+  removeSubsystemFromProject,
 } from "@/lib/presets/skeleton";
 import {
   type CiprixProject,
@@ -207,29 +208,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
 
   const removeSubsystem = useCallback(
     (id: string) => {
-      set((prev) => {
-        const nextSubsystems = prev.subsystems.filter((s) => s.id !== id);
-        const nextActions: Record<string, Record<string, string>> = {};
-        for (const [stateName, map] of Object.entries(prev.superstructure.stateActions)) {
-          const rest = { ...map };
-          delete rest[id];
-          nextActions[stateName] = rest;
-        }
-        return {
-          ...prev,
-          subsystems: nextSubsystems,
-          superstructure: {
-            ...prev.superstructure,
-            stateActions: nextActions,
-          },
-          controls: {
-            ...prev.controls,
-            copilotOverrides: prev.controls.copilotOverrides.filter(
-              (ov) => ov.subsystemId !== id,
-            ),
-          },
-        };
-      });
+      set((prev) => removeSubsystemFromProject(prev, id));
       setSelectedSubsystemId((curr) => (curr === id ? null : curr));
     },
     [set],

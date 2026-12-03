@@ -482,19 +482,19 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
   },
 
   // Follower
-  "subsystems.*.motor.follower.enabled": {
+  "subsystems.*.motor.followers": {
     pt: {
-      what: "Adiciona um segundo motor seguindo o motor principal.",
-      why: "Usado em elevadores ou shooters com dois motores acoplados mecanicamente.",
-      typical: "false",
+      what: "Motores extras que copiam o motor principal (withMotorLeader do Ciprix). Só CAN.",
+      why: "Elevadores, shooters e climbers com 2 a 4 motores na mesma redução.",
+      typical: "0 – 3 seguidores",
     },
     en: {
-      what: "Adds a second motor following the leader motor.",
-      why: "Used on dual-motor elevators or flywheels.",
-      typical: "false",
+      what: "Extra motors that copy the leader motor (Ciprix withMotorLeader). CAN only.",
+      why: "Elevators, shooters and climbers with 2 to 4 motors on the same gearbox.",
+      typical: "0 – 3 followers",
     },
   },
-  "subsystems.*.motor.follower.canId": {
+  "subsystems.*.motor.followers.*.canId": {
     pt: {
       what: "ID CAN único do motor seguidor.",
       why: "Configura o segundo controlador para espelhar os comandos do líder.",
@@ -506,7 +506,7 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
       typical: "15",
     },
   },
-  "subsystems.*.motor.follower.inverted": {
+  "subsystems.*.motor.followers.*.inverted": {
     pt: {
       what: "Define se o seguidor gira em sentido oposto ao líder.",
       why: "Marque quando os motores ficam montados face a face.",
@@ -602,6 +602,162 @@ export const HELP_CATALOG: Record<string, { pt: HelpEntry; en: HelpEntry }> = {
       what: "Open-loop ramp time from 0% to 100% (s).",
       why: "Softens sudden starts and lowers battery current spikes; 0 disables.",
       typical: "0.1 s (or 0)",
+    },
+  },
+  "subsystems.*.protection.stallDetectionEnabled": {
+    pt: {
+      what: "Marca o problema \"Stalled\" quando o motor recebe comando, não gira e puxa corrente alta pelo tempo configurado (withStallDetection). Não inverte o motor.",
+      why: "Use o gatilho \"Motor com problema\" ou \"Travou\" na FSM para ir a um estado seguro.",
+      typical: "false (true em braços e elevadores)",
+    },
+    en: {
+      what: "Reports the \"Stalled\" problem when the motor is driven, does not move and draws high current for the set time (withStallDetection). It does not reverse the motor.",
+      why: "Use the \"Motor problem\" or \"Stalled\" trigger in the FSM to go to a safe state.",
+      typical: "false (true on arms and elevators)",
+    },
+  },
+  "subsystems.*.protection.freeSpinDetectionEnabled": {
+    pt: {
+      what: "Marca o problema \"Spinning free\" quando o motor gira rápido quase sem corrente (withFreeSpinDetection).",
+      why: "É o sinal de correia quebrada ou acoplamento solto. Não use em flywheel: em velocidade ela puxa pouca corrente e dispararia.",
+      typical: "false",
+    },
+    en: {
+      what: "Reports the \"Spinning free\" problem when the motor turns fast with almost no current (withFreeSpinDetection).",
+      why: "It is the sign of a broken belt or loose coupler. Do not use it on a flywheel: at speed it draws little current and would trigger it.",
+      typical: "false",
+    },
+  },
+  "subsystems.*.protection.freeSpinMaxCurrentAmps": {
+    pt: {
+      what: "Corrente média abaixo da qual o motor é considerado sem carga (A).",
+      why: "Escolha um valor menor que a corrente que o mecanismo puxa trabalhando normal.",
+      typical: "3 – 8 A",
+    },
+    en: {
+      what: "Average current below which the motor is considered unloaded (A).",
+      why: "Pick a value lower than what the mechanism draws when working normally.",
+      typical: "3 – 8 A",
+    },
+  },
+  "subsystems.*.protection.freeSpinMinVelocityRpm": {
+    pt: {
+      what: "Velocidade do motor acima da qual o teste de giro solto vale (RPM).",
+      why: "Evita alarme falso quando o motor está parado ou devagar.",
+      typical: "1000 RPM",
+    },
+    en: {
+      what: "Motor speed above which the free-spin check applies (RPM).",
+      why: "Avoids false alarms while the motor is stopped or slow.",
+      typical: "1000 RPM",
+    },
+  },
+  "subsystems.*.protection.freeSpinTimeSec": {
+    pt: {
+      what: "Tempo girando solto antes de marcar o problema (s).",
+      why: "Ignora instantes de pouca carga, como logo depois de soltar uma peça.",
+      typical: "0.5 s",
+    },
+    en: {
+      what: "Time spinning free before the problem is reported (s).",
+      why: "Ignores short moments of low load, like right after releasing a game piece.",
+      typical: "0.5 s",
+    },
+  },
+  "subsystems.*.protection.currentAverageSamples": {
+    pt: {
+      what: "Quantos ciclos de 20 ms entram na média da corrente usada pelo aviso de corrente.",
+      why: "Média maior ignora picos curtos; menor avisa mais rápido.",
+      typical: "25 (0,5 s)",
+    },
+    en: {
+      what: "How many 20 ms cycles go into the current average used by the current warning.",
+      why: "A longer average ignores short spikes; a shorter one warns sooner.",
+      typical: "25 (0.5 s)",
+    },
+  },
+  "subsystems.*.protection.closedLoopRampSec": {
+    pt: {
+      what: "Tempo de 0 a 100% de saída no controle em malha fechada (s). Vazio ou 0 desliga.",
+      why: "Suaviza arrancadas do PID e reduz picos de corrente.",
+      typical: "0 – 0.2 s",
+    },
+    en: {
+      what: "Time from 0 to full output in closed loop (s). Empty or 0 disables it.",
+      why: "Softens PID starts and lowers current spikes.",
+      typical: "0 – 0.2 s",
+    },
+  },
+  "subsystems.*.motor.supplyCurrentLimitAmps": {
+    pt: {
+      what: "Limite de corrente do lado da bateria, para controladores que têm (Talon FX/FXS). Vazio mantém o padrão do controlador.",
+      why: "Protege a bateria e o disjuntor sem tirar torque de partida, que é limitado pelo limite do motor.",
+      typical: "40 – 60 A (ou vazio)",
+    },
+    en: {
+      what: "Battery-side current limit, for controllers that have one (Talon FX/FXS). Empty keeps the controller default.",
+      why: "Protects the battery and breaker without cutting starting torque, which the motor limit controls.",
+      typical: "40 – 60 A (or empty)",
+    },
+  },
+  "subsystems.*.protection.temperatureWarningC": {
+    pt: {
+      what: "Temperatura acima da qual o motor marca o problema \"Over temperature\" (°C). 0 desliga. Vazio usa 85 °C.",
+      why: "Avisa antes do motor perder força ou queimar em partidas longas.",
+      typical: "85 °C",
+    },
+    en: {
+      what: "Temperature above which the motor reports the \"Over temperature\" problem (°C). 0 disables it. Empty uses 85 °C.",
+      why: "Warns before the motor loses power or burns out in long matches.",
+      typical: "85 °C",
+    },
+  },
+  "subsystems.*.protection.nominalVoltage": {
+    pt: {
+      what: "Tensão que uma saída de 100% representa (compensação de bateria). Vazio usa 12 V.",
+      why: "Com 10 V o mecanismo se comporta igual do começo ao fim da partida, mesmo com a bateria caindo.",
+      typical: "12 V (ou 10 V)",
+    },
+    en: {
+      what: "Voltage that 100% output means (battery compensation). Empty uses 12 V.",
+      why: "With 10 V the mechanism behaves the same for the whole match, even as the battery drops.",
+      typical: "12 V (or 10 V)",
+    },
+  },
+  "subsystems.*.protection.outputMin": {
+    pt: {
+      what: "Saída mínima permitida (-1 a 0). Vazio usa -1.",
+      why: "Limita a força para trás, por exemplo para um climber que não deve descer rápido.",
+      typical: "-1",
+    },
+    en: {
+      what: "Minimum allowed output (-1 to 0). Empty uses -1.",
+      why: "Limits reverse power, for example on a climber that must not drop fast.",
+      typical: "-1",
+    },
+  },
+  "subsystems.*.protection.outputMax": {
+    pt: {
+      what: "Saída máxima permitida (0 a 1). Vazio usa 1.",
+      why: "Limita a força para frente sem mexer no PID.",
+      typical: "1",
+    },
+    en: {
+      what: "Maximum allowed output (0 to 1). Empty uses 1.",
+      why: "Limits forward power without touching the PID.",
+      typical: "1",
+    },
+  },
+  "subsystems.*.protection.powerPriority": {
+    pt: {
+      what: "Quanto o motor importa quando a bateria cai: o PowerManager do Ciprix reduz o limite de corrente de motores Normal e Baixa para evitar brownout.",
+      why: "Deixe Alta no que não pode falhar (tração, braço segurando peso) e Baixa em intake ou indexer.",
+      typical: "Alta",
+    },
+    en: {
+      what: "How much the motor matters when the battery sags: the Ciprix PowerManager lowers the current limit of Normal and Low motors to avoid a brownout.",
+      why: "Keep High on what must not fail (drive, an arm holding weight) and Low on intakes or indexers.",
+      typical: "High",
     },
   },
   "subsystems.*.selfTest.enabled": {
@@ -2359,6 +2515,9 @@ export function normalizeFieldPath(path: string): string {
     }
     if (parts[2] === "sensors" && parts.length >= 5) {
       return `subsystems.*.sensors.*.${parts.slice(4).join(".")}`;
+    }
+    if (parts[2] === "motor" && parts[3] === "followers" && parts.length >= 6) {
+      return `subsystems.*.motor.followers.*.${parts.slice(5).join(".")}`;
     }
     return `subsystems.*.${parts.slice(2).join(".")}`;
   }

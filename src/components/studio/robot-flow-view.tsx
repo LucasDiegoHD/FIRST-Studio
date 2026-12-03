@@ -64,6 +64,7 @@ import {
   isLedSubsystem,
   isMotorSubsystem,
   isPwmMotorVendor,
+  MAX_FOLLOWERS,
   MOTOR_VENDOR_GROUPS,
   MOTOR_VENDOR_META,
   type MotorSubsystemConfig,
@@ -76,6 +77,7 @@ import {
 } from "@/lib/schema/ciprix-project";
 import { cn } from "@/lib/utils";
 import { CodeViewer } from "./code-viewer";
+import { collectUsedCanIds } from "@/lib/presets/skeleton";
 import { DrivetrainPanel } from "./drivetrain-panel";
 
 const VALID_TYPES = new Set<SubsystemType>([
@@ -1578,10 +1580,7 @@ export function RobotFlowView({
                                           ...prev.motor,
                                           vendor: nextVendor,
                                           pwmPort: nextIsPwm ? (prev.motor.pwmPort ?? 0) : prev.motor.pwmPort,
-                                          follower:
-                                            nextIsPwm && prev.motor.follower?.enabled
-                                              ? { ...prev.motor.follower, enabled: false }
-                                              : prev.motor.follower,
+                                          followers: nextIsPwm ? undefined : prev.motor.followers,
                                         },
                                       }
                                     : prev,
@@ -1666,6 +1665,105 @@ export function RobotFlowView({
                               className="w-full"
                             />
                           </div>
+
+                          {/* Follower motors (Ciprix withMotorLeader) */}
+                          {!isPwmMotor && (() => {
+                            const followers = motorSub.motor.followers ?? [];
+                            const setFollowers = (
+                              fn: (curr: NonNullable<MotorSubsystemConfig["motor"]["followers"]>) => NonNullable<MotorSubsystemConfig["motor"]["followers"]>,
+                            ) =>
+                              updateSubsystem(motorSub.id, (prev) =>
+                                prev.motor
+                                  ? {
+                                      ...prev,
+                                      motor: {
+                                        ...prev.motor,
+                                        followers: (() => {
+                                          const next = fn(prev.motor.followers ?? []);
+                                          return next.length > 0 ? next : undefined;
+                                        })(),
+                                      },
+                                    }
+                                  : prev,
+                              );
+                            return (
+                              <div className="space-y-2.5 border-t border-hairline pt-3">
+                                <Field
+                                  path={`subsystems.${motorSub.id}.motor.followers`}
+                                  label={tr(
+                                    `Motores no subsistema: ${followers.length + 1}`,
+                                    `Motors in subsystem: ${followers.length + 1}`,
+                                  )}
+                                  layout="row"
+                                >
+                                  <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={followers.length >= MAX_FOLLOWERS}
+                                    onClick={() =>
+                                      setFollowers((curr) => {
+                                        const used = collectUsedCanIds(project.subsystems);
+                                        for (const f of curr) used.add(f.canId);
+                                        let canId = motorSub.motor.canId + 1;
+                                        while (used.has(canId) && canId < 62) canId++;
+                                        return [...curr, { canId, inverted: false }];
+                                      })
+                                    }
+                                  >
+                                    <Plus className="h-3.5 w-3.5" />
+                                    {tr("Adicionar motor", "Add motor")}
+                                  </Button>
+                                </Field>
+                                {followers.map((f, i) => (
+                                  <div key={i} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2.5">
+                                    <Field
+                                      path={`subsystems.${motorSub.id}.motor.followers.${i}.canId`}
+                                      label={tr(`Seguidor ${i + 1} · ID CAN`, `Follower ${i + 1} · CAN ID`)}
+                                    >
+                                      <UnitInput
+                                        unit="CAN"
+                                        type="number"
+                                        min={0}
+                                        max={62}
+                                        value={f.canId}
+                                        onChange={(e) => {
+                                          const v = Number.parseInt(e.target.value, 10);
+                                          if (!Number.isFinite(v)) return;
+                                          const canId = Math.min(62, Math.max(0, v));
+                                          setFollowers((curr) => curr.map((x, j) => (j === i ? { ...x, canId } : x)));
+                                        }}
+                                      />
+                                    </Field>
+                                    <Field
+                                      path={`subsystems.${motorSub.id}.motor.followers.${i}.inverted`}
+                                      label={tr("Gira ao contrário do líder", "Opposite to leader")}
+                                    >
+                                      <div className="flex h-9 items-center justify-between rounded-md border border-hairline bg-void px-3">
+                                        <span className="text-xs text-slate-300">{tr("Invertido", "Inverted")}</span>
+                                        <Switch
+                                          checked={f.inverted}
+                                          onCheckedChange={(checked) =>
+                                            setFollowers((curr) =>
+                                              curr.map((x, j) => (j === i ? { ...x, inverted: checked } : x)),
+                                            )
+                                          }
+                                        />
+                                      </div>
+                                    </Field>
+                                    <button
+                                      type="button"
+                                      aria-label={tr(`Remover seguidor ${i + 1}`, `Remove follower ${i + 1}`)}
+                                      className="mb-0.5 flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-hairline text-slate-400 hover:border-rose-500/60 hover:text-rose-400"
+                                      onClick={() => setFollowers((curr) => curr.filter((_, j) => j !== i))}
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            );
+                          })()}
 
                           {/* Presence Sensors */}
                           <div
@@ -2352,259 +2450,252 @@ export function RobotFlowView({
                           </div>
                         )}
 
-                        {/* Dual-Motor Follower */}
-                        {!isPwmMotor && (
-                        <div className="space-y-2.5 border-t border-hairline pt-3">
-                          <Field
-                            path={`subsystems.${motorSub.id}.motor.follower.enabled`}
-                            label={t("subsystems.follower_enable")}
-                            layout="row"
-                          >
-                            <Switch
-                              checked={Boolean(motorSub.motor.follower?.enabled)}
-                              onCheckedChange={(checked) =>
-                                updateSubsystem(motorSub.id, (prev) =>
-                                  prev.motor
-                                    ? {
-                                        ...prev,
-                                        motor: {
-                                          ...prev.motor,
-                                          follower: {
-                                            enabled: checked,
-                                            canId: prev.motor.follower?.canId ?? prev.motor.canId + 1,
-                                            inverted: prev.motor.follower?.inverted ?? false,
-                                          },
-                                        },
-                                      }
-                                    : prev,
-                                )
-                              }
+                        {/* Proteção & Saúde do motor (Ciprix MotorConfig / MotorHealth) */}
+                        {(() => {
+                          const pr = motorSub.protection ?? {};
+                          const setProt = (patch: Partial<NonNullable<MotorSubsystemConfig["protection"]>>) =>
+                            updateSubsystem(motorSub.id, (prev) => ({
+                              ...prev,
+                              protection: { ...(prev.protection ?? {}), ...patch },
+                            }));
+                          // Empty or invalid input clears the setting back to the Ciprix default.
+                          const num = (
+                            value: number | undefined,
+                            onValue: (v: number | undefined) => void,
+                            unit: string,
+                            opts: { step: number; min: number; max?: number; placeholder?: string },
+                          ) => (
+                            <UnitInput
+                              unit={unit}
+                              type="number"
+                              step={opts.step}
+                              min={opts.min}
+                              max={opts.max}
+                              placeholder={opts.placeholder}
+                              value={value ?? ""}
+                              onChange={(e) => {
+                                const v = Number.parseFloat(e.target.value);
+                                onValue(
+                                  Number.isFinite(v)
+                                    ? Math.min(opts.max ?? Infinity, Math.max(opts.min, v))
+                                    : undefined,
+                                );
+                              }}
                             />
-                          </Field>
-                          {motorSub.motor.follower?.enabled && (
-                            <div className="grid grid-cols-2 gap-3">
-                              <Field
-                                path={`subsystems.${motorSub.id}.motor.follower.canId`}
-                                label={t("subsystems.follower_can_id")}
-                              >
-                                <UnitInput
-                                  unit="CAN"
-                                  type="number"
-                                  min={1}
-                                  max={62}
-                                  value={motorSub.motor.follower.canId}
-                                  onChange={(e) => {
-                                    const canId = Math.min(62, Math.max(1, Number.parseInt(e.target.value || "1", 10) || 1));
-                                    updateSubsystem(motorSub.id, (prev) =>
-                                      prev.motor
-                                        ? {
-                                            ...prev,
-                                            motor: {
-                                              ...prev.motor,
-                                              follower: {
-                                                enabled: true,
-                                                canId,
-                                                inverted: prev.motor.follower?.inverted ?? false,
-                                              },
-                                            },
-                                          }
-                                        : prev,
-                                    );
-                                  }}
-                                />
-                              </Field>
-                              <Field
-                                path={`subsystems.${motorSub.id}.motor.follower.inverted`}
-                                label={t("subsystems.follower_inverted")}
-                              >
-                                <div className="flex h-9 items-center justify-between rounded-md border border-hairline bg-void px-3">
-                                  <span className="text-xs text-slate-300">{tr("Invertido", "Inverted")}</span>
-                                  <Switch
-                                    checked={Boolean(motorSub.motor.follower.inverted)}
-                                    onCheckedChange={(checked) =>
+                          );
+                          return (
+                            <div className="space-y-3 border-t border-hairline pt-3">
+                              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                {tr("Proteção & saúde do motor", "Motor protection & health")}
+                              </p>
+                              {isClosedLoopMotor && (
+                                <>
+                                  <Field
+                                    path={`subsystems.${motorSub.id}.protection.stallReversalEnabled`}
+                                    label={tr("Destravar sozinho (inverte ao travar)", "Auto un-jam (reverse on stall)")}
+                                    layout="row"
+                                  >
+                                    <Switch
+                                      checked={Boolean(pr.stallReversalEnabled)}
+                                      onCheckedChange={(checked) =>
+                                        setProt({
+                                          stallReversalEnabled: checked,
+                                          stallCurrentAmps: pr.stallCurrentAmps ?? 35,
+                                          stallTimeSec: pr.stallTimeSec ?? 0.25,
+                                          reverseTimeSec: pr.reverseTimeSec ?? 0.35,
+                                          reverseOutput: pr.reverseOutput ?? 0.3,
+                                        })
+                                      }
+                                    />
+                                  </Field>
+                                  {!pr.stallReversalEnabled && (
+                                    <Field
+                                      path={`subsystems.${motorSub.id}.protection.stallDetectionEnabled`}
+                                      label={tr("Só avisar quando travar", "Only report stall")}
+                                      layout="row"
+                                    >
+                                      <Switch
+                                        checked={Boolean(pr.stallDetectionEnabled)}
+                                        onCheckedChange={(checked) =>
+                                          setProt({
+                                            stallDetectionEnabled: checked,
+                                            stallCurrentAmps: pr.stallCurrentAmps ?? 35,
+                                            stallTimeSec: pr.stallTimeSec ?? 0.25,
+                                          })
+                                        }
+                                      />
+                                    </Field>
+                                  )}
+                                  {(pr.stallReversalEnabled || pr.stallDetectionEnabled) && (
+                                    <div className="grid grid-cols-2 gap-2.5">
+                                      <Field
+                                        path={`subsystems.${motorSub.id}.protection.stallCurrentAmps`}
+                                        label={t("subsystems.stall_current")}
+                                      >
+                                        {num(pr.stallCurrentAmps ?? 35, (v) => setProt({ stallCurrentAmps: v ?? 35 }), "A", { step: 1, min: 5 })}
+                                      </Field>
+                                      <Field
+                                        path={`subsystems.${motorSub.id}.protection.stallTimeSec`}
+                                        label={t("subsystems.stall_time")}
+                                      >
+                                        {num(pr.stallTimeSec ?? 0.25, (v) => setProt({ stallTimeSec: v ?? 0.25 }), "s", { step: 0.05, min: 0.05 })}
+                                      </Field>
+                                      {pr.stallReversalEnabled && (
+                                        <>
+                                          <Field
+                                            path={`subsystems.${motorSub.id}.protection.reverseTimeSec`}
+                                            label={t("subsystems.reverse_time")}
+                                          >
+                                            {num(pr.reverseTimeSec ?? 0.35, (v) => setProt({ reverseTimeSec: v ?? 0.35 }), "s", { step: 0.05, min: 0.05 })}
+                                          </Field>
+                                          <Field
+                                            path={`subsystems.${motorSub.id}.protection.reverseOutput`}
+                                            label={t("subsystems.reverse_output")}
+                                          >
+                                            {num(pr.reverseOutput ?? 0.3, (v) => setProt({ reverseOutput: v ?? 0 }), "0–1", { step: 0.05, min: 0, max: 1 })}
+                                          </Field>
+                                        </>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  <Field
+                                    path={`subsystems.${motorSub.id}.protection.freeSpinDetectionEnabled`}
+                                    label={tr("Avisar se girar solto (correia quebrada)", "Report free spin (broken belt)")}
+                                    layout="row"
+                                  >
+                                    <Switch
+                                      checked={Boolean(pr.freeSpinDetectionEnabled)}
+                                      onCheckedChange={(checked) =>
+                                        setProt({
+                                          freeSpinDetectionEnabled: checked,
+                                          freeSpinMaxCurrentAmps: pr.freeSpinMaxCurrentAmps ?? 5,
+                                          freeSpinMinVelocityRpm: pr.freeSpinMinVelocityRpm ?? 1000,
+                                          freeSpinTimeSec: pr.freeSpinTimeSec ?? 0.5,
+                                        })
+                                      }
+                                    />
+                                  </Field>
+                                  {pr.freeSpinDetectionEnabled && (
+                                    <div className="grid grid-cols-3 gap-2.5">
+                                      <Field
+                                        path={`subsystems.${motorSub.id}.protection.freeSpinMaxCurrentAmps`}
+                                        label={tr("Corrente abaixo de", "Current below")}
+                                      >
+                                        {num(pr.freeSpinMaxCurrentAmps ?? 5, (v) => setProt({ freeSpinMaxCurrentAmps: v ?? 5 }), "A", { step: 0.5, min: 0.5 })}
+                                      </Field>
+                                      <Field
+                                        path={`subsystems.${motorSub.id}.protection.freeSpinMinVelocityRpm`}
+                                        label={tr("Velocidade acima de", "Speed above")}
+                                      >
+                                        {num(pr.freeSpinMinVelocityRpm ?? 1000, (v) => setProt({ freeSpinMinVelocityRpm: v ?? 1000 }), "RPM", { step: 50, min: 1 })}
+                                      </Field>
+                                      <Field
+                                        path={`subsystems.${motorSub.id}.protection.freeSpinTimeSec`}
+                                        label={tr("Por", "For")}
+                                      >
+                                        {num(pr.freeSpinTimeSec ?? 0.5, (v) => setProt({ freeSpinTimeSec: v ?? 0.5 }), "s", { step: 0.1, min: 0.05 })}
+                                      </Field>
+                                    </div>
+                                  )}
+
+                                  <div className="grid grid-cols-2 gap-2.5">
+                                    <Field
+                                      path={`subsystems.${motorSub.id}.protection.currentWarningAmps`}
+                                      label={t("subsystems.current_warning")}
+                                    >
+                                      {num(pr.currentWarningAmps, (v) => setProt({ currentWarningAmps: v && v > 0 ? v : undefined }), "A", { step: 1, min: 0, placeholder: tr("desligado", "off") })}
+                                    </Field>
+                                    <Field
+                                      path={`subsystems.${motorSub.id}.protection.currentAverageSamples`}
+                                      label={tr("Média da corrente", "Current average")}
+                                    >
+                                      {num(pr.currentAverageSamples, (v) => setProt({ currentAverageSamples: v ? Math.round(v) : undefined }), tr("ciclos", "cycles"), { step: 5, min: 1, max: 500, placeholder: "25" })}
+                                    </Field>
+                                    <Field
+                                      path={`subsystems.${motorSub.id}.protection.closedLoopRampSec`}
+                                      label={tr("Rampa closed-loop", "Closed-loop ramp")}
+                                    >
+                                      {num(pr.closedLoopRampSec, (v) => setProt({ closedLoopRampSec: v && v > 0 ? v : undefined }), "s", { step: 0.05, min: 0, placeholder: "0" })}
+                                    </Field>
+                                  </div>
+                                </>
+                              )}
+
+                              <div className="grid grid-cols-2 gap-2.5">
+                                <Field
+                                  path={`subsystems.${motorSub.id}.protection.openLoopRampSec`}
+                                  label={t("subsystems.open_loop_ramp")}
+                                >
+                                  {num(pr.openLoopRampSec, (v) => setProt({ openLoopRampSec: v && v > 0 ? v : undefined }), "s", { step: 0.05, min: 0, placeholder: "0" })}
+                                </Field>
+                                <Field
+                                  path={`subsystems.${motorSub.id}.motor.supplyCurrentLimitAmps`}
+                                  label={tr("Limite de corrente da bateria", "Supply current limit")}
+                                >
+                                  <UnitInput
+                                    unit="A"
+                                    type="number"
+                                    step={1}
+                                    min={1}
+                                    max={120}
+                                    placeholder={tr("padrão", "default")}
+                                    value={motorSub.motor.supplyCurrentLimitAmps ?? ""}
+                                    onChange={(e) => {
+                                      const v = Number.parseInt(e.target.value, 10);
+                                      const amps = Number.isFinite(v) ? Math.min(120, Math.max(1, v)) : undefined;
                                       updateSubsystem(motorSub.id, (prev) =>
                                         prev.motor
-                                          ? {
-                                              ...prev,
-                                              motor: {
-                                                ...prev.motor,
-                                                follower: {
-                                                  enabled: true,
-                                                  canId: prev.motor.follower?.canId ?? prev.motor.canId + 1,
-                                                  inverted: checked,
-                                                },
-                                              },
-                                            }
+                                          ? { ...prev, motor: { ...prev.motor, supplyCurrentLimitAmps: amps } }
                                           : prev,
-                                      )
-                                    }
+                                      );
+                                    }}
                                   />
-                                </div>
+                                </Field>
+                                <Field
+                                  path={`subsystems.${motorSub.id}.protection.temperatureWarningC`}
+                                  label={tr("Aviso de temperatura", "Temperature warning")}
+                                >
+                                  {num(pr.temperatureWarningC, (v) => setProt({ temperatureWarningC: v }), "°C", { step: 5, min: 0, max: 150, placeholder: "85" })}
+                                </Field>
+                                <Field
+                                  path={`subsystems.${motorSub.id}.protection.nominalVoltage`}
+                                  label={tr("Tensão nominal", "Nominal voltage")}
+                                >
+                                  {num(pr.nominalVoltage, (v) => setProt({ nominalVoltage: v }), "V", { step: 0.5, min: 6, max: 13, placeholder: "12" })}
+                                </Field>
+                                <Field
+                                  path={`subsystems.${motorSub.id}.protection.outputMin`}
+                                  label={tr("Saída mínima", "Min output")}
+                                >
+                                  {num(pr.outputMin, (v) => setProt({ outputMin: v }), "-1–0", { step: 0.05, min: -1, max: 0, placeholder: "-1" })}
+                                </Field>
+                                <Field
+                                  path={`subsystems.${motorSub.id}.protection.outputMax`}
+                                  label={tr("Saída máxima", "Max output")}
+                                >
+                                  {num(pr.outputMax, (v) => setProt({ outputMax: v }), "0–1", { step: 0.05, min: 0, max: 1, placeholder: "1" })}
+                                </Field>
+                              </div>
+                              <Field
+                                path={`subsystems.${motorSub.id}.protection.powerPriority`}
+                                label={tr("Prioridade com bateria fraca", "Priority on low battery")}
+                              >
+                                <Select
+                                  className="h-9 text-xs"
+                                  value={pr.powerPriority ?? "HIGH"}
+                                  onChange={(e) =>
+                                    setProt({ powerPriority: e.target.value as "HIGH" | "NORMAL" | "LOW" })
+                                  }
+                                >
+                                  <option value="HIGH">{tr("Alta — nunca reduz", "High — never reduced")}</option>
+                                  <option value="NORMAL">{tr("Normal — reduz até 50%", "Normal — down to 50%")}</option>
+                                  <option value="LOW">{tr("Baixa — reduz até 25%", "Low — down to 25%")}</option>
+                                </Select>
                               </Field>
                             </div>
-                          )}
-                        </div>
-                        )}
-
-                        {/* Proteção & Un-Jam */}
-                        <div className="space-y-2.5 border-t border-hairline pt-3">
-                          {isClosedLoopMotor && (
-                            <>
-                              <Field
-                                path={`subsystems.${selected.id}.protection.stallReversalEnabled`}
-                                label={tr("Proteção & Stall Reversal", "Protection & Stall Reversal")}
-                                layout="row"
-                              >
-                                <Switch
-                                  checked={Boolean(selected.protection?.stallReversalEnabled)}
-                                  onCheckedChange={(checked) =>
-                                    updateSubsystem(selected.id, (prev) => ({
-                                      ...prev,
-                                      protection: {
-                                        ...(prev.protection ?? {}),
-                                        stallReversalEnabled: checked,
-                                        stallCurrentAmps: prev.protection?.stallCurrentAmps ?? 35,
-                                        stallTimeSec: prev.protection?.stallTimeSec ?? 0.25,
-                                        reverseTimeSec: prev.protection?.reverseTimeSec ?? 0.35,
-                                        reverseOutput: prev.protection?.reverseOutput ?? 0.3,
-                                      },
-                                    }))
-                                  }
-                                />
-                              </Field>
-                              {selected.protection?.stallReversalEnabled && (
-                                <div className="grid grid-cols-2 gap-2.5">
-                                  <Field
-                                    path={`subsystems.${selected.id}.protection.stallCurrentAmps`}
-                                    label={t("subsystems.stall_current")}
-                                  >
-                                    <UnitInput
-                                      unit="Stall A"
-                                      type="number"
-                                      step={1}
-                                      min={5}
-                                      value={selected.protection.stallCurrentAmps ?? 35}
-                                      onChange={(e) => {
-                                        const val = Math.max(5, Number.parseFloat(e.target.value || "35") || 35);
-                                        updateSubsystem(selected.id, (prev) => ({
-                                          ...prev,
-                                          protection: { ...(prev.protection ?? {}), stallCurrentAmps: val },
-                                        }));
-                                      }}
-                                    />
-                                  </Field>
-                                  <Field
-                                    path={`subsystems.${selected.id}.protection.stallTimeSec`}
-                                    label={t("subsystems.stall_time")}
-                                  >
-                                    <UnitInput
-                                      unit="Stall s"
-                                      type="number"
-                                      step={0.05}
-                                      min={0.05}
-                                      value={selected.protection.stallTimeSec ?? 0.25}
-                                      onChange={(e) => {
-                                        const val = Math.max(0.05, Number.parseFloat(e.target.value || "0.25") || 0.25);
-                                        updateSubsystem(selected.id, (prev) => ({
-                                          ...prev,
-                                          protection: { ...(prev.protection ?? {}), stallTimeSec: val },
-                                        }));
-                                      }}
-                                    />
-                                  </Field>
-                                  <Field
-                                    path={`subsystems.${selected.id}.protection.reverseTimeSec`}
-                                    label={t("subsystems.reverse_time")}
-                                  >
-                                    <UnitInput
-                                      unit="Rev s"
-                                      type="number"
-                                      step={0.05}
-                                      min={0.05}
-                                      value={selected.protection.reverseTimeSec ?? 0.35}
-                                      onChange={(e) => {
-                                        const val = Math.max(0.05, Number.parseFloat(e.target.value || "0.35") || 0.35);
-                                        updateSubsystem(selected.id, (prev) => ({
-                                          ...prev,
-                                          protection: { ...(prev.protection ?? {}), reverseTimeSec: val },
-                                        }));
-                                      }}
-                                    />
-                                  </Field>
-                                  <Field
-                                    path={`subsystems.${selected.id}.protection.reverseOutput`}
-                                    label={t("subsystems.reverse_output")}
-                                  >
-                                    <UnitInput
-                                      unit="Rev"
-                                      type="number"
-                                      step={0.05}
-                                      min={0}
-                                      max={1}
-                                      value={selected.protection.reverseOutput ?? 0.3}
-                                      onChange={(e) => {
-                                        const parsed = Number.parseFloat(e.target.value);
-                                        const val = Number.isFinite(parsed)
-                                          ? Math.min(1, Math.max(0, parsed))
-                                          : 0;
-                                        updateSubsystem(selected.id, (prev) => ({
-                                          ...prev,
-                                          protection: { ...(prev.protection ?? {}), reverseOutput: val },
-                                        }));
-                                      }}
-                                    />
-                                  </Field>
-                                </div>
-                              )}
-                            </>
-                          )}
-                          <div className="grid grid-cols-2 gap-2.5">
-                            <Field
-                              path={`subsystems.${selected.id}.protection.currentWarningAmps`}
-                              label={t("subsystems.current_warning")}
-                            >
-                              <UnitInput
-                                unit="Warn A"
-                                type="number"
-                                step={1}
-                                min={0}
-                                value={selected.protection?.currentWarningAmps ?? 0}
-                                onChange={(e) => {
-                                  const raw = Number.parseFloat(e.target.value || "0") || 0;
-                                  updateSubsystem(selected.id, (prev) => ({
-                                    ...prev,
-                                    protection: {
-                                      ...(prev.protection ?? {}),
-                                      currentWarningAmps: raw > 0 ? raw : undefined,
-                                    },
-                                  }));
-                                }}
-                              />
-                            </Field>
-                            <Field
-                              path={`subsystems.${selected.id}.protection.openLoopRampSec`}
-                              label={t("subsystems.open_loop_ramp")}
-                            >
-                              <UnitInput
-                                unit="Ramp s"
-                                type="number"
-                                step={0.05}
-                                min={0}
-                                value={selected.protection?.openLoopRampSec ?? 0}
-                                onChange={(e) => {
-                                  const raw = Number.parseFloat(e.target.value || "0") || 0;
-                                  updateSubsystem(selected.id, (prev) => ({
-                                    ...prev,
-                                    protection: {
-                                      ...(prev.protection ?? {}),
-                                      openLoopRampSec: raw > 0 ? raw : undefined,
-                                    },
-                                  }));
-                                }}
-                              />
-                            </Field>
-                          </div>
-                        </div>
+                          );
+                        })()}
 
                         <div className="space-y-2.5 border-t border-hairline pt-3">
                           <Field

@@ -227,14 +227,14 @@ export function validateProject(
         pwmPorts.set(port, sub.name);
       }
 
-      if (sub.motor.follower?.enabled) {
+      if ((sub.motor.followers ?? []).length > 0) {
         issues.push({
           id: `pwm-follower-unsupported-${sub.id}`,
           severity: "error",
           tab: "subsystems",
           targetId: sub.id,
-          path: `subsystems.${sub.id}.motor.follower.enabled`,
-          fieldLabel: locale === "pt" ? "Dual-Motor Follower" : "Dual-Motor Follower",
+          path: `subsystems.${sub.id}.motor.followers`,
+          fieldLabel: locale === "pt" ? "Motores seguidores" : "Follower motors",
           advanced: true,
           message:
             locale === "pt"
@@ -263,27 +263,27 @@ export function validateProject(
         canBuses.set(busKey, sub.name);
       }
 
-      if (sub.motor.follower?.enabled) {
-        const fBusKey = `${sub.motor.canBus.trim() || "rio"}:${sub.motor.follower.canId}`;
+      (sub.motor.followers ?? []).forEach((follower, fIdx) => {
+        const fBusKey = `${sub.motor!.canBus.trim() || "rio"}:${follower.canId}`;
         const fOwner = canBuses.get(fBusKey);
         if (fOwner) {
           issues.push({
-            id: `can-dup-follower-${sub.id}`,
+            id: `can-dup-follower-${sub.id}-${fIdx}`,
             severity: "error",
             tab: "subsystems",
             targetId: sub.id,
-            path: `subsystems.${sub.id}.motor.follower.canId`,
+            path: `subsystems.${sub.id}.motor.followers.${fIdx}.canId`,
             fieldLabel: locale === "pt" ? "ID CAN do Follower" : "Follower CAN ID",
             advanced: true,
             message:
               locale === "pt"
-                ? `CAN ID do follower ${sub.motor.follower.canId} em ${sub.name} duplicado com ${fOwner}.`
-                : `Follower CAN ID ${sub.motor.follower.canId} in ${sub.name} duplicates ${fOwner}.`,
+                ? `CAN ID do follower ${follower.canId} em ${sub.name} duplicado com ${fOwner}.`
+                : `Follower CAN ID ${follower.canId} in ${sub.name} duplicates ${fOwner}.`,
           });
         } else {
-          canBuses.set(fBusKey, `${sub.name} (Follower)`);
+          canBuses.set(fBusKey, `${sub.name} (Follower ${fIdx + 1})`);
         }
-      }
+      });
     }
 
     // Sensor checks
@@ -1574,35 +1574,6 @@ export function validateProject(
   if (project.drivetrain?.enabled) {
     const dt = project.drivetrain;
     const validSuperReqs = new Set(project.superstructure.requests);
-    if (dt.antiTipping?.enabled && dt.type === "differential") {
-      if (dt.gyro.type === "none") {
-        issues.push({
-          id: "dt-antitip-needs-gyro",
-          severity: "warning",
-          tab: "subsystems",
-          targetId: "drivetrain",
-          path: "drivetrain.antiTipping.enabled",
-          fieldLabel: "Anti-Tipping",
-          message:
-            locale === "pt"
-              ? "Anti-Tipping exige giroscópio (IMU) para medir inclinação 3D e será ignorado sem IMU no Tank."
-              : "Anti-Tipping requires a gyroscope (IMU) to measure 3D tilt and is ignored without an IMU on Tank.",
-        });
-      } else {
-        issues.push({
-          id: "dt-antitip-differential",
-          severity: "warning",
-          tab: "subsystems",
-          targetId: "drivetrain",
-          path: "drivetrain.antiTipping.enabled",
-          fieldLabel: "Anti-Tipping",
-          message:
-            locale === "pt"
-              ? "Anti-Tipping em base Tank (differential) corrige apenas inclinação longitudinal (+X), pois não há movimento lateral."
-              : "Anti-Tipping on a Differential drive only corrects longitudinal pitch (+X).",
-        });
-      }
-    }
     for (const tp of dt.teleopPathfinding ?? []) {
       const targetSet = tp.controller === "copilot" ? copilotButtons : pilotButtons;
       if (targetSet.has(tp.button)) {

@@ -157,8 +157,9 @@ function StateNameInput({
 export function formatMotorHardware(subsystem: MotorSubsystemConfig) {
   const vendorLabel = getMotorVendorMeta(subsystem.motor.vendor).shortLabel;
   const isPwm = isPwmMotorVendor(subsystem.motor.vendor);
-  const followerSuffix = !isPwm && subsystem.motor.follower?.enabled
-    ? ` (+${subsystem.motor.follower.canId})`
+  const followers = isPwm ? [] : (subsystem.motor.followers ?? []);
+  const followerSuffix = followers.length > 0
+    ? ` (+${followers.map((f) => f.canId).join(", +")})`
     : "";
   const busSuffix =
     !isPwm && subsystem.motor.canBus && subsystem.motor.canBus.toLowerCase() !== "rio"
@@ -1168,6 +1169,8 @@ export function StatesPanel({
                     <option value="afterSeconds">afterSeconds(s)</option>
                     <option value="stalled">stalled()</option>
                     <option value="currentAbove">currentAbove(A)</option>
+                    <option value="motorProblem">hasProblem</option>
+                    <option value="freeSpinning">freeSpinning</option>
                     {sensors.length > 0 && (
                       <>
                         <option value="sensorTrue">sensorTrue</option>

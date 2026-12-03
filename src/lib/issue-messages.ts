@@ -86,9 +86,9 @@ export const FIELD_META: Record<string, FieldMeta> = {
     tab: "subsystems",
     advanced: true,
   },
-  "subsystems.*.motor.follower.canId": {
+  "subsystems.*.motor.followers.*.canId": {
     fieldLabel: { pt: "ID CAN do Follower", en: "Follower CAN ID" },
-    section: { pt: "Dual-Motor Follower", en: "Dual-Motor Follower" },
+    section: { pt: "Motores seguidores", en: "Follower motors" },
     tab: "subsystems",
     advanced: true,
     min: 0,

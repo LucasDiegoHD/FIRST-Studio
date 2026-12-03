@@ -211,7 +211,7 @@ describe("FIRST Studio Ciprix generator", () => {
     const project = createSkeletonPreset();
     const first = project.subsystems[0];
     if (!isMotorSubsystem(first)) throw new Error("expected motor");
-    first.motor.follower = { enabled: true, canId: 15, inverted: true };
+    first.motor.followers = [{ canId: 15, inverted: true }];
     expect(validateProject(project)).toEqual([]);
 
     const files = new Map(generateProjectFiles(project).map((f) => [f.path, f.content]));
@@ -225,7 +225,7 @@ describe("FIRST Studio Ciprix generator", () => {
     const simJava = files.get("src/main/java/frc/robot/subsystems/roller/RollerIOSim.java")!;
     expect(simJava).toContain("DCMotor.getKrakenX60(2)");
 
-    first.motor.follower = { enabled: true, canId: 10, inverted: false };
+    first.motor.followers = [{ canId: 10, inverted: false }];
     const issues = validateProject(project);
     expect(issues.some((i) => i.id.startsWith("can-dup-follower"))).toBe(true);
   });
