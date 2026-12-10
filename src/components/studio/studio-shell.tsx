@@ -117,6 +117,7 @@ export function StudioShell({
     loadProject,
     duplicateSubsystem,
     removeSubsystem,
+    removeDrivetrain,
     reorderSubsystems,
     resetToSkeleton,
     resetToBlank,
@@ -307,10 +308,13 @@ export function StudioShell({
   }, [project, showToast, t]);
 
   useEffect(() => {
-    const selectedSub =
-      project.subsystems.find((s) => s.id === selectedSubsystemId) ??
-      project.subsystems[0] ??
-      null;
+    // Com a Tração selecionada, os atalhos de subsistema não podem cair no 1º subsistema.
+    const dtSelected = selectedSubsystemId === "drivetrain" && Boolean(project.drivetrain?.enabled);
+    const selectedSub = dtSelected
+      ? null
+      : (project.subsystems.find((s) => s.id === selectedSubsystemId) ??
+        project.subsystems[0] ??
+        null);
 
     const onKeyDown = (e: KeyboardEvent) => {
       const action = resolveShortcutAction(
@@ -324,7 +328,7 @@ export function StudioShell({
         {
           activeRoute,
           currentStep,
-          hasSelectedSubsystem: Boolean(selectedSub),
+          hasSelectedSubsystem: Boolean(selectedSub) || dtSelected,
           hasOpenModal: Boolean(
             settingsOpen || paletteOpen || shortcutsOpen || pendingDeleteSub || checklistOpen,
           ),
@@ -367,7 +371,10 @@ export function StudioShell({
           }
           break;
         case "deleteSubsystem":
-          if (selectedSub) setPendingDeleteSub(selectedSub);
+          if (dtSelected) {
+            removeDrivetrain();
+            showToast(t("toast.deleted"), "ok", true);
+          } else if (selectedSub) setPendingDeleteSub(selectedSub);
           break;
         case "duplicateSubsystem":
           if (selectedSub) handleDuplicateSubsystem(selectedSub);
@@ -412,8 +419,10 @@ export function StudioShell({
     navigateToTab,
     paletteOpen,
     pendingDeleteSub,
+    project.drivetrain?.enabled,
     project.subsystems,
     redo,
+    removeDrivetrain,
     reorderSubsystems,
     selectedSubsystemId,
     setSelectedSubsystemId,

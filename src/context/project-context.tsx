@@ -17,6 +17,7 @@ import {
 import { generateProjectFiles } from "@/lib/generator";
 import type { GeneratedFile } from "@/lib/generator/subsystems/roller";
 import { translate, type Locale, type TranslationKey } from "@/lib/i18n";
+import { createDefaultDrivetrain } from "@/lib/presets/drivetrain";
 import {
   addSubsystemWithDefaults,
   createBlankPreset,
@@ -76,6 +77,7 @@ interface ProjectContextValue {
   addSubsystem: (type: SubsystemType) => void;
   duplicateSubsystem: (id: string) => void;
   removeSubsystem: (id: string) => void;
+  removeDrivetrain: () => void;
   reorderSubsystems: (orderedIds: string[]) => void;
   updateSubsystem: (id: string, updater: (prev: SubsystemConfig) => SubsystemConfig) => void;
   renameSubsystemState: (subsystemId: string, oldName: string, nextName: string) => void;
@@ -214,6 +216,16 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     [set],
   );
 
+  // Apaga de verdade: config padrão desativada + sai da seleção (undo desfaz).
+  const removeDrivetrain = useCallback(() => {
+    set((prev) => ({
+      ...prev,
+      drivetrain: { ...createDefaultDrivetrain("ctre_swerve"), enabled: false },
+      features: { ...prev.features, driveContextStub: true },
+    }));
+    setSelectedSubsystemId((curr) => (curr === "drivetrain" ? null : curr));
+  }, [set]);
+
   const reorderSubsystems = useCallback(
     (orderedIds: string[]) => {
       set((prev) => {
@@ -312,6 +324,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     addSubsystem,
     duplicateSubsystem,
     removeSubsystem,
+    removeDrivetrain,
     reorderSubsystems,
     updateSubsystem,
     renameSubsystemState,

@@ -79,6 +79,7 @@ import { cn } from "@/lib/utils";
 import { CodeViewer } from "./code-viewer";
 import { collectUsedCanIds } from "@/lib/presets/skeleton";
 import { DrivetrainPanel } from "./drivetrain-panel";
+import { DrivetrainPickerDialog } from "./drivetrain-picker-dialog";
 
 const VALID_TYPES = new Set<SubsystemType>([
   "roller",
@@ -432,6 +433,7 @@ export function RobotFlowView({
 
   const [canvasView, setCanvasView] = useState<"blocks" | "flow">("blocks");
   const [isDragOver, setIsDragOver] = useState(false);
+  const [dtPickerOpen, setDtPickerOpen] = useState(false);
   const [draggingTileId, setDraggingTileId] = useState<string | null>(null);
   const [dragOverTileId, setDragOverTileId] = useState<string | null>(null);
   const [rightTab, setRightTab] = useState<"code" | "summary">("code");
@@ -689,6 +691,12 @@ export function RobotFlowView({
     setSelectedSubsystemId("drivetrain");
   };
 
+  // Sem drivetrain ativo, pergunta qual tipo o usuário quer antes de criar.
+  const requestDrivetrain = () => {
+    if (project.drivetrain?.enabled) openDrivetrain();
+    else setDtPickerOpen(true);
+  };
+
   const moveSubsystem = (idx: number, delta: -1 | 1) => {
     const nextIdx = idx + delta;
     if (nextIdx < 0 || nextIdx >= project.subsystems.length) return;
@@ -723,7 +731,7 @@ export function RobotFlowView({
       return;
     }
     if (activePayload?.kind === "drivetrain") {
-      openDrivetrain();
+      requestDrivetrain();
       return;
     }
 
@@ -788,6 +796,7 @@ export function RobotFlowView({
 
   return (
     <div className="space-y-6">
+      <DrivetrainPickerDialog open={dtPickerOpen} onOpenChange={setDtPickerOpen} />
       <PageHeader
         title={tr("Editor do Robô", "Robot Editor")}
         description={tr("Arraste ou clique nos mecanismos à esquerda para montar seu robô.", "Drag or click the mechanisms on the left to build your robot.")}
@@ -814,7 +823,7 @@ export function RobotFlowView({
                   e.dataTransfer.effectAllowed = "copy";
                 }}
                 onDragEnd={clearDragState}
-                onClick={openDrivetrain}
+                onClick={requestDrivetrain}
                 className={cn(
                   "group w-full select-none flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:scale-[1.02] hover:border-accent-bright hover:bg-elevated active:scale-[0.98] cursor-grab active:cursor-grabbing",
                   isDrivetrainSelected
@@ -891,7 +900,7 @@ export function RobotFlowView({
         {/* Zone 2 & 3: Right Main Column */}
         <div className="lg:col-span-9 space-y-6">
           {/* Zone 2: Top Canvas Card ("Seu Robô") */}
-          <Card className="h-[400px] flex flex-col overflow-hidden">
+          <Card className={cn("flex flex-col overflow-hidden", canvasView === "flow" && "h-[440px]")}>
             <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0 border-b border-hairline py-4">
               <div className="flex items-center gap-3">
                 <CardTitle>{tr("Seu Robô", "Your Robot")}</CardTitle>
@@ -960,16 +969,16 @@ export function RobotFlowView({
                 <div
                   key="blocks"
                   className={cn(
-                    "relative h-full w-full overflow-y-auto bg-void transition-colors animate-fade-in",
+                    "relative min-h-[230px] max-h-[440px] w-full overflow-y-auto bg-void transition-colors animate-fade-in",
                     isDragOver && "ring-2 ring-inset ring-accent-bright bg-[#0f182a]",
                   )}
                 >
                   <div className="pointer-events-none absolute inset-0 bg-canvas-grid" />
                   <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_50%_0%,rgba(20,44,79,0.55),transparent_70%)]" />
 
-                  <div className="relative z-10 h-full p-6">
+                  <div className="relative z-10 min-h-[230px] p-5">
                     {project.subsystems.length === 0 && !project.drivetrain?.enabled && !isDragOver ? (
-                      <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
+                      <div className="flex h-[190px] flex-col items-center justify-center text-center text-slate-400">
                         <Blocks className="h-12 w-12 text-slate-500" />
                         <p className="mt-3 font-headline text-lg font-medium text-slate-200">
                           {tr("Arraste um mecanismo ou clique na barra à esquerda", "Drag a mechanism or click the bar on the left")}
@@ -1011,7 +1020,7 @@ export function RobotFlowView({
                               />
                               <div className="relative flex flex-1 flex-col items-center justify-center px-3 pt-4 pb-2">
                                 {dtErrors > 0 && (
-                                  <span className="absolute right-2 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                                  <span className="absolute right-2 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
                                     <AlertTriangle className="h-2.5 w-2.5" />
                                     {dtErrors}
                                   </span>
@@ -1172,12 +1181,12 @@ export function RobotFlowView({
                                     {vendorLabel}
                                   </Badge>
                                   {!isLedSub && sub.motor && (
-                                    <span className="rounded border border-hairline bg-void px-1.5 py-0 font-mono text-[9px] uppercase text-slate-300">
+                                    <span className="rounded border border-hairline bg-void px-1.5 py-0 font-mono text-[10px] uppercase text-slate-300">
                                       {sub.motor.neutralMode}
                                     </span>
                                   )}
                                   {sensorCount > 0 && (
-                                    <span className="rounded border border-cyan-700/60 bg-cyan-950/60 px-1.5 py-0 font-mono text-[9px] text-cyan-200">
+                                    <span className="rounded border border-cyan-700/60 bg-cyan-950/60 px-1.5 py-0 font-mono text-[10px] text-cyan-200">
                                       {sensorCount} {sensorCount === 1 ? "sensor" : "sensores"}
                                     </span>
                                   )}
@@ -1282,9 +1291,9 @@ export function RobotFlowView({
               ) : !selected ? (
                 <CardContent className="flex flex-col items-center justify-center py-14 text-center gap-3">
                   <p className="text-sm text-slate-400">{t("subsystems.select_prompt")}</p>
-                  <Button size="sm" variant="primary" onClick={() => addSubsystem("roller")}>
+                  <Button size="sm" variant="primary" onClick={requestDrivetrain}>
                     <Plus className="h-4 w-4" />
-                    {t("subsystems.roller")}
+                    {tr("Tração (Drivetrain)", "Drivetrain")}
                   </Button>
                 </CardContent>
               ) : (

@@ -144,7 +144,7 @@ function classifyDtPath(path?: string): DrivetrainSubTab {
 }
 
 export function DrivetrainPanel() {
-  const { project, issues, focusRequest, updateProject, t, tr } = useProject();
+  const { project, issues, focusRequest, updateProject, removeDrivetrain, t, tr } = useProject();
   const tunerInputRef = useRef<HTMLInputElement>(null);
   const [subTab, setSubTab] = useState<DrivetrainSubTab>("base");
   const [tunerStatus, setTunerStatus] = useState<string | null>(null);
@@ -319,7 +319,6 @@ export function DrivetrainPanel() {
       id: "modules",
       label: dt.type === "differential" ? "Motores" : tr("Módulos", "Modules"),
       icon: <Cpu className="h-3.5 w-3.5" />,
-      badge: dt.type === "differential" ? "Tank" : "4×",
       errors: tabErrors.modules,
     },
     {
@@ -339,16 +338,13 @@ export function DrivetrainPanel() {
 
   return (
     <>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2.5 space-y-0 border-b border-hairline py-3.5">
+      <CardHeader className="flex-row flex-nowrap items-center justify-between gap-2.5 space-y-0 border-b border-hairline py-3.5">
         <div className="flex items-center gap-2.5 min-w-0">
           <Compass className="h-4 w-4 text-sky-400 shrink-0" />
-          <CardTitle className="text-base">{t("drivetrain.title")}</CardTitle>
-          <Badge variant={dt.enabled ? "success" : "outline"} className="text-[10px]">
-            {dt.enabled ? tr("Ativo", "Active") : tr("Desativado", "Disabled")}
-          </Badge>
+          <CardTitle className="truncate whitespace-nowrap text-base">{t("drivetrain.title")}</CardTitle>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
           <Field path="drivetrain.enabled" label={tr("Usar Tração", "Use Drivetrain")} layout="row">
             <Switch
               checked={dt.enabled}
@@ -385,6 +381,15 @@ export function DrivetrainPanel() {
           >
             <HelpCircle className="h-3.5 w-3.5 text-sky-400" />
           </Button>
+          <Button
+            size="icon"
+            variant="destructive"
+            className="h-7 w-7"
+            onClick={removeDrivetrain}
+            title={tr("Remover tração do robô", "Remove drivetrain from robot")}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
         </div>
       </CardHeader>
 
@@ -414,12 +419,13 @@ export function DrivetrainPanel() {
           </div>
         )}
 
-        {/* Compact Preset Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hairline bg-panel px-3 py-2">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400">
+        {/* Presets recolhíveis */}
+        <details className="group rounded-lg border border-hairline bg-panel">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider text-slate-400 hover:text-white">
             Presets
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-hairline px-3 py-2">
             {DRIVETRAIN_PRESETS.map((preset) => (
               <Button
                 key={preset.id}
@@ -433,7 +439,7 @@ export function DrivetrainPanel() {
               </Button>
             ))}
           </div>
-        </div>
+        </details>
 
         {!dt.enabled ? (
           <p className="rounded-lg border border-dashed border-hairline bg-void p-4 text-center text-xs text-slate-400">

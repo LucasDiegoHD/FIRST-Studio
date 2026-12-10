@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeftRight, ArrowUp, Code2, Cog, Compass, Gamepad2, Grid3X3, ImageDown, MapPin, Navigation, Plus, Radar, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronDown, Code2, Cog, Compass, Gamepad2, Grid3X3, ImageDown, MapPin, Navigation, Plus, Radar, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -77,6 +77,35 @@ export function ControlsTab() {
   const [hoveredButton, setHoveredButton] = useState<XboxButton | null>(null);
   const [showJava, setShowJava] = useState(false);
   const [exportingCard, setExportingCard] = useState(false);
+  const [openSec, setOpenSec] = useState({ drive: false, invert: false, adstar: false });
+  const toggleSec = (k: keyof typeof openSec) => setOpenSec((s) => ({ ...s, [k]: !s[k] }));
+  const secToggle = (k: keyof typeof openSec, icon: React.ReactNode, title: string) => (
+    <button
+      type="button"
+      onClick={() => toggleSec(k)}
+      aria-expanded={openSec[k]}
+      className="flex items-center gap-2 cursor-pointer text-left"
+    >
+      <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${openSec[k] ? "" : "-rotate-90"}`} />
+      {icon}
+      <CardTitle className="text-base">{title}</CardTitle>
+    </button>
+  );
+  const emptyState = (steps: [string, string]) => (
+    <div className="rounded-lg border border-dashed border-line-strong bg-panel p-5 text-center">
+      <Gamepad2 className="mx-auto h-8 w-8 text-accent-fg" />
+      <ol className="mt-3 space-y-1.5 text-left text-[13px] text-slate-300 inline-block">
+        <li>
+          <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent font-mono text-[11px] text-white">1</span>
+          {steps[0]}
+        </li>
+        <li>
+          <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full bg-accent font-mono text-[11px] text-white">2</span>
+          {steps[1]}
+        </li>
+      </ol>
+    </div>
+  );
   const xboxSvgRef = useRef<SVGSVGElement | null>(null);
 
   const handleExportPitCard = async () => {
@@ -132,7 +161,9 @@ export function ControlsTab() {
       ctx.fillText("FIRST Studio · Ciprix 2026.3.0", canvas.width - 48, 56);
       ctx.textAlign = "left";
 
-      ctx.drawImage(img, 80, 120, 1360, 770);
+      // SVG viewBox is 820x400: keep aspect ratio, centered in the 1360x770 area
+      const drawH = (1360 * 400) / 820;
+      ctx.drawImage(img, 80, 120 + (770 - drawH) / 2, 1360, drawH);
       URL.revokeObjectURL(svgUrl);
 
       const summary = Array.from(mappedButtons.entries())
@@ -444,7 +475,7 @@ export function ControlsTab() {
 
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* Left Interactive Stage: Xbox Series X + Quick-Bind Dock */}
-        <Card data-tour="controls-editor" className="xl:col-span-7 overflow-hidden bg-studio-glow">
+        <Card data-tour="controls-editor" className="xl:col-span-7 overflow-hidden bg-studio-glow xl:sticky xl:top-4">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-hairline bg-panel/80 py-4">
             <CardTitle className="text-lg">
               {port === "pilot" ? tr("Controle do Piloto (Port 0)", "Driver Controller (Port 0)") : tr("Controle do Copiloto (Port 1)", "Co-driver Controller (Port 1)")}
@@ -469,8 +500,8 @@ export function ControlsTab() {
             </div>
           </CardHeader>
 
-          <CardContent className="space-y-5 p-6">
-            <div className="flex items-center justify-center py-2">
+          <CardContent className="space-y-3 p-4">
+            <div className="flex items-center justify-center">
               <XboxControllerSvg
                 svgRef={xboxSvgRef}
                 mappedButtons={mappedButtons}
@@ -557,16 +588,14 @@ export function ControlsTab() {
         </Card>
 
         {/* Right Column: Priority / Override Rules + Drivetrain Sticks + On-Demand Java Card */}
-        <div className="xl:col-span-5 space-y-6">
+        <div className="xl:col-span-5 flex flex-col gap-4">
           {port === "pilot" && project.drivetrain?.enabled && (
-            <Card>
-              <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-hairline pb-3">
-                <div className="flex items-center gap-2">
-                  <Compass className="h-4 w-4 text-sky-400" />
-                  <CardTitle className="text-base">{tr("Tração (Sticks do Piloto)", "Drivetrain (Driver Sticks)")}</CardTitle>
-                </div>
+            <Card className="order-2">
+              <CardHeader className={`flex-row items-center justify-between space-y-0 border-hairline py-3 ${openSec.drive ? "border-b" : ""}`}>
+                {secToggle("drive", <Compass className="h-4 w-4 text-sky-400" />, tr("Tração (Sticks do Piloto)", "Drivetrain (Driver Sticks)"))}
                 <Badge variant="outline">{project.drivetrain.type}</Badge>
               </CardHeader>
+              {openSec.drive && (
               <CardContent className="space-y-3 pt-4 text-xs">
                 <div className="grid grid-cols-2 gap-2 rounded-lg border border-hairline bg-panel p-2.5 font-mono">
                   <div>
@@ -650,10 +679,11 @@ export function ControlsTab() {
                   </Field>
                 </div>
               </CardContent>
+              )}
             </Card>
           )}
-          <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0 border-b border-hairline pb-4">
+          <Card className="order-1">
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-hairline pb-3">
               <div>
                 <CardTitle className="text-lg">
                   {port === "pilot" ? t("controls.pilot_title") : t("controls.copilot_title")}
@@ -722,8 +752,15 @@ export function ControlsTab() {
                     {tr("Zona", "Zone")}
                   </Button>
                 )}
-                <Badge variant="outline">
-                  {port === "pilot" ? "prioridade" : "whileTrue()"}
+                <Badge
+                  variant="outline"
+                  title={
+                    port === "pilot"
+                      ? tr("A regra mais acima na lista tem prioridade quando várias estão ativas.", "The rule higher in the list wins when several are active.")
+                      : tr("Executa enquanto o botão estiver pressionado.", "Runs while the button is held.")
+                  }
+                >
+                  {port === "pilot" ? tr("prioridade", "priority") : "whileTrue()"}
                 </Badge>
                 <Button
                   size="sm"
@@ -732,19 +769,20 @@ export function ControlsTab() {
                   className="h-8 px-2.5 text-xs"
                 >
                   <Code2 className="h-3.5 w-3.5" />
-                  {showJava ? "Ocultar Java" : tr("Ver Java", "View Java")}
+                  {showJava ? tr("Ocultar Java", "Hide Java") : tr("Ver Java", "View Java")}
                 </Button>
               </div>
             </CardHeader>
 
-            <CardContent key={port} className="pt-5 animate-fade-in">
+            <CardContent key={port} className="pt-4 animate-fade-in">
               {port === "pilot" ? (
                 project.controls.pilotPriority.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-line-strong bg-panel p-6 text-center text-[13px] text-slate-400">
-                    {tr("Selecione um botão no controle e clique num request para mapear.", "Select a controller button and click a request to map it.")}
-                  </p>
+                  emptyState([
+                    tr("Clique num botão do controle ao lado.", "Click a button on the controller."),
+                    tr("Escolha um comando (+ IDLE, + INTAKING…) abaixo do controle para vinculá-lo.", "Pick a command (+ IDLE, + INTAKING…) below the controller to bind it."),
+                  ])
                 ) : (
-                  <div className="space-y-2.5">
+                  <div className="max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
                     {project.controls.pilotPriority.map((rule, idx) => {
                       const isSensor = rule.source === "sensor";
                       const isZone = rule.source === "zone";
@@ -975,6 +1013,7 @@ export function ControlsTab() {
                           <Button
                             size="icon"
                             variant="ghost"
+                            title={tr("Subir prioridade", "Raise priority")}
                             disabled={idx === 0}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -986,6 +1025,7 @@ export function ControlsTab() {
                           <Button
                             size="icon"
                             variant="ghost"
+                            title={tr("Baixar prioridade", "Lower priority")}
                             disabled={idx === project.controls.pilotPriority.length - 1}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -997,8 +1037,8 @@ export function ControlsTab() {
                           <Button
                             size="sm"
                             variant="outline"
-                            className="h-7 px-1.5 font-mono text-[10px]"
-                            title={tr("Adicionar condição E", "Add AND condition")}
+                            className="h-7 px-2 text-[11px]"
+                            title={tr("Adicionar condição extra (E lógico): a regra só dispara se esta condição também for verdadeira", "Add extra condition (logical AND): the rule only fires if this condition is also true")}
                             onClick={(e) => {
                               e.stopPropagation();
                               const firstOwner = sensorOwners[0];
@@ -1040,7 +1080,7 @@ export function ControlsTab() {
                               }));
                             }}
                           >
-                            + {tr("E", "AND")}
+                            + {tr("Condição", "Condition")}
                           </Button>
                           <Button
                             size="icon"
@@ -1075,8 +1115,11 @@ export function ControlsTab() {
                                     key={cond.id}
                                     className="flex flex-wrap items-center gap-1.5 text-[11px]"
                                   >
-                                    <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-                                      E
+                                    <span
+                                      title={tr("E lógico: também precisa ser verdadeiro", "Logical AND: must also be true")}
+                                      className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300"
+                                    >
+                                      {tr("E", "AND")}
                                     </span>
                                     <button
                                       type="button"
@@ -1390,11 +1433,12 @@ export function ControlsTab() {
                   </div>
                 )
               ) : project.controls.copilotOverrides.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-line-strong bg-panel p-6 text-center text-[13px] text-slate-400">
-                  {tr("Selecione um botão no controle e clique num comando de subsistema para mapear.", "Select a controller button and click a subsystem command to map it.")}
-                </p>
+                emptyState([
+                  tr("Clique num botão do controle ao lado.", "Click a button on the controller."),
+                  tr("Escolha um comando de subsistema abaixo do controle para vinculá-lo.", "Pick a subsystem command below the controller to bind it."),
+                ])
               ) : (
-                <div className="space-y-2.5">
+                <div className="max-h-[460px] space-y-2.5 overflow-y-auto pr-1">
                   {project.controls.copilotOverrides.map((ov) => {
                     const sub = motorSubsystems.find((s) => s.id === ov.subsystemId);
                     const subClass = sub ? toPascalCase(sub.name) : "Subsystem";
@@ -1699,14 +1743,12 @@ export function ControlsTab() {
               });
             };
             return (
-              <Card>
-                <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-hairline pb-3">
-                  <div className="flex items-center gap-2">
-                    <ArrowLeftRight className="h-4 w-4 text-amber-400" />
-                    <CardTitle className="text-base">
-                      {tr("Botão de Inverter Subsistemas (Shift)", "Subsystem Invert Button (Shift)")}
-                    </CardTitle>
-                  </div>
+              <Card className="order-3">
+                <CardHeader className={`flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-hairline py-3 ${openSec.invert ? "border-b" : ""}`}>
+                  {secToggle("invert", <ArrowLeftRight className="h-4 w-4 text-amber-400" />, tr("Botão de Inverter Subsistemas (Shift)", "Subsystem Invert Button (Shift)"))}
+                  <Badge variant="outline">
+                    {invertBtn ? (XBOX_BUTTONS.find((b) => b.value === invertBtn)?.label ?? invertBtn) : tr("Desativado", "Disabled")}
+                  </Badge>
                   <Button
                     size="sm"
                     variant="outline"
@@ -1716,6 +1758,7 @@ export function ControlsTab() {
                     {tr("Usar", "Use")}{" "}{selectedBtnMeta?.label ?? selectedButton} ({port === "pilot" ? tr("Piloto", "Driver") : tr("Copiloto", "Co-driver")})
                   </Button>
                 </CardHeader>
+                {openSec.invert && (
                 <CardContent className="space-y-3 pt-4 text-xs">
                   <p className="text-[11px] text-slate-400">
                     {tr("Enquanto segurar este botão, os botões do Copiloto executam a ação oposta (ex.:", "While this button is held, the co-driver buttons run the opposite action (e.g.")}{" "}
@@ -1796,6 +1839,7 @@ export function ControlsTab() {
                     </Field>
                   )}
                 </CardContent>
+                )}
               </Card>
             );
           })()}
@@ -1879,15 +1923,11 @@ export function ControlsTab() {
             ];
 
             return (
-              <Card>
-                <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-b border-hairline pb-3">
-                  <div className="flex items-center gap-2">
-                    <Navigation className="h-4 w-4 text-cyan-400" />
-                    <CardTitle className="text-base">
-                      {tr("Rotas AD* em Tempo Real (Ciprix LocalADStarAK)", "Real-Time AD* Routes (Ciprix LocalADStarAK)")}
-                    </CardTitle>
-                  </div>
+              <Card className="order-4">
+                <CardHeader className={`flex-row flex-wrap items-center justify-between gap-2 space-y-0 border-hairline py-3 ${openSec.adstar ? "border-b" : ""}`}>
+                  {secToggle("adstar", <Navigation className="h-4 w-4 text-cyan-400" />, tr("Rotas AD* em Tempo Real (Ciprix LocalADStarAK)", "Real-Time AD* Routes (Ciprix LocalADStarAK)"))}
                   <div className="flex items-center gap-1.5">
+                    <Badge variant="outline">{list.length}</Badge>
                     <Button
                       size="sm"
                       variant="outline"
@@ -1916,6 +1956,7 @@ export function ControlsTab() {
                   </div>
                 </CardHeader>
 
+                {openSec.adstar && (
                 <CardContent className="space-y-3 pt-4 text-xs">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] text-slate-400 mr-1">
@@ -2235,12 +2276,13 @@ export function ControlsTab() {
                     </div>
                   )}
                 </CardContent>
+                )}
               </Card>
             );
           })()}
 
           {showJava && previewFile && (
-            <Card className="h-[380px] flex flex-col overflow-hidden animate-fade-in">
+            <Card className="order-1 h-[380px] flex flex-col overflow-hidden animate-fade-in">
               <CodeViewer
                 filePath={previewFile.path}
                 content={previewFile.content}

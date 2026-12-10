@@ -83,7 +83,7 @@ export function XboxControllerSvg({
   });
 
   return (
-    <svg ref={svgRef} viewBox="0 0 760 430" className="w-full max-w-[680px] select-none">
+    <svg ref={svgRef} viewBox="-30 20 820 400" className="w-full max-w-[860px] select-none">
       <defs>
         <radialGradient id="ambientHalo" cx="50%" cy="48%" r="48%">
           <stop offset="0%" stopColor="#142c4f" stopOpacity="0.65" />
@@ -324,8 +324,10 @@ export function XboxControllerSvg({
           anchor.align === "end"
             ? anchor.lx + 24
             : anchor.lx - 24;
-        const pillText = info.priority ? `#${info.priority} ${info.label}` : info.label;
-        const pillW = Math.max(76, pillText.length * 7.2 + 18);
+        const fullText = info.priority ? `#${info.priority} ${info.label}` : info.label;
+        // shortcut: truncate to keep pills inside the viewBox; full text lives in <title>
+        const pillText = fullText.length > 16 ? `${fullText.slice(0, 15)}…` : fullText;
+        const pillW = Math.max(80, pillText.length * 8 + 20);
         const pillX = anchor.align === "end" ? anchor.lx - pillW : anchor.lx;
 
         return (
@@ -336,6 +338,7 @@ export function XboxControllerSvg({
             onMouseLeave={() => onHoverButton(null)}
             className="cursor-pointer"
           >
+            <title>{fullText}</title>
             <path
               d={`M ${anchor.bx} ${anchor.by} L ${midX} ${anchor.ly} L ${anchor.lx} ${anchor.ly}`}
               fill="none"
@@ -350,9 +353,9 @@ export function XboxControllerSvg({
             />
             <rect
               x={pillX}
-              y={anchor.ly - 12}
+              y={anchor.ly - 13}
               width={pillW}
-              height={24}
+              height={26}
               rx={5}
               fill={isHighlighted ? "#142c4f" : "#131c2e"}
               stroke={isHighlighted ? "#60a5fa" : "#3b6bb5"}
@@ -363,7 +366,7 @@ export function XboxControllerSvg({
               y={anchor.ly + 4}
               textAnchor="middle"
               fill="#f1f5f9"
-              fontSize="10.5"
+              fontSize="13"
               fontWeight="600"
               fontFamily="monospace"
             >

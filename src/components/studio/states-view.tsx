@@ -193,7 +193,7 @@ function RequestFlowNode({ data }: NodeProps<Node<RequestNodeData>>) {
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {data.isInitial && (
-            <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-accent-fg">
+            <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent-fg">
               {tx("padrão", "default")}
             </span>
           )}
@@ -313,12 +313,12 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
               </span>
             )}
             {data.isInitial && (
-              <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[9px] uppercase text-accent-fg">
+              <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent-fg">
                 {tx("Inicial", "Initial")}
               </span>
             )}
             {data.isSecurity && (
-              <span className="rounded bg-amber-950/70 border border-amber-600/60 px-1.5 py-0.5 font-mono text-[9px] uppercase text-amber-300">
+              <span className="rounded bg-amber-950/70 border border-amber-600/60 px-1.5 py-0.5 font-mono text-[10px] uppercase text-amber-300">
                 Seg
               </span>
             )}
@@ -334,7 +334,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
                 {data.headline}
               </span>
             </div>
-            <span className="shrink-0 font-mono text-[9px] text-slate-400">
+            <span className="shrink-0 font-mono text-[10px] text-slate-400">
               {data.motorTag}
             </span>
           </div>
@@ -388,7 +388,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1.5 shrink-0 font-mono text-[9px] uppercase tracking-wider">
+            <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] uppercase tracking-wider">
               {data.isActive && <span className="text-sky-300">{tx("Ativo", "Active")}</span>}
               {data.isSelected && <span className="text-accent-fg">{tx("Editando", "Editing")}</span>}
             </div>
@@ -543,8 +543,8 @@ export function StatesView({
       const id = `state-${st.name}`;
       const isPrimary = entryStateSet.has(st.name);
       const defaultPos = isPrimary
-        ? { x: 286, y: 24 + primaryIdx++ * 168 }
-        : { x: 610, y: 24 + secondaryIdx++ * 168 };
+        ? { x: 250, y: 24 + primaryIdx++ * 168 }
+        : { x: 540, y: 24 + secondaryIdx++ * 168 };
       const pos = posRef.current[id] ?? defaultPos;
       stateYByName.set(st.name, pos.y);
 
@@ -837,13 +837,39 @@ export function StatesView({
     }
   }, []);
 
+  const fitSoon = useCallback((duration = 0) => {
+    [60, 450].forEach((ms) =>
+      setTimeout(() => rfInstanceRef.current?.fitView({ padding: "4%", duration }), ms),
+    );
+  }, []);
+
   const handleAutoOrganize = useCallback(() => {
     posRef.current = {};
     setLayoutTick((v) => v + 1);
-    setTimeout(() => {
-      rfInstanceRef.current?.fitView({ padding: 0.2, duration: 220 });
-    }, 30);
-  }, []);
+    fitSoon(220);
+  }, [fitSoon]);
+
+  // Reenquadra ao trocar de subsistema/alternar Mermaid e quando o canvas muda de tamanho.
+  const flowBoxRef = useRef<HTMLDivElement | null>(null);
+  const activeSubId = activeSub?.id;
+  useEffect(() => {
+    fitSoon();
+  }, [activeSubId, showMermaid, target, fitSoon]);
+
+  useEffect(() => {
+    const el = flowBoxRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let timer: ReturnType<typeof setTimeout>;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => rfInstanceRef.current?.fitView({ padding: "4%" }), 120);
+    });
+    ro.observe(el);
+    return () => {
+      clearTimeout(timer);
+      ro.disconnect();
+    };
+  }, [activeSubId, showMermaid, target]);
 
   const selectedBindingObj =
     selectedEdge?.kind === "binding"
@@ -978,7 +1004,7 @@ export function StatesView({
           className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start animate-fade-in"
         >
           {/* Left Interactive Visual Logic Builder or Mermaid */}
-          <Card className="xl:col-span-7 h-[620px] flex flex-col overflow-hidden">
+          <Card className="xl:col-span-7 h-[640px] xl:h-[calc(100vh-11rem)] xl:min-h-[600px] xl:sticky xl:top-4 flex flex-col overflow-hidden">
             {/* Top Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-panel px-3.5 py-2.5">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -1123,12 +1149,13 @@ export function StatesView({
                 </pre>
               </div>
             ) : (
-              <div className="flex-1 min-h-0 h-full w-full bg-void">
+              <div ref={flowBoxRef} className="relative flex-1 min-h-0 w-full bg-void">
                 <ReactFlow
                   nodes={nodes}
                   edges={edges}
                   onInit={(inst) => {
                     rfInstanceRef.current = inst;
+                    fitSoon();
                   }}
                   onNodesChange={onNodesChange}
                   onNodeDragStop={onNodeDragStop}
@@ -1141,7 +1168,8 @@ export function StatesView({
                   connectionLineStyle={{ stroke: "#38bdf8", strokeWidth: 2 }}
                   deleteKeyCode={null}
                   fitView
-                  fitViewOptions={{ padding: 0.2 }}
+                  fitViewOptions={{ padding: "4%" }}
+                  minZoom={0.3}
                 >
                   <Background
                     variant={BackgroundVariant.Dots}
