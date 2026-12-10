@@ -1243,7 +1243,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
         </div>
       )}
 
-      <ResizableSplit id="arena-tab" defaultLeft={67} minLeft={45} minRight={22}>
+      <ResizableSplit id="arena-tab" defaultLeft={72} minLeft={45} minRight={22}>
         {/* Left: Blueprint Stage */}
         <Card data-tour="arena-zones" className="overflow-hidden bg-void border-hairline">
           {/* Compact Blueprint Toolbar */}

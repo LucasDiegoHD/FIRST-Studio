@@ -1622,35 +1622,31 @@ export function AutonomousTab({
         </div>
       )}
 
-      {!auto.enabled && (
+      {(!auto.enabled || !dtEnabled) && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-            <span>
-              {tr("Autônomos ainda não incluídos no código Java exportado — você já pode desenhar e simular normalmente aqui.", "Autos are not yet included in the exported Java code — you can still draw and simulate here.")}
-            </span>
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-4 w-4 text-amber-400 shrink-0" />
+            <ul className="space-y-0.5">
+              {!auto.enabled && (
+                <li>{tr("Autônomos fora do Java exportado — você já pode desenhar e simular aqui.", "Autos are not in the exported Java yet — you can still draw and simulate here.")}</li>
+              )}
+              {!dtEnabled && (
+                <li>{tr("Drivetrain desativado: prévia usa 0,62 m. Ative a tração no Robô para gerar AutoBuilder e settings.json.", "Drivetrain disabled: preview uses 0.62 m. Enable it in Robot to generate AutoBuilder and settings.json.")}</li>
+              )}
+            </ul>
           </div>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => patchAuto((prev) => ({ ...prev, enabled: true }))}
-          >
-            {tr("Ativar na Exportação", "Enable in Export")}
-          </Button>
-        </div>
-      )}
-
-      {!dtEnabled && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-200">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-            <span>
-              {tr("Drivetrain desativado: usando dimensões padrão (0,62 m) na prévia. Ative a tração na aba Robô para gerar AutoBuilder e settings.json.", "Drivetrain disabled: using default dimensions (0.62 m) in the preview. Enable the drivetrain in the Robot tab to generate AutoBuilder and settings.json.")}
-            </span>
+          <div className="flex flex-wrap gap-2">
+            {!auto.enabled && (
+              <Button size="sm" variant="outline" onClick={() => patchAuto((prev) => ({ ...prev, enabled: true }))}>
+                {tr("Ativar na Exportação", "Enable in Export")}
+              </Button>
+            )}
+            {!dtEnabled && (
+              <Button size="sm" variant="outline" onClick={() => setActiveTab("subsystems")}>
+                {tr("Ir para Robô", "Go to Robot")}
+              </Button>
+            )}
           </div>
-          <Button size="sm" variant="outline" onClick={() => setActiveTab("subsystems")}>
-            {tr("Ir para Robô", "Go to Robot")}
-          </Button>
         </div>
       )}
 

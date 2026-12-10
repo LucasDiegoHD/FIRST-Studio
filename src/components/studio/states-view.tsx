@@ -429,6 +429,7 @@ export function StatesView({
     generatedFiles,
     issues,
     focusRequest,
+    setActiveTab,
     t, tr: tx,
   } = useProject();
 
@@ -964,8 +965,11 @@ export function StatesView({
         </div>
       ) : !activeSub ? (
         <Card className="animate-fade-in">
-          <CardContent className="flex items-center justify-center py-16 text-sm text-slate-400">
+          <CardContent className="flex flex-col items-center justify-center gap-4 py-16 text-sm text-slate-400">
             {t("fsm.no_subsystems")}
+            <Button size="sm" variant="outline" onClick={() => setActiveTab("subsystems")}>
+              {tx("Ir para o Editor do Robô", "Go to Robot Editor")}
+            </Button>
           </CardContent>
         </Card>
       ) : (

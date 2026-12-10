@@ -100,7 +100,7 @@ export function RebuiltFieldBackdrop({
           textAnchor="middle"
           dominantBaseline="central"
           fill="#f8fafc"
-          fontSize={0.2}
+          fontSize={0.26}
           fontFamily="monospace"
           fontWeight={700}
         >
@@ -141,7 +141,7 @@ export function RebuiltFieldBackdrop({
           dominantBaseline="central"
           fill="#e2e8f0"
           fillOpacity={0.92}
-          fontSize={0.175}
+          fontSize={0.24}
           fontFamily="monospace"
           fontWeight={700}
         >
@@ -198,7 +198,7 @@ export function RebuiltFieldBackdrop({
             textAnchor="middle"
             fill="#60a5fa"
             fillOpacity={0.24}
-            fontSize={0.22}
+            fontSize={0.28}
             fontFamily="monospace"
             fontWeight={700}
           >
@@ -210,7 +210,7 @@ export function RebuiltFieldBackdrop({
             textAnchor="middle"
             fill="#f87171"
             fillOpacity={0.24}
-            fontSize={0.22}
+            fontSize={0.28}
             fontFamily="monospace"
             fontWeight={700}
           >
@@ -225,7 +225,7 @@ export function RebuiltFieldBackdrop({
         y={fieldW + 0.3}
         textAnchor="middle"
         fill="#475569"
-        fontSize={0.175}
+        fontSize={0.24}
         fontFamily="monospace"
       >
         0m
@@ -251,7 +251,7 @@ export function RebuiltFieldBackdrop({
                 y={fieldW + 0.3}
                 textAnchor="middle"
                 fill="#475569"
-                fontSize={0.175}
+                fontSize={0.24}
                 fontFamily="monospace"
               >
                 {x}m
@@ -289,7 +289,7 @@ export function RebuiltFieldBackdrop({
                 textAnchor="middle"
                 dominantBaseline="central"
                 fill="#475569"
-                fontSize={0.175}
+                fontSize={0.24}
                 fontFamily="monospace"
               >
                 {y}m
@@ -322,7 +322,7 @@ export function RebuiltFieldBackdrop({
                   textAnchor="middle"
                   dominantBaseline="central"
                   fill="#93c5fd"
-                  fontSize={0.18}
+                  fontSize={0.24}
                   fontFamily="monospace"
                   fontWeight={700}
                 >
@@ -345,7 +345,7 @@ export function RebuiltFieldBackdrop({
                   textAnchor="middle"
                   dominantBaseline="central"
                   fill="#fca5a5"
-                  fontSize={0.18}
+                  fontSize={0.24}
                   fontFamily="monospace"
                   fontWeight={700}
                 >
@@ -413,7 +413,7 @@ export function RebuiltFieldBackdrop({
             textAnchor="middle"
             fill="#94a3b8"
             fillOpacity={0.55}
-            fontSize={0.22}
+            fontSize={0.28}
             fontFamily="monospace"
             fontWeight={700}
           >
@@ -430,7 +430,7 @@ export function RebuiltFieldBackdrop({
                 {svgRect(t, { rx: 0.05, fill: "#0d1b36", stroke: "#60a5fa", strokeWidth: 0.04 })}
                 <line x1={t.x1} y1={topY + 0.12} x2={t.x2} y2={topY + 0.12} stroke="#93c5fd" strokeOpacity={0.45} strokeWidth={0.05} />
                 <line x1={t.x1} y1={botY - 0.12} x2={t.x2} y2={botY - 0.12} stroke="#93c5fd" strokeOpacity={0.45} strokeWidth={0.05} />
-                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#bfdbfe" fontSize={0.19} fontFamily="monospace" fontWeight={700}>
+                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#bfdbfe" fontSize={0.25} fontFamily="monospace" fontWeight={700}>
                   TRENCH
                 </text>
               </g>
@@ -446,7 +446,7 @@ export function RebuiltFieldBackdrop({
                 {svgRect(t, { rx: 0.05, fill: "#291019", stroke: "#f87171", strokeWidth: 0.04 })}
                 <line x1={t.x1} y1={topY + 0.12} x2={t.x2} y2={topY + 0.12} stroke="#fca5a5" strokeOpacity={0.45} strokeWidth={0.05} />
                 <line x1={t.x1} y1={botY - 0.12} x2={t.x2} y2={botY - 0.12} stroke="#fca5a5" strokeOpacity={0.45} strokeWidth={0.05} />
-                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#fecaca" fontSize={0.19} fontFamily="monospace" fontWeight={700}>
+                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#fecaca" fontSize={0.25} fontFamily="monospace" fontWeight={700}>
                   TRENCH
                 </text>
               </g>
@@ -460,7 +460,7 @@ export function RebuiltFieldBackdrop({
               <g key={`blue-bump-${i}`}>
                 {svgRect(b, { rx: 0.04, fill: `url(#${idPrefix}-blue-bump-grad)`, stroke: "#475569", strokeWidth: 0.035 })}
                 <rect x={cx - 0.36} y={cy - 0.15} width={0.72} height={0.3} rx={0.06} fill="#0b1220" fillOpacity={0.75} />
-                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#cbd5e1" fontSize={0.18} fontFamily="monospace" fontWeight={700}>
+                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#cbd5e1" fontSize={0.24} fontFamily="monospace" fontWeight={700}>
                   BUMP
                 </text>
               </g>
@@ -473,7 +473,7 @@ export function RebuiltFieldBackdrop({
               <g key={`red-bump-${i}`}>
                 {svgRect(b, { rx: 0.04, fill: `url(#${idPrefix}-red-bump-grad)`, stroke: "#475569", strokeWidth: 0.035 })}
                 <rect x={cx - 0.36} y={cy - 0.15} width={0.72} height={0.3} rx={0.06} fill="#0b1220" fillOpacity={0.75} />
-                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#cbd5e1" fontSize={0.18} fontFamily="monospace" fontWeight={700}>
+                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#cbd5e1" fontSize={0.24} fontFamily="monospace" fontWeight={700}>
                   BUMP
                 </text>
               </g>
@@ -492,7 +492,7 @@ export function RebuiltFieldBackdrop({
             return (
               <g key={tw.key}>
                 {svgRect(tw.rect, { rx: 0.05, fill: tw.fill, stroke: tw.stroke, strokeWidth: 0.04 })}
-                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#e2e8f0" fontSize={0.19} fontFamily="monospace" fontWeight={700}>
+                <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#e2e8f0" fontSize={0.25} fontFamily="monospace" fontWeight={700}>
                   TOWER
                 </text>
               </g>
