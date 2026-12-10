@@ -1,6 +1,6 @@
 # Contexto de Sessão — FIRST Studio
 
-> Documento de retomada atualizado em **2026-12-02**. Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** + atualizações pós-Fase 7 (`136929a`, `4e81946`, `2218bb5`, `608d7a2`, `fea3e01`) + polimentos do PathPlanner Visualizer (commit atual).
+> Documento de retomada atualizado em **2026-12-10** (rodada de UI: ver "Rodada de UI"). Leia este arquivo para ver o histórico completo — **Fases 1 a 7 concluídas** + atualizações pós-Fase 7 (`136929a`, `4e81946`, `2218bb5`, `608d7a2`, `fea3e01`) + polimentos do PathPlanner Visualizer (commit atual).
 
 ---
 
@@ -138,6 +138,17 @@ Feitos nesta ordem, todos em `src/components/studio/autonomous-tab.tsx` + camada
 - **Campos numéricos:** `useNumberDraft` em `src/components/ui/input.tsx` (usado por `Input` e `UnitInput`) deixa apagar o campo antes de digitar. Corrigiu o ID do líder do Tank (2 → Backspace → 7 virava 27).
 - **Anti-Tipping:** `supportsAntiTipping(dt)` (não Tank e com IMU) esconde o bloco na UI e o gerador ignora em projetos antigos. Os avisos `dt-antitip-*` saíram do validador.
 - **Apagar subsistema:** `removeSubsystemFromProject` (`skeleton.ts`) também remove os estados/requests da SuperStructure em que só ele agia, os botões do piloto para eles, transições e condições nos sensores dele e os overrides do copiloto.
+
+---
+
+### ✅ Rodada de UI (2026-12-10)
+- **Tração:** `DrivetrainPickerDialog` (`drivetrain-picker-dialog.tsx`) abre ao clicar/soltar "Tração" na paleta ou no botão do estado vazio do Editor do Robô quando ainda não há drivetrain (5 bases + presets). `removeDrivetrain()` em `project-context.tsx` apaga de verdade (config padrão `enabled:false`, `driveContextStub:true`, tira seleção); usada pela lixeira do `DrivetrainPanel` e por Backspace/Delete em `studio-shell.tsx`, que também deixou de cair no 1º subsistema com a Tração selecionada. Sem confirmação (toast + `Ctrl+Z`).
+- **Editor do Robô:** canvas "Seu Robô" com altura adaptativa (230–440px), presets da Tração num `<details>` recolhido, cabeçalho do painel em uma linha (título pode truncar).
+- **Estados & FSM:** lista de estados em chips compactos, fontes ≥ 11px, `fitView` com padding `"8%"` e `maxZoom` 1.6 (padding numérico era ignorado e cortava nós), card do diagrama com altura limitada (480–620px). Estado vazio tem botão "Ir para o Editor do Robô".
+- **Controles:** Xbox maior com callouts legíveis, cards Tração / Inverter / Rotas AD* recolhíveis, "+ E" virou "+ Condição", estado vazio com passos. **O redesenho realista do controle (corpo carbono, D-pad chanfrado) foi rejeitado por fugir da identidade visual: `xbox-svg.tsx` voltou à versão do commit `d1c538d`. Não refazer sem pedir.**
+- **Autônomos / Arena:** um único aviso âmbar em Autônomos; rótulos do campo SVG ~0.24–0.28 e `ResizableSplit` da Arena em 72/28; painel "Modelos 2026" sem corte.
+- **Teste de UI:** Playwright em `D:\.tmp\pw` (`full.mjs` carrega Competition + Swerve CTRE e fotografa Alt+1…6 em `shots/`). Dev server em `:3000`.
+- **Pendências de UI (não verificadas):** telas < 1600px (ex.: 1366×768), Hood/Indexer no Estados & FSM, subsistema com muitos estados, modo toMermaid, Autônomos em Rotinas/Grade AD*/Config & Código, aba Operador/Copiloto, vista Fluxo SuperStructure. Diagrama FSM fica em zoom ~0,8 com poucos estados.
 
 ---
 
