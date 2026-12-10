@@ -130,7 +130,7 @@ export function RequestsPanel({
                   <button
                     type="button"
                     onClick={onSwitchToBindings}
-                    className="shrink-0 rounded-md border border-emerald-700/50 bg-emerald-950/50 px-2 py-1 font-mono text-[10px] text-emerald-300 hover:border-emerald-500 transition-colors cursor-pointer"
+                    className="shrink-0 rounded-md border border-emerald-700/50 bg-emerald-950/50 px-2 py-1 font-mono text-[11px] text-emerald-300 hover:border-emerald-500 transition-colors cursor-pointer"
                     title={tr("Ver na aba Ligações", "View in the Bindings tab")}
                   >
                     → {binding.goalState}
@@ -139,7 +139,7 @@ export function RequestsPanel({
                   <div className="flex items-center gap-1 shrink-0">
                     <Badge
                       variant="outline"
-                      className="text-[10px] text-amber-300 border-amber-700/60"
+                      className="text-[11px] text-amber-300 border-amber-700/60"
                     >
                       {t("fsm.unbound")}
                     </Badge>

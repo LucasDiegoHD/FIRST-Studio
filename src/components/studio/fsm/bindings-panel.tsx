@@ -67,7 +67,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
             <div className="space-y-2 rounded-lg border border-hairline bg-panel p-2.5">
               <div className="grid grid-cols-12 gap-1.5 items-end">
                 <div className="col-span-4 space-y-1">
-                  <span className="block font-mono text-[10px] uppercase text-slate-400">
+                  <span className="block font-mono text-[11px] uppercase text-slate-400">
                     {t("fsm.col_request")}
                   </span>
                   <Select
@@ -91,7 +91,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
                 </div>
 
                 <div className="col-span-4 space-y-1">
-                  <span className="flex items-center gap-1 font-mono text-[10px] uppercase text-slate-400">
+                  <span className="flex items-center gap-1 font-mono text-[11px] uppercase text-slate-400">
                     <ArrowRight className="h-2.5 w-2.5 text-sky-400" />
                     {t("fsm.col_entry")}
                   </span>
@@ -116,7 +116,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
                 </div>
 
                 <div className="col-span-3 space-y-1">
-                  <span className="flex items-center gap-1 font-mono text-[10px] uppercase text-slate-400">
+                  <span className="flex items-center gap-1 font-mono text-[11px] uppercase text-slate-400">
                     <ArrowRight className="h-2.5 w-2.5 text-sky-400" />
                     {t("fsm.col_goal")}
                   </span>
@@ -159,7 +159,7 @@ export function BindingsPanel({ subsystem }: { subsystem: MotorSubsystemConfig }
               </div>
 
               <div className="flex flex-wrap items-center gap-1.5 border-t border-hairline/70 pt-2">
-                <span className="font-mono text-[10px] uppercase text-slate-400 mr-1">
+                <span className="font-mono text-[11px] uppercase text-slate-400 mr-1">
                   {t("fsm.col_intermediate")}:
                 </span>
                 {binding.intermediateStates.length === 0 && (

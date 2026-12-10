@@ -193,7 +193,7 @@ function RequestFlowNode({ data }: NodeProps<Node<RequestNodeData>>) {
         </div>
         <div className="flex items-center gap-1 shrink-0">
           {data.isInitial && (
-            <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent-fg">
+            <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[11px] uppercase text-accent-fg">
               {tx("padrão", "default")}
             </span>
           )}
@@ -201,7 +201,7 @@ function RequestFlowNode({ data }: NodeProps<Node<RequestNodeData>>) {
         </div>
       </div>
       <p
-        className={`mt-1 text-[10px] truncate ${
+        className={`mt-1 text-[11px] truncate ${
           !data.isBound
             ? "text-amber-300"
             : data.isActive
@@ -307,18 +307,18 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
           </span>
           <div className="flex items-center gap-1 shrink-0">
             {data.errorCount > 0 && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 font-mono text-[11px] font-bold text-white">
                 <AlertTriangle className="h-2.5 w-2.5" />
                 {data.errorCount}
               </span>
             )}
             {data.isInitial && (
-              <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[10px] uppercase text-accent-fg">
+              <span className="rounded bg-accent border border-accent-border/70 px-1.5 py-0.5 font-mono text-[11px] uppercase text-accent-fg">
                 {tx("Inicial", "Initial")}
               </span>
             )}
             {data.isSecurity && (
-              <span className="rounded bg-amber-950/70 border border-amber-600/60 px-1.5 py-0.5 font-mono text-[10px] uppercase text-amber-300">
+              <span className="rounded bg-amber-950/70 border border-amber-600/60 px-1.5 py-0.5 font-mono text-[11px] uppercase text-amber-300">
                 Seg
               </span>
             )}
@@ -334,7 +334,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
                 {data.headline}
               </span>
             </div>
-            <span className="shrink-0 font-mono text-[10px] text-slate-400">
+            <span className="shrink-0 font-mono text-[11px] text-slate-400">
               {data.motorTag}
             </span>
           </div>
@@ -357,13 +357,13 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
           )}
 
           {data.subtext && (
-            <p className="truncate font-mono text-[10px] text-slate-500">{data.subtext}</p>
+            <p className="truncate font-mono text-[11px] text-slate-500">{data.subtext}</p>
           )}
         </div>
 
         {/* Footer Extras & Status */}
         {showFooter && (
-          <div className="flex items-center justify-between gap-2 text-[10px]">
+          <div className="flex items-center justify-between gap-2 text-[11px]">
             <div className="flex items-center gap-1 min-w-0">
               {data.hasLed && (
                 <span className="inline-flex items-center gap-0.5 rounded bg-lime-950/60 border border-lime-700/40 px-1.5 py-0.5 text-lime-300">
@@ -388,7 +388,7 @@ function FsmStateFlowNode({ data }: NodeProps<Node<FsmStateNodeData>>) {
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px] uppercase tracking-wider">
+            <div className="flex items-center gap-1.5 shrink-0 font-mono text-[11px] uppercase tracking-wider">
               {data.isActive && <span className="text-sky-300">{tx("Ativo", "Active")}</span>}
               {data.isSelected && <span className="text-accent-fg">{tx("Editando", "Editing")}</span>}
             </div>
@@ -444,6 +444,7 @@ export function StatesView({
   const [showSuperJava, setShowSuperJava] = useState(false);
   const posRef = useRef<Record<string, { x: number; y: number }>>({});
   const rfInstanceRef = useRef<ReactFlowInstance | null>(null);
+  const dimFitRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     setTarget(initialTarget);
@@ -630,8 +631,20 @@ export function StatesView({
     setNodes(computedNodes);
   }, [computedNodes]);
 
+  // Reenquadra quando o conjunto/posições dos nós muda (trocar subsistema, Organizar, +Estado).
+  const layoutSig = computedNodes.map((n) => `${n.id}:${Math.round(n.position.x)},${Math.round(n.position.y)}`).join("|");
+  useEffect(() => {
+    const timers = [80, 400].map((ms) => setTimeout(() => rfInstanceRef.current?.fitView({ padding: "8%", maxZoom: 1.6 }), ms));
+    return () => timers.forEach(clearTimeout);
+  }, [layoutSig]);
+
   const onNodesChange: OnNodesChange<Node> = useCallback((changes) => {
     setNodes((nds) => changes.applyTo(nds));
+    // Reenquadra quando os nós terminam de ser medidos (fontes/primeira renderização).
+    if (changes.getByType("dimensions").length > 0) {
+      clearTimeout(dimFitRef.current);
+      dimFitRef.current = setTimeout(() => rfInstanceRef.current?.fitView({ padding: "8%", maxZoom: 1.6 }), 100);
+    }
   }, []);
 
   const onNodeDragStop: OnNodeDrag<Node> = useCallback((_event, node) => {
@@ -838,8 +851,8 @@ export function StatesView({
   }, []);
 
   const fitSoon = useCallback((duration = 0) => {
-    [60, 450].forEach((ms) =>
-      setTimeout(() => rfInstanceRef.current?.fitView({ padding: "4%", duration }), ms),
+    [60, 300, 800, 1600].forEach((ms) =>
+      setTimeout(() => rfInstanceRef.current?.fitView({ padding: "8%", maxZoom: 1.6, duration }), ms),
     );
   }, []);
 
@@ -862,7 +875,7 @@ export function StatesView({
     let timer: ReturnType<typeof setTimeout>;
     const ro = new ResizeObserver(() => {
       clearTimeout(timer);
-      timer = setTimeout(() => rfInstanceRef.current?.fitView({ padding: "4%" }), 120);
+      timer = setTimeout(() => rfInstanceRef.current?.fitView({ padding: "8%", maxZoom: 1.6 }), 120);
     });
     ro.observe(el);
     return () => {
@@ -1004,10 +1017,10 @@ export function StatesView({
           className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start animate-fade-in"
         >
           {/* Left Interactive Visual Logic Builder or Mermaid */}
-          <Card className="xl:col-span-7 h-[640px] xl:h-[calc(100vh-11rem)] xl:min-h-[600px] xl:sticky xl:top-4 flex flex-col overflow-hidden">
+          <Card className="xl:col-span-7 h-[520px] xl:h-[clamp(480px,calc(100vh-14rem),620px)] xl:sticky xl:top-4 flex flex-col overflow-hidden">
             {/* Top Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-panel px-3.5 py-2.5">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-hairline bg-void/60 p-1">
                 <Button
                   size="sm"
                   variant="outline"
@@ -1068,10 +1081,10 @@ export function StatesView({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {motorHw && (
                   <span
-                    className="hidden md:inline-flex items-center gap-1 rounded-md border border-line-hover bg-[#131d31] px-2 py-0.5 font-mono text-[10px] text-accent-fg"
+                    className="hidden md:inline-flex items-center gap-1 rounded-md border border-line-hover bg-[#131d31] px-2 py-0.5 font-mono text-[11px] text-accent-fg"
                     title={tx("Motor configurado no Editor do Robô (fixo neste subsistema)", "Motor configured in the Robot Editor (fixed for this subsystem)")}
                   >
                     <Lock className="h-2.5 w-2.5 shrink-0" />
@@ -1108,7 +1121,7 @@ export function StatesView({
             {/* Interactive Simulation Step Strip */}
             {!showMermaid && (simTransitions.length > 0 || simTimeoutTarget || validOverride) && (
               <div className="flex flex-wrap items-center gap-1.5 border-b border-hairline bg-[#0d1526] px-3.5 py-1.5 text-[11px]">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400 mr-1">
+                <span className="font-mono text-[11px] uppercase tracking-wider text-slate-400 mr-1">
                   {tx("Simular em", "Simulate in")}{" "}{activeSimState}:
                 </span>
                 {simTransitions.map((tr) => (
@@ -1168,7 +1181,7 @@ export function StatesView({
                   connectionLineStyle={{ stroke: "#38bdf8", strokeWidth: 2 }}
                   deleteKeyCode={null}
                   fitView
-                  fitViewOptions={{ padding: "4%" }}
+                  fitViewOptions={{ padding: "8%", maxZoom: 1.6 }}
                   minZoom={0.3}
                 >
                   <Background
@@ -1464,9 +1477,9 @@ export function StatesView({
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span className="font-mono text-[10px] text-accent-fg">{tab.count}</span>
+                    <span className="font-mono text-[11px] text-accent-fg">{tab.count}</span>
                     {tab.errors > 0 && (
-                      <span className="rounded-full bg-rose-600 px-1.5 py-0.2 font-mono text-[10px] font-bold text-white">
+                      <span className="rounded-full bg-rose-600 px-1.5 py-0.2 font-mono text-[11px] font-bold text-white">
                         {tab.errors}
                       </span>
                     )}

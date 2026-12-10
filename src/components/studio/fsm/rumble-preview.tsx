@@ -184,14 +184,14 @@ export function RumblePreview({
   return (
     <div className="rounded border border-hairline bg-sunken p-2">
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
           {locale === "pt" ? "Prévia de Vibração" : "Rumble Preview"}
         </span>
         <button
           type="button"
           onClick={handleTest}
           disabled={status === "playing"}
-          className="inline-flex items-center gap-1 rounded border border-[#324669] bg-[#141e30] px-2 py-0.5 text-[10px] text-slate-200 hover:border-cyan-500/60 hover:text-white disabled:opacity-50"
+          className="inline-flex items-center gap-1 rounded border border-[#324669] bg-[#141e30] px-2 py-0.5 text-[11px] text-slate-200 hover:border-cyan-500/60 hover:text-white disabled:opacity-50"
         >
           <Vibrate className="h-3 w-3 text-cyan-300" />
           {status === "playing"
@@ -225,7 +225,7 @@ export function RumblePreview({
         />
       </svg>
 
-      <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
+      <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
         <span className="flex items-center gap-2">
           <span className="inline-flex items-center gap-1 text-sky-300">
             <span className="h-1.5 w-2.5 rounded-sm bg-sky-400" /> Heavy

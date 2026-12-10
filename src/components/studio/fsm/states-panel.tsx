@@ -401,7 +401,7 @@ export function StatesPanel({
       </div>
 
       {/* Compact State Selector Strip */}
-      <div className="space-y-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {subsystem.fsm.states.map((item, itemIdx) => {
           const isSelected = itemIdx === activeIdx;
           const isInit = item.name === subsystem.fsm.initialState;
@@ -416,7 +416,8 @@ export function StatesPanel({
               key={`${item.name}-${itemIdx}`}
               type="button"
               onClick={() => onSelectState(item.name)}
-              className={`w-full rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 text-left transition-all cursor-pointer ${
+              title={summarizePrimaryAction(item).text}
+              className={`max-w-full rounded-lg border px-2 py-1 flex items-center gap-1.5 text-left transition-all cursor-pointer ${
                 errCount > 0
                   ? "border-rose-500/80 bg-[#1c1624]"
                   : isSelected
@@ -429,33 +430,30 @@ export function StatesPanel({
                   {item.name}
                 </span>
                 {isInit && (
-                  <span className="shrink-0 rounded bg-accent border border-accent-border/70 px-1.5 py-0.2 font-mono text-[9px] uppercase text-accent-fg">
+                  <span className="shrink-0 rounded bg-accent border border-accent-border/70 px-1.5 py-0.2 font-mono text-[11px] uppercase text-accent-fg">
                     {tr("Inicial", "Initial")}
                   </span>
                 )}
                 {isSec && (
-                  <span className="shrink-0 rounded bg-amber-950/70 border border-amber-600/60 px-1.5 py-0.2 font-mono text-[9px] uppercase text-amber-300">
+                  <span className="shrink-0 rounded bg-amber-950/70 border border-amber-600/60 px-1.5 py-0.2 font-mono text-[11px] uppercase text-amber-300">
                     Seg
                   </span>
                 )}
                 {errCount > 0 && (
-                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-600 px-1.5 py-0.2 font-mono text-[9px] font-bold text-white">
+                  <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-rose-600 px-1.5 py-0.2 font-mono text-[11px] font-bold text-white">
                     <AlertTriangle className="h-2.5 w-2.5" />
                     {errCount}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2 shrink-0 font-mono text-[10px] text-slate-400">
-                <span className={summarizePrimaryAction(item).tone}>
-                  {summarizePrimaryAction(item).text}
-                </span>
+              <div className="flex items-center gap-1 shrink-0 font-mono text-[11px] text-slate-400">
                 {item.actions.length > 1 && (
-                  <span className="rounded bg-void px-1.5 py-0.5 text-[9px] text-sky-300">
+                  <span className="rounded bg-void px-1.5 py-0.5 text-[11px] text-sky-300">
                     +{item.actions.length - 1}
                   </span>
                 )}
                 {trCount > 0 && (
-                  <span className="rounded bg-void px-1.5 py-0.5 text-[9px] text-cyan-300">
+                  <span className="rounded bg-void px-1.5 py-0.5 text-[11px] text-cyan-300">
                     {trCount}T
                   </span>
                 )}
@@ -478,7 +476,7 @@ export function StatesPanel({
               onRenamed={onSelectState}
             />
           </Field>
-          <Badge variant="outline" className="font-mono text-[10px] shrink-0">
+          <Badge variant="outline" className="font-mono text-[11px] shrink-0">
             {st.actions.length} {st.actions.length === 1 ? tr("ação", "action") : tr("ações", "actions")}
           </Badge>
           <Button
@@ -516,7 +514,7 @@ export function StatesPanel({
                     <>
                       <span className="truncate font-medium text-slate-100">{subsystem.name}</span>
                       <span
-                        className="inline-flex shrink-0 items-center gap-1 rounded border border-line-hover bg-[#131d31] px-1.5 py-0.5 font-mono text-[10px] text-accent-fg"
+                        className="inline-flex shrink-0 items-center gap-1 rounded border border-line-hover bg-[#131d31] px-1.5 py-0.5 font-mono text-[11px] text-accent-fg"
                         title={tr("Motor real configurado no Editor do Robô (fixo neste subsistema)", "Real motor configured in the Robot Editor (fixed for this subsystem)")}
                       >
                         <Lock className="h-2.5 w-2.5" />
@@ -974,12 +972,12 @@ export function StatesPanel({
             onClick={() => setShowTiming((v) => !v)}
             className="flex w-full items-center justify-between text-left cursor-pointer"
           >
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-400 hover:text-slate-200">
+            <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-slate-400 hover:text-slate-200">
               {showTiming ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
               <Clock className="h-3 w-3 text-slate-400" />
               {tr("Tempos & Timeout", "Timing & Timeout")}
             </span>
-            <span className="font-mono text-[10px] text-slate-400">
+            <span className="font-mono text-[11px] text-slate-400">
               {timingSummary || tr("opcional", "optional")}
             </span>
           </button>
@@ -1085,7 +1083,7 @@ export function StatesPanel({
             <button
               type="button"
               onClick={() => setShowTransitions((v) => !v)}
-              className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer"
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-wider text-slate-400 hover:text-slate-200 cursor-pointer"
             >
               {showTransitions ? (
                 <ChevronDown className="h-3 w-3" />

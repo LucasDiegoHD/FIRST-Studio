@@ -1145,7 +1145,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
           textAnchor="middle"
           dominantBaseline="central"
           fill="#f8fafc"
-          fontSize={0.2}
+          fontSize={0.25}
           fontFamily="monospace"
           fontWeight={700}
         >
@@ -1186,7 +1186,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
           dominantBaseline="central"
           fill="#e2e8f0"
           fillOpacity={0.92}
-          fontSize={0.175}
+          fontSize={0.25}
           fontFamily="monospace"
           fontWeight={700}
           letterSpacing={0.02}
@@ -1630,7 +1630,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                   y={fieldW + 0.3}
                   textAnchor="middle"
                   fill="#475569"
-                  fontSize={0.175}
+                  fontSize={0.24}
                   fontFamily="monospace"
                 >
                   0m
@@ -1661,7 +1661,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           y={fieldW + 0.3}
                           textAnchor="middle"
                           fill="#475569"
-                          fontSize={0.175}
+                          fontSize={0.24}
                           fontFamily="monospace"
                         >
                           {x}m
@@ -1697,7 +1697,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           textAnchor="middle"
                           dominantBaseline="central"
                           fill="#475569"
-                          fontSize={0.175}
+                          fontSize={0.24}
                           fontFamily="monospace"
                         >
                           {y}m
@@ -1732,7 +1732,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                             textAnchor="middle"
                             dominantBaseline="central"
                             fill="#93c5fd"
-                            fontSize={0.18}
+                            fontSize={0.24}
                             fontFamily="monospace"
                             fontWeight={700}
                           >
@@ -1755,7 +1755,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                             textAnchor="middle"
                             dominantBaseline="central"
                             fill="#fca5a5"
-                            fontSize={0.18}
+                            fontSize={0.24}
                             fontFamily="monospace"
                             fontWeight={700}
                           >
@@ -1853,7 +1853,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           <rect x={t.x2 - 0.16} y={topY + 0.04} width={0.12} height={0.12} fill="#93c5fd" fillOpacity={0.75} />
                           <rect x={t.x1 + 0.04} y={botY - 0.16} width={0.12} height={0.12} fill="#93c5fd" fillOpacity={0.75} />
                           <rect x={t.x2 - 0.16} y={botY - 0.16} width={0.12} height={0.12} fill="#93c5fd" fillOpacity={0.75} />
-                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#bfdbfe" fontSize={0.19} fontFamily="monospace" fontWeight={700}>
+                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#bfdbfe" fontSize={0.24} fontFamily="monospace" fontWeight={700}>
                             TRENCH
                           </text>
                         </g>
@@ -1879,7 +1879,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           <rect x={t.x2 - 0.16} y={topY + 0.04} width={0.12} height={0.12} fill="#fca5a5" fillOpacity={0.75} />
                           <rect x={t.x1 + 0.04} y={botY - 0.16} width={0.12} height={0.12} fill="#fca5a5" fillOpacity={0.75} />
                           <rect x={t.x2 - 0.16} y={botY - 0.16} width={0.12} height={0.12} fill="#fca5a5" fillOpacity={0.75} />
-                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#fecaca" fontSize={0.19} fontFamily="monospace" fontWeight={700}>
+                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#fecaca" fontSize={0.24} fontFamily="monospace" fontWeight={700}>
                             TRENCH
                           </text>
                         </g>
@@ -1906,7 +1906,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           <text x={cx - 0.25} y={botY - 0.25} textAnchor="middle" fill="#93c5fd" fillOpacity={0.55} fontSize={0.22} fontFamily="monospace">›</text>
                           <text x={cx + 0.25} y={botY - 0.25} textAnchor="middle" fill="#93c5fd" fillOpacity={0.55} fontSize={0.22} fontFamily="monospace">‹</text>
                           <rect x={cx - 0.36} y={cy - 0.15} width={0.72} height={0.3} rx={0.06} fill="#0b1220" fillOpacity={0.75} />
-                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#cbd5e1" fontSize={0.18} fontFamily="monospace" fontWeight={700}>
+                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#cbd5e1" fontSize={0.24} fontFamily="monospace" fontWeight={700}>
                             BUMP
                           </text>
                         </g>
@@ -1931,7 +1931,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           <text x={cx - 0.25} y={botY - 0.25} textAnchor="middle" fill="#fca5a5" fillOpacity={0.55} fontSize={0.22} fontFamily="monospace">›</text>
                           <text x={cx + 0.25} y={botY - 0.25} textAnchor="middle" fill="#fca5a5" fillOpacity={0.55} fontSize={0.22} fontFamily="monospace">‹</text>
                           <rect x={cx - 0.36} y={cy - 0.15} width={0.72} height={0.3} rx={0.06} fill="#0b1220" fillOpacity={0.75} />
-                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#cbd5e1" fontSize={0.18} fontFamily="monospace" fontWeight={700}>
+                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#cbd5e1" fontSize={0.24} fontFamily="monospace" fontWeight={700}>
                             BUMP
                           </text>
                         </g>
@@ -1960,7 +1960,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                           <line x1={tw.rect.x1 + 0.25} y1={botY - 0.14} x2={tw.rect.x2 - 0.15} y2={botY - 0.14} stroke={tw.rung} strokeOpacity={0.55} strokeWidth={0.04} />
                           <rect x={faceX} y={cy - 0.22} width={0.04} height={0.14} fill="#f8fafc" fillOpacity={0.85} />
                           <rect x={faceX} y={cy + 0.08} width={0.04} height={0.14} fill="#f8fafc" fillOpacity={0.85} />
-                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#e2e8f0" fontSize={0.19} fontFamily="monospace" fontWeight={700}>
+                          <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fill="#e2e8f0" fontSize={0.24} fontFamily="monospace" fontWeight={700}>
                             TOWER
                           </text>
                         </g>
@@ -2850,7 +2850,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
                 ) : (
                   <>
                     {/* Compact Selectable Zone List */}
-                    <div className="space-y-1.5 max-h-[200px] overflow-y-auto pr-0.5">
+                    <div className="space-y-1.5 max-h-[260px] overflow-y-auto pr-0.5">
                       {zones.map((z) => {
                         const selected = z.id === activeZoneId;
                         const meta = ZONE_META[z.type];
@@ -4298,7 +4298,7 @@ export function ArenaTab({ tutorialPreview = false }: { tutorialPreview?: boolea
             )}
 
             {innerTab === "presets" && (
-              <div className="space-y-2.5 max-h-[520px] overflow-y-auto pr-0.5">
+              <div className="space-y-2.5 max-h-[max(520px,calc(100vh-340px))] overflow-y-auto pr-0.5">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-[11px] text-slate-400">
                     {locale === "pt"
